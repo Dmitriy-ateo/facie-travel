@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import { ConvexClientProvider } from "@/components/convex-client-provider";
 import { PwaRegister } from "@/components/pwa-register";
 import { FacieStoreProvider } from "@/lib/store";
 
@@ -48,7 +49,9 @@ export default function RootLayout({
     <html lang="en" className={`${inter.variable} ${plusJakarta.variable}`}>
       <body className="bg-surface text-on-surface font-sans antialiased min-h-screen flex flex-col selection:bg-primary-container selection:text-on-primary-container">
         <PwaRegister />
-        <FacieStoreProvider>{children}</FacieStoreProvider>
+        <ConvexClientProvider>
+          <FacieStoreProvider>{children}</FacieStoreProvider>
+        </ConvexClientProvider>
       </body>
     </html>
   );

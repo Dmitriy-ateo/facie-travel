@@ -15,8 +15,9 @@ dist/
 *.tsbuildinfo
 next-env.d.ts
 
-# Convex
+# Convex & Vercel
 .convex/
+.vercel/
 
 # Env files
 .env
