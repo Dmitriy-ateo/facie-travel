@@ -11,10 +11,14 @@ interface PaymentLinkParams {
 const PAYMENT_PROVIDERS: Record<string, (params: PaymentLinkParams) => string> = {
   revolut: ({ handle }) => `https://revolut.me/${encodeURIComponent(handle)}`,
   wise: ({ handle }) => `https://wise.com/pay/me/${encodeURIComponent(handle)}`,
-  venmo: ({ handle, amount, settlementId }) =>
-    `https://venmo.com/${encodeURIComponent(handle)}?txn=pay&amount=${encodeURIComponent(amount)}&note=${encodeURIComponent(`Facie trip ${settlementId}`)}`,
+  venmo: ({ handle, amount, settlementId }) => {
+    const amountPart = amount ? `&amount=${encodeURIComponent(amount)}` : "";
+    return `https://venmo.com/${encodeURIComponent(handle)}?txn=pay${amountPart}&note=${encodeURIComponent(`Facie trip ${settlementId}`)}`;
+  },
   paypal: ({ handle, amount }) =>
-    `https://paypal.me/${encodeURIComponent(handle)}/${encodeURIComponent(amount)}`,
+    amount
+      ? `https://paypal.me/${encodeURIComponent(handle)}/${encodeURIComponent(amount)}`
+      : `https://paypal.me/${encodeURIComponent(handle)}`,
 };
 
 const SAFE_HANDLE_PATTERN = /^[a-zA-Z0-9._-]{2,64}$/;

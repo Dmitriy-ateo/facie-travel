@@ -1,19 +1,53 @@
-import type {
-  DataModelFromSchemaDefinition,
-  GenericMutationCtx,
-  GenericQueryCtx,
+import {
+  type DataModelFromSchemaDefinition,
+  type GenericMutationCtx,
+  type GenericQueryCtx,
+  mutationGeneric,
+  queryGeneric,
+  type RegisteredMutation,
+  type RegisteredQuery,
 } from "convex/server";
-import type { GenericId } from "convex/values";
+import type { GenericId, ObjectType, PropertyValidators } from "convex/values";
 import type schema from "./schema";
 
-type AppDataModel = DataModelFromSchemaDefinition<typeof schema>;
-type AuthCtx = GenericQueryCtx<AppDataModel> | GenericMutationCtx<AppDataModel>;
+export type AppDataModel = DataModelFromSchemaDefinition<typeof schema>;
+export type AppQueryCtx = GenericQueryCtx<AppDataModel>;
+export type AppMutationCtx = GenericMutationCtx<AppDataModel>;
+type AuthCtx = AppQueryCtx | AppMutationCtx;
+
+/**
+ * Strongly-typed Convex query/mutation builders using our schema definition directly
+ * (zero `any`, works seamlessly before and after `npx convex dev` codegen).
+ */
+export function appQuery<ArgsValidator extends PropertyValidators, Output>(config: {
+  args: ArgsValidator;
+  handler: (ctx: AppQueryCtx, args: ObjectType<ArgsValidator>) => Promise<Output>;
+}): RegisteredQuery<"public", ObjectType<ArgsValidator>, Promise<Output>> {
+  return queryGeneric(config as unknown as Parameters<typeof queryGeneric>[0]) as RegisteredQuery<
+    "public",
+    ObjectType<ArgsValidator>,
+    Promise<Output>
+  >;
+}
+
+export function appMutation<ArgsValidator extends PropertyValidators, Output>(config: {
+  args: ArgsValidator;
+  handler: (ctx: AppMutationCtx, args: ObjectType<ArgsValidator>) => Promise<Output>;
+}): RegisteredMutation<"public", ObjectType<ArgsValidator>, Promise<Output>> {
+  return mutationGeneric(
+    config as unknown as Parameters<typeof mutationGeneric>[0]
+  ) as RegisteredMutation<"public", ObjectType<ArgsValidator>, Promise<Output>>;
+}
 
 /**
  * Mandatory in-code authorization guard (replaces Postgres RLS in Convex).
  * Every trip-scoped query or mutation MUST invoke assertRoomAccess before returning data.
  */
-export async function assertRoomAccess(ctx: AuthCtx, tripId: GenericId<"trips">) {
+export async function assertRoomAccess(
+  ctx: AuthCtx,
+  tripId: GenericId<"trips">,
+  options?: { requireActive?: boolean }
+) {
   const identity = await ctx.auth.getUserIdentity();
   if (!identity) {
     throw new Error("Unauthorized: Authentication required to access this trip room.");
@@ -28,6 +62,10 @@ export async function assertRoomAccess(ctx: AuthCtx, tripId: GenericId<"trips">)
 
   if (!membership) {
     throw new Error("Forbidden: You are not a participant of this trip room.");
+  }
+
+  if (options?.requireActive && membership.leftAt !== undefined) {
+    throw new Error("Forbidden: Departed participants have read-only access to this trip room.");
   }
 
   return { identity, membership };
@@ -62,4 +100,11 @@ export function maskParticipantBudgets<T extends { userId: string; budgetMaxPriv
       budgetVisibility: "masked" as const,
     };
   });
+}
+
+/**
+ * Redacts potential 13-19 digit payment card PAN strings before Convex persistence.
+ */
+export function redactCardPanStrings(input: string): string {
+  return input.replace(/\b(?:\d[ -]*?){13,19}\b/g, "[REDACTED-CARD]");
 }

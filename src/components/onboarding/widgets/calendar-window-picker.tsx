@@ -34,13 +34,25 @@ function parseMonthMeta(windows: TravelWindow[]) {
   return { year: y, monthIndex: m - 1, daysInMonth, label: `${monthName} (${tz})` };
 }
 
-function getWindowDayRange(win: TravelWindow | undefined, year: number, monthIndex: number) {
+function getWindowDayRange(
+  win: TravelWindow | undefined,
+  year: number,
+  monthIndex: number,
+  daysInMonth: number
+) {
   if (!win) return null;
   const [sy, sm, sd] = win.start.split("-").map(Number);
   const [ey, em, ed] = win.end.split("-").map(Number);
   if (!sy || !sm || !sd || !ey || !em || !ed) return null;
+
+  const winStart = Date.UTC(sy, sm - 1, sd);
+  const winEnd = Date.UTC(ey, em - 1, ed);
+  const monthStart = Date.UTC(year, monthIndex, 1);
+  const monthEnd = Date.UTC(year, monthIndex, daysInMonth);
+  if (winEnd < monthStart || winStart > monthEnd) return null;
+
   const startDay = sy === year && sm - 1 === monthIndex ? sd : 1;
-  const endDay = ey === year && em - 1 === monthIndex ? ed : 31;
+  const endDay = ey === year && em - 1 === monthIndex ? ed : daysInMonth;
   return { startDay, endDay };
 }
 
@@ -55,8 +67,10 @@ export function CalendarWindowPicker({
 }: CalendarWindowPickerProps) {
   const meta = parseMonthMeta(windows);
   const days = Array.from({ length: meta.daysInMonth }, (_, i) => i + 1);
-  const range1 = getWindowDayRange(windows[0], meta.year, meta.monthIndex);
-  const range2 = getWindowDayRange(windows[1], meta.year, meta.monthIndex);
+  const firstWeekdayOffset =
+    (new Date(Date.UTC(meta.year, meta.monthIndex, 1)).getUTCDay() + 6) % 7;
+  const range1 = getWindowDayRange(windows[0], meta.year, meta.monthIndex, meta.daysInMonth);
+  const range2 = getWindowDayRange(windows[1], meta.year, meta.monthIndex, meta.daysInMonth);
 
   const isInRange = (day: number, range: { startDay: number; endDay: number } | null) =>
     Boolean(range && day >= range.startDay && day <= range.endDay);
@@ -84,6 +98,9 @@ export function CalendarWindowPicker({
       </div>
 
       <div className="grid grid-cols-7 gap-1.5 text-center text-xs">
+        {Array.from({ length: firstWeekdayOffset }).map((_, idx) => (
+          <span key={`pad-${idx}`} aria-hidden="true" />
+        ))}
         {days.map((day) => {
           const isSelected = selectedDays.includes(day);
           const inW1 = isInRange(day, range1);

@@ -46,10 +46,14 @@ export async function GET(
   const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
   if (convexUrl) {
     const referer = request.headers.get("referer") ?? undefined;
+    const telemetrySecret = process.env.CONVEX_TELEMETRY_SECRET;
     after(async () => {
       await fetch(`${convexUrl.replace(".convex.cloud", ".convex.site")}/affiliate-click`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(telemetrySecret ? { "x-facie-telemetry-secret": telemetrySecret } : {}),
+        },
         body: JSON.stringify({
           dealId,
           partner: deal.partner,
