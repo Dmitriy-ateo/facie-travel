@@ -1,0 +1,55 @@
+import type { Metadata, Viewport } from "next";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import "./globals.css";
+import { PwaRegister } from "@/components/pwa-register";
+import { FacieStoreProvider } from "@/lib/store";
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-plus-jakarta",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "Facie — Plan the trip together",
+  description:
+    "AI-first, chat-native group travel planner with consensus voting, private floor-bound budgets, offline itineraries, and non-custodial expense splits.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Facie Travel",
+  },
+  icons: {
+    icon: "/brand/facie_app_icon_512.png",
+    apple: "/brand/facie_app_icon_512.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f4fbfa",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" className={`${inter.variable} ${plusJakarta.variable}`}>
+      <body className="bg-surface text-on-surface font-sans antialiased min-h-screen flex flex-col selection:bg-primary-container selection:text-on-primary-container">
+        <PwaRegister />
+        <FacieStoreProvider>{children}</FacieStoreProvider>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,233 @@
+export type TripStatus =
+  | "draft_setup"
+  | "onboarding"
+  | "consensus_reached"
+  | "planning"
+  | "booked"
+  | "active"
+  | "settled";
+
+export interface TravelWindow {
+  id: string;
+  label: string;
+  start: string; // ISO YYYY-MM-DD
+  end: string;   // ISO YYYY-MM-DD
+  timezone: string;
+  locked: boolean;
+}
+
+export interface DestinationCandidate {
+  id: string;
+  name: string;
+  subRegion: string;
+  highlightIcon: "sunny" | "restaurant" | "hiking" | "waves" | "wine";
+  highlightText: string;
+  summaryLine: string;
+  estimatedCostPerPerson: number;
+  fitLabel: string;
+  votes: number;
+  aiSuggested: boolean;
+  proposedByUserId?: string;
+}
+
+export interface ItineraryActivity {
+  id: string;
+  time: string;
+  icon: string;
+  title: string;
+  description: string;
+  location: string;
+  verifiedAt: number;
+  freshnessStatus: "verified" | "unverified";
+  bookingDealId?: string;
+}
+
+export interface ItineraryDay {
+  day: number;
+  dateLabel: string;
+  isoDate: string;
+  title: string;
+  status: "locked" | "voting" | "tickets_held";
+  statusBadge: string;
+  locationTag: string;
+  imageUrl?: string;
+  linkedPollId?: string;
+  activities: ItineraryActivity[];
+}
+
+export interface TripParticipant {
+  userId: string;
+  name: string;
+  initials: string;
+  email?: string;
+  role: "organizer" | "member";
+  roleBadge: string;
+  departureCity?: string;
+  timezone?: string;
+  flightSummary?: string;
+  flightConfirmed?: boolean;
+  isDriver?: boolean;
+  depositPaid: number;
+  quizCompleted: boolean;
+  selectedWindowIds: string[];
+  availability: string[]; // ISO dates
+  votedDestinationIds: string[];
+  travelVibe: string[];
+  dietaryTags: string[];
+  // Confidential field — strictly masked for non-self callers in UI & queries
+  budgetMaxPrivate?: number;
+  budgetVisibility?: "self" | "masked";
+  leftAt?: number;
+}
+
+export interface TripMessage {
+  id: string;
+  scope: "organizer_setup" | "member_onboarding" | "room_chat";
+  senderId: string | "ai_agent";
+  senderName: string;
+  senderInitials?: string;
+  senderRole: string;
+  content: string;
+  timestampLabel: string;
+  cardType?:
+    | "poll"
+    | "poll_resolved"
+    | "price_drop"
+    | "ledger_update"
+    | "group_intro";
+  cardPayload?: Record<string, unknown>;
+}
+
+export interface PollOption {
+  id: string;
+  label: string;
+  priceDeltaPerPerson?: number;
+  voterNames: string[];
+  voterUserIds: string[];
+}
+
+export interface TripPoll {
+  id: string;
+  linkedDayNumber?: number;
+  category: "activity" | "transport" | "accommodation" | "general";
+  title: string;
+  contextNote: string;
+  aiRecommendedOptionId?: string;
+  closingLabel: string;
+  status: "open" | "locked";
+  winningOptionId?: string;
+  options: PollOption[];
+}
+
+export interface TripBooking {
+  id: string;
+  category: "accommodation" | "flight" | "vehicle" | "activity" | "dining";
+  title: string;
+  provider: string;
+  bookingRef: string;
+  pnr?: string;
+  status: "proposed" | "locked" | "confirmed" | "cancelled";
+  checkInLabel: string;
+  checkOutLabel?: string;
+  locationLabel: string;
+  totalCost: number;
+  perPersonCost: number;
+  currency: string;
+  paidByUserId: string;
+  paidByName: string;
+  freeCancellationUntil?: string;
+  freeCancellationDaysLeft?: number;
+  affiliateDealId?: string;
+  qrCodeData?: string;
+  amenities?: string[];
+  hostName?: string;
+  hostPhone?: string;
+  metadata?: Record<string, string>;
+}
+
+export interface TransportLeg {
+  id: string;
+  order: number;
+  fromLabel: string;
+  toLabel: string;
+  distanceKm: number;
+  durationLabel: string;
+  routeNotes: string;
+  tollOrParkingNote: string;
+}
+
+export interface TripExpense {
+  id: string;
+  payerId: string;
+  payerName: string;
+  amount: number;
+  currency: string;
+  description: string;
+  splitType: "equal" | "custom";
+  taggedParticipantIds: string[];
+  status: "logged" | "disputed" | "marked_paid" | "confirmed_received";
+  disputeNote?: string;
+  incurredAt: number;
+  receiptAttached?: boolean;
+}
+
+export interface SettlementTransfer {
+  id: string;
+  fromUserId: string;
+  fromName: string;
+  toUserId: string;
+  toName: string;
+  amount: number;
+  currency: string;
+  status: "pending" | "pending_confirmation" | "confirmed_received";
+  payLinkSlug: string;
+}
+
+export interface TripMilestone {
+  id: string;
+  type: "open_vote" | "poi_unverified" | "checkin_reminder" | "cancellation_deadline";
+  title: string;
+  description: string;
+  badgeText?: string;
+  linkedPollId?: string;
+}
+
+export interface TripRoom {
+  slug: string;
+  title: string;
+  regionLabel: string;
+  locationSummary: string;
+  dateRangeLabel: string;
+  nightsCount: number;
+  synopsis: string;
+  coverGradient: string;
+  organizerId: string;
+  organizerName: string;
+  hostNote: string;
+  expectedGroupSize: number;
+  status: TripStatus;
+  currency: string;
+  rating?: number;
+  settledSummary?: string;
+  tripBriefPrompt: string;
+  candidateWindows: TravelWindow[];
+  destinationCandidates: DestinationCandidate[];
+  allowDestinationWriteIns: boolean;
+  budgetRule: {
+    mode: "floor_bound";
+    currency: string;
+    targetRangeMin: number;
+    targetRangeMax: number;
+    floorCapComputed: number;
+    decisionWindowHours: number;
+  };
+  participants: TripParticipant[];
+  itinerary: ItineraryDay[];
+  bookings: TripBooking[];
+  transportLegs: TransportLeg[];
+  polls: TripPoll[];
+  milestones: TripMilestone[];
+  expenses: TripExpense[];
+  settlements: SettlementTransfer[];
+  messages: TripMessage[];
+}

@@ -1,0 +1,225 @@
+"use client";
+
+import { useState } from "react";
+import { AlertTriangle, Check, CheckCircle2, ExternalLink } from "lucide-react";
+import { ModalDialog } from "@/components/ui/modal-dialog";
+import type { SettlementTransfer, TripExpense } from "@/lib/types";
+
+interface SettlementModalProps {
+  open: boolean;
+  onClose: () => void;
+  transfers: SettlementTransfer[];
+  expenses: TripExpense[];
+  currentUserId: string;
+  organizerId: string;
+  defaultPayHandle: string;
+  onUpdateSettlement: (settlementId: string, status: SettlementTransfer["status"]) => void;
+  onFlagDispute: (expenseId: string, note: string) => void;
+  onResolveDispute: (expenseId: string) => void;
+}
+
+function deriveCreditorHandle(toName: string, isCurrentUser: boolean, defaultHandle: string) {
+  if (isCurrentUser && defaultHandle) return defaultHandle.replace(/^@/, "");
+  return toName.toLowerCase().replace(/[^a-z0-9]/g, "") || "facie";
+}
+
+export function SettlementModal({
+  open,
+  onClose,
+  transfers,
+  expenses,
+  currentUserId,
+  organizerId,
+  defaultPayHandle,
+  onUpdateSettlement,
+  onFlagDispute,
+  onResolveDispute,
+}: SettlementModalProps) {
+  const [disputeNote, setDisputeNote] = useState("");
+  const [disputingExpenseId, setDisputingExpenseId] = useState<string | null>(null);
+  const isOrganizer = currentUserId === organizerId;
+
+  return (
+    <ModalDialog
+      open={open}
+      onClose={onClose}
+      title="Group Ledger & Two-Phase Settlement"
+      subtitle="Non-custodial: Facie computes minimal transfers and redirects to your payment app."
+    >
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-2.5">
+          <h3 className="font-display text-sm font-semibold text-on-surface">
+            Minimum Transfers to Settle ({transfers.length})
+          </h3>
+          {transfers.length === 0 ? (
+            <div className="p-4 rounded-xl bg-secondary-container/30 text-on-secondary-container text-xs font-semibold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4" />
+              All balances are settled!
+            </div>
+          ) : (
+            transfers.map((tr) => {
+              const canMarkPaid = tr.fromUserId === currentUserId || isOrganizer;
+              const canConfirm = tr.toUserId === currentUserId || isOrganizer;
+              const payHandle = deriveCreditorHandle(
+                tr.toName,
+                tr.toUserId === currentUserId,
+                defaultPayHandle
+              );
+
+              return (
+                <div
+                  key={tr.id}
+                  className="p-3.5 rounded-xl bg-surface-sandstone/60 border border-border-stone flex flex-col gap-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-sm text-on-surface">
+                      <strong>{tr.fromName}</strong> pays <strong>{tr.toName}</strong>
+                    </div>
+                    <span className="font-display text-base font-bold text-primary tabular-nums">
+                      €{tr.amount.toFixed(2)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <span
+                      className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                        tr.status === "confirmed_received"
+                          ? "bg-secondary-container text-on-secondary-container"
+                          : tr.status === "pending_confirmation"
+                          ? "bg-warning-ochre/20 text-warning-ochre"
+                          : "bg-surface-container text-on-surface-variant"
+                      }`}
+                    >
+                      {tr.status === "confirmed_received"
+                        ? "Confirmed Received ✓"
+                        : tr.status === "pending_confirmation"
+                        ? "Pending Creditor Confirmation"
+                        : "Unpaid"}
+                    </span>
+
+                    <div className="flex items-center gap-2">
+                      {tr.status === "pending" && canMarkPaid && (
+                        <>
+                          <a
+                            href={`/api/pay/${encodeURIComponent(tr.payLinkSlug)}?provider=revolut&handle=${encodeURIComponent(payHandle)}&amount=${tr.amount.toFixed(2)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-border-stone text-xs font-semibold text-on-surface hover:text-secondary inline-flex items-center gap-1"
+                          >
+                            <span>Revolut</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => onUpdateSettlement(tr.id, "pending_confirmation")}
+                            className="px-2.5 py-1 rounded-lg bg-primary-container text-white text-xs font-semibold hover:bg-primary"
+                          >
+                            Mark as Paid
+                          </button>
+                        </>
+                      )}
+                      {tr.status === "pending_confirmation" && canConfirm && (
+                        <button
+                          type="button"
+                          onClick={() => onUpdateSettlement(tr.id, "confirmed_received")}
+                          className="px-2.5 py-1 rounded-lg bg-secondary text-white text-xs font-semibold hover:bg-on-secondary-container inline-flex items-center gap-1"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          Confirm Received
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="flex flex-col gap-2 pt-3 border-t border-border-stone">
+          <h3 className="font-display text-sm font-semibold text-on-surface">
+            Logged Expenses ({expenses.length})
+          </h3>
+          {expenses.map((exp) => {
+            const canDispute =
+              exp.taggedParticipantIds.includes(currentUserId) ||
+              exp.payerId === currentUserId ||
+              isOrganizer;
+            const canResolve = exp.payerId === currentUserId || isOrganizer;
+
+            return (
+              <div
+                key={exp.id}
+                className="p-3 rounded-lg bg-surface-container-low flex flex-col gap-1.5 text-xs"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <span className="font-semibold text-on-surface">{exp.description}</span>
+                    <span className="text-on-surface-variant ml-2">Paid by {exp.payerName}</span>
+                  </div>
+                  <span className="font-bold text-on-surface tabular-nums">
+                    €{exp.amount.toFixed(2)}
+                  </span>
+                </div>
+
+                {exp.status === "disputed" ? (
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-[11px] text-warning-ochre font-semibold flex items-center gap-1">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      <span>Disputed: {exp.disputeNote}</span>
+                    </div>
+                    {canResolve && (
+                      <button
+                        type="button"
+                        onClick={() => onResolveDispute(exp.id)}
+                        className="text-[11px] font-semibold text-secondary hover:underline shrink-0"
+                      >
+                        Resolve
+                      </button>
+                    )}
+                  </div>
+                ) : disputingExpenseId === exp.id ? (
+                  <div className="flex items-center gap-1.5 mt-1">
+                    <input
+                      type="text"
+                      value={disputeNote}
+                      onChange={(e) => setDisputeNote(e.target.value)}
+                      placeholder="Reason for split dispute..."
+                      className="flex-1 px-2 py-1 rounded border border-border-stone bg-white text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (disputeNote.trim()) {
+                          onFlagDispute(exp.id, disputeNote.trim());
+                        }
+                        setDisputingExpenseId(null);
+                        setDisputeNote("");
+                      }}
+                      className="px-2 py-1 rounded bg-warning-ochre text-white font-semibold"
+                    >
+                      Flag
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between text-[11px] text-on-surface-variant">
+                    <span>Split equally ({exp.taggedParticipantIds.length} members)</span>
+                    {canDispute && (
+                      <button
+                        type="button"
+                        onClick={() => setDisputingExpenseId(exp.id)}
+                        className="text-on-surface-variant hover:text-warning-ochre underline"
+                      >
+                        Dispute split
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </ModalDialog>
+  );
+}
