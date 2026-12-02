@@ -1,0 +1,422 @@
+import type {
+  DestinationCandidate,
+  ItineraryDay,
+  TransportLeg,
+  TravelWindow,
+  TripBooking,
+  TripExpense,
+  TripMessage,
+  TripMilestone,
+  TripParticipant,
+  TripPoll,
+  TripRoom,
+} from "./types";
+
+export interface ConvexRoomSnapshot {
+  trip: {
+    _id: string;
+    inviteSlug: string;
+    title: string;
+    regionLabel?: string;
+    locationSummary?: string;
+    synopsis?: string;
+    organizerId: string;
+    organizerName: string;
+    hostNote?: string;
+    expectedGroupSize?: number;
+    tripBrief: { rawPrompt: string; currency: string };
+    status: TripRoom["status"];
+    candidateWindows: TravelWindow[];
+    destinationCandidates: Array<{
+      id: string;
+      name: string;
+      subRegion: string;
+      highlightIcon: string;
+      highlightText: string;
+      summaryLine: string;
+      estimatedCostPerPerson: number;
+      fitLabel: string;
+      votes: number;
+      aiSuggested: boolean;
+      proposedByUserId?: string;
+    }>;
+    allowDestinationWriteIns: boolean;
+    budgetRule: {
+      mode: "floor_bound";
+      currency: string;
+      targetRangeMin: number;
+      targetRangeMax: number;
+      decisionWindowHours: number;
+    };
+    confirmedDestination?: string;
+    confirmedDateRange?: { start: string; end: string };
+    itinerary?: Array<{
+      day: number;
+      dateLabel: string;
+      title: string;
+      status: ItineraryDay["status"];
+      statusBadge: string;
+      locationTag: string;
+      imageUrl?: string;
+      activities: Array<{
+        time: string;
+        title: string;
+        description: string;
+        location: string;
+        verifiedAt: number;
+        freshnessStatus: "verified" | "unverified";
+        bookingDealId?: string;
+      }>;
+    }>;
+    createdAt: number;
+  };
+  participants: Array<{
+    userId: string;
+    name: string;
+    email?: string;
+    departureCity?: string;
+    timezone?: string;
+    role: "organizer" | "member";
+    roleBadge?: string;
+    flightSummary?: string;
+    flightConfirmed?: boolean;
+    isDriver?: boolean;
+    depositPaid?: number;
+    quizCompleted: boolean;
+    selectedWindowIds: string[];
+    availability: string[];
+    votedDestinationIds: string[];
+    travelVibe: string[];
+    dietaryTags: string[];
+    budgetMaxPrivate?: number;
+    budgetVisibility?: "self" | "masked";
+    leftAt?: number;
+  }>;
+  bookings: Array<{
+    _id: string;
+    category: TripBooking["category"];
+    title: string;
+    provider?: string;
+    bookingRef?: string;
+    pnr?: string;
+    status: TripBooking["status"];
+    startAt: number;
+    endAt?: number;
+    locationLabel?: string;
+    totalCost: number;
+    currency: string;
+    paidByUserId?: string;
+    affiliateDealId?: string;
+    qrCodeData?: string;
+  }>;
+  transportLegs: Array<{
+    _id: string;
+    order: number;
+    fromLabel: string;
+    toLabel: string;
+    distanceKm: number;
+    durationMinutes: number;
+    routeNotes?: string;
+    tollOrParkingNote?: string;
+  }>;
+  polls: Array<{
+    _id: string;
+    linkedDayNumber?: number;
+    category: TripPoll["category"];
+    title: string;
+    contextNote?: string;
+    aiRecommendedOptionId?: string;
+    status: TripPoll["status"];
+    winningOptionId?: string;
+    options: Array<{
+      id: string;
+      label: string;
+      priceDeltaPerPerson?: number;
+      voterUserIds: string[];
+    }>;
+  }>;
+  milestones: Array<{
+    _id: string;
+    type: TripMilestone["type"];
+    title: string;
+    description: string;
+    linkedPollId?: string;
+  }>;
+  expenses: Array<{
+    _id: string;
+    payerId: string;
+    amount: number;
+    currency: string;
+    description: string;
+    splitType: "equal" | "custom";
+    taggedParticipantIds: string[];
+    status: TripExpense["status"];
+    disputeNote?: string;
+    incurredAt: number;
+    receiptFileId?: string;
+  }>;
+  messages: Array<{
+    _id: string;
+    scope: TripMessage["scope"];
+    senderId: string;
+    senderName: string;
+    senderRole: string;
+    content: string;
+    cardType?: string;
+    createdAt: number;
+  }>;
+}
+
+const VALID_HIGHLIGHT_ICONS = new Set<DestinationCandidate["highlightIcon"]>([
+  "sunny",
+  "restaurant",
+  "hiking",
+  "waves",
+  "wine",
+]);
+
+const VALID_CARD_TYPES = new Set<NonNullable<TripMessage["cardType"]>>([
+  "poll",
+  "poll_resolved",
+  "price_drop",
+  "ledger_update",
+  "group_intro",
+]);
+
+function toInitials(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .map((s) => s[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "GU"
+  );
+}
+
+function formatShortDate(ms: number): string {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(ms));
+}
+
+function mapParticipants(rows: ConvexRoomSnapshot["participants"]): TripParticipant[] {
+  return rows.map((p) => ({
+    userId: p.userId,
+    name: p.name,
+    initials: toInitials(p.name),
+    email: p.email,
+    role: p.role,
+    roleBadge: p.roleBadge || (p.role === "organizer" ? "Organizer" : "Member"),
+    departureCity: p.departureCity,
+    timezone: p.timezone,
+    flightSummary: p.flightSummary,
+    flightConfirmed: p.flightConfirmed,
+    isDriver: p.isDriver,
+    depositPaid: p.depositPaid ?? 0,
+    quizCompleted: p.quizCompleted,
+    selectedWindowIds: p.selectedWindowIds,
+    availability: p.availability,
+    votedDestinationIds: p.votedDestinationIds,
+    travelVibe: p.travelVibe,
+    dietaryTags: p.dietaryTags,
+    budgetMaxPrivate: p.budgetMaxPrivate,
+    budgetVisibility: p.budgetVisibility,
+    leftAt: p.leftAt,
+  }));
+}
+
+function mapBookings(
+  rows: ConvexRoomSnapshot["bookings"],
+  nameByUserId: Map<string, string>,
+  groupSize: number
+): TripBooking[] {
+  const divisor = Math.max(1, groupSize);
+  return rows.map((b) => ({
+    id: b._id,
+    category: b.category,
+    title: b.title,
+    provider: b.provider || "Direct Partner",
+    bookingRef: b.bookingRef || b._id.slice(0, 8).toUpperCase(),
+    pnr: b.pnr,
+    status: b.status,
+    checkInLabel: formatShortDate(b.startAt),
+    checkOutLabel: b.endAt ? formatShortDate(b.endAt) : undefined,
+    locationLabel: b.locationLabel || "Destination",
+    totalCost: b.totalCost,
+    perPersonCost: Math.round((b.totalCost / divisor) * 100) / 100,
+    currency: b.currency,
+    paidByUserId: b.paidByUserId || "",
+    paidByName: (b.paidByUserId && nameByUserId.get(b.paidByUserId)) || "Group Member",
+    affiliateDealId: b.affiliateDealId,
+    qrCodeData: b.qrCodeData,
+  }));
+}
+
+function mapTransportLegs(rows: ConvexRoomSnapshot["transportLegs"]): TransportLeg[] {
+  return [...rows]
+    .sort((a, b) => a.order - b.order)
+    .map((t) => ({
+      id: t._id,
+      order: t.order,
+      fromLabel: t.fromLabel,
+      toLabel: t.toLabel,
+      distanceKm: t.distanceKm,
+      durationLabel: `${t.durationMinutes} min`,
+      routeNotes: t.routeNotes || "",
+      tollOrParkingNote: t.tollOrParkingNote || "",
+    }));
+}
+
+function mapPolls(
+  rows: ConvexRoomSnapshot["polls"],
+  nameByUserId: Map<string, string>
+): TripPoll[] {
+  return rows.map((p) => ({
+    id: p._id,
+    linkedDayNumber: p.linkedDayNumber,
+    category: p.category,
+    title: p.title,
+    contextNote: p.contextNote || "Group vote",
+    aiRecommendedOptionId: p.aiRecommendedOptionId,
+    closingLabel: p.status === "locked" ? "Locked" : "Open",
+    status: p.status,
+    winningOptionId: p.winningOptionId,
+    options: p.options.map((o) => ({
+      id: o.id,
+      label: o.label,
+      priceDeltaPerPerson: o.priceDeltaPerPerson,
+      voterUserIds: o.voterUserIds,
+      voterNames: o.voterUserIds.map((uid) => nameByUserId.get(uid) || "Member"),
+    })),
+  }));
+}
+
+function mapExpenses(
+  rows: ConvexRoomSnapshot["expenses"],
+  nameByUserId: Map<string, string>
+): TripExpense[] {
+  return rows.map((e) => ({
+    id: e._id,
+    payerId: e.payerId,
+    payerName: nameByUserId.get(e.payerId) || "Group Member",
+    amount: e.amount,
+    currency: e.currency,
+    description: e.description,
+    splitType: e.splitType,
+    taggedParticipantIds: e.taggedParticipantIds,
+    status: e.status,
+    disputeNote: e.disputeNote,
+    incurredAt: e.incurredAt,
+    receiptAttached: Boolean(e.receiptFileId),
+  }));
+}
+
+function mapMessages(rows: ConvexRoomSnapshot["messages"]): TripMessage[] {
+  return rows.map((m) => ({
+    id: m._id,
+    scope: m.scope,
+    senderId: m.senderId,
+    senderName: m.senderName,
+    senderInitials: m.senderId === "ai_agent" ? "AI" : toInitials(m.senderName),
+    senderRole: m.senderRole,
+    content: m.content,
+    timestampLabel: formatShortDate(m.createdAt),
+    cardType:
+      m.cardType && VALID_CARD_TYPES.has(m.cardType as NonNullable<TripMessage["cardType"]>)
+        ? (m.cardType as NonNullable<TripMessage["cardType"]>)
+        : undefined,
+  }));
+}
+
+function mapItinerary(
+  rows: ConvexRoomSnapshot["trip"]["itinerary"],
+  fallbackIso: string
+): ItineraryDay[] {
+  return (rows || []).map((day) => ({
+    day: day.day,
+    dateLabel: day.dateLabel,
+    isoDate: fallbackIso,
+    title: day.title,
+    status: day.status,
+    statusBadge: day.statusBadge,
+    locationTag: day.locationTag,
+    imageUrl: day.imageUrl,
+    activities: day.activities.map((a, idx) => ({
+      id: `day_${day.day}_act_${idx}`,
+      time: a.time,
+      icon: "sightseeing",
+      title: a.title,
+      description: a.description,
+      location: a.location,
+      verifiedAt: a.verifiedAt,
+      freshnessStatus: a.freshnessStatus,
+      bookingDealId: a.bookingDealId,
+    })),
+  }));
+}
+
+export function mapConvexSnapshotToTripRoom(snapshot: ConvexRoomSnapshot): TripRoom {
+  const { trip } = snapshot;
+  const participants = mapParticipants(snapshot.participants);
+  const nameByUserId = new Map(participants.map((p) => [p.userId, p.name]));
+
+  const destinationCandidates: DestinationCandidate[] = trip.destinationCandidates.map((d) => ({
+    ...d,
+    highlightIcon: VALID_HIGHLIGHT_ICONS.has(d.highlightIcon as DestinationCandidate["highlightIcon"])
+      ? (d.highlightIcon as DestinationCandidate["highlightIcon"])
+      : "sunny",
+  }));
+
+  const firstWindow = trip.candidateWindows[0];
+  const dateRangeLabel = firstWindow?.label.replace(/^Window \d+:\s*/i, "") || "Dates TBD";
+  const expectedGroupSize = trip.expectedGroupSize ?? Math.max(participants.length, 5);
+
+  return {
+    convexId: trip._id,
+    slug: trip.inviteSlug,
+    title: trip.title,
+    regionLabel: trip.regionLabel || trip.confirmedDestination || "Group Trip",
+    locationSummary:
+      trip.locationSummary ||
+      trip.confirmedDestination ||
+      destinationCandidates.map((d) => d.name.split(",")[0]).join(" · ") ||
+      "Voting Open",
+    dateRangeLabel,
+    nightsCount: 7,
+    synopsis: trip.synopsis || trip.tripBrief.rawPrompt,
+    coverGradient: "from-primary/90 via-secondary/80 to-tertiary/80",
+    organizerId: trip.organizerId,
+    organizerName: trip.organizerName,
+    hostNote: trip.hostNote || `Welcome to ${trip.title}!`,
+    expectedGroupSize,
+    status: trip.status,
+    currency: trip.budgetRule.currency || trip.tripBrief.currency || "EUR",
+    tripBriefPrompt: trip.tripBrief.rawPrompt,
+    candidateWindows: trip.candidateWindows,
+    destinationCandidates,
+    allowDestinationWriteIns: trip.allowDestinationWriteIns,
+    budgetRule: {
+      ...trip.budgetRule,
+      floorCapComputed: trip.budgetRule.targetRangeMax,
+    },
+    participants,
+    itinerary: mapItinerary(trip.itinerary, firstWindow?.start || "2026-10-10"),
+    bookings: mapBookings(snapshot.bookings, nameByUserId, expectedGroupSize),
+    transportLegs: mapTransportLegs(snapshot.transportLegs),
+    polls: mapPolls(snapshot.polls, nameByUserId),
+    milestones: snapshot.milestones.map((m) => ({
+      id: m._id,
+      type: m.type,
+      title: m.title,
+      description: m.description,
+      linkedPollId: m.linkedPollId,
+    })),
+    expenses: mapExpenses(snapshot.expenses, nameByUserId),
+    settlements: [],
+    messages: mapMessages(snapshot.messages),
+  };
+}

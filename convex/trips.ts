@@ -42,6 +42,69 @@ export const getInvitePreview = appQuery({
 });
 
 /**
+ * Lists all trip room snapshots for the currently authenticated user.
+ * Returns [] when unauthenticated so the client can gracefully fall back to local/demo mode.
+ * Always masks non-self `budgetMaxPrivate` values via `maskParticipantBudgets`.
+ */
+export const listMyTrips = appQuery({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return [];
+
+    const memberships = await ctx.db
+      .query("trip_participants")
+      .withIndex("by_user", (q) => q.eq("userId", identity.subject))
+      .collect();
+
+    const snapshots = await Promise.all(
+      memberships.map(async (m) => {
+        const trip = await ctx.db.get(m.tripId);
+        if (!trip) return null;
+
+        const [participants, bookings, transportLegs, polls, milestones, expenses, messages] =
+          await Promise.all([
+            ctx.db
+              .query("trip_participants")
+              .withIndex("by_trip", (q) => q.eq("tripId", m.tripId))
+              .collect(),
+            ctx.db.query("bookings").withIndex("by_trip", (q) => q.eq("tripId", m.tripId)).collect(),
+            ctx.db
+              .query("transport_legs")
+              .withIndex("by_trip", (q) => q.eq("tripId", m.tripId))
+              .collect(),
+            ctx.db.query("polls").withIndex("by_trip", (q) => q.eq("tripId", m.tripId)).collect(),
+            ctx.db
+              .query("trip_milestones")
+              .withIndex("by_trip", (q) => q.eq("tripId", m.tripId))
+              .collect(),
+            ctx.db.query("expenses").withIndex("by_trip", (q) => q.eq("tripId", m.tripId)).collect(),
+            ctx.db
+              .query("messages")
+              .withIndex("by_trip_and_scope", (q) =>
+                q.eq("tripId", m.tripId).eq("scope", "room_chat")
+              )
+              .collect(),
+          ]);
+
+        return {
+          trip,
+          participants: maskParticipantBudgets(participants, identity.subject),
+          bookings,
+          transportLegs,
+          polls,
+          milestones,
+          expenses,
+          messages,
+        };
+      })
+    );
+
+    return snapshots.filter((s): s is NonNullable<typeof s> => s !== null);
+  },
+});
+
+/**
  * Full authenticated room snapshot for `/dashboard/rooms/[slug]`.
  * Enforces room membership and masks all non-self `budgetMaxPrivate` values.
  */

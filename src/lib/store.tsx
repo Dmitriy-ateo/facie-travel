@@ -1,14 +1,26 @@
 "use client";
 
+import { useConvex, useQuery, type ConvexReactClient } from "convex/react";
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { mapConvexSnapshotToTripRoom } from "./convex-mapper";
+import {
+  listMyTripsRef,
+  syncDisputeToConvex,
+  syncExpenseToConvex,
+  syncMessageToConvex,
+  syncPollLockToConvex,
+  syncPollVoteToConvex,
+  syncRoomCreateToConvex,
+} from "./convex-sync";
 import { CURRENT_USER, SEED_TRIPS } from "./seed-data";
 import {
   applyBookingCreation,
@@ -43,6 +55,7 @@ export interface UserProfile {
 }
 
 interface FacieStoreValue {
+  syncMode: "convex" | "local";
   currentUser: UserProfile;
   trips: TripRoom[];
   getTripBySlug: (slug: string) => TripRoom | undefined;
@@ -83,9 +96,56 @@ function saveToStorage(key: string, value: unknown): void {
   }
 }
 
+const HAS_CONVEX = Boolean(process.env.NEXT_PUBLIC_CONVEX_URL);
+
+function ConvexSyncBridge({
+  onClientReady,
+  onRemoteTrips,
+}: {
+  onClientReady: (client: ConvexReactClient | null) => void;
+  onRemoteTrips: (remoteTrips: TripRoom[]) => void;
+}) {
+  const convex = useConvex();
+  const remoteSnapshots = useQuery(listMyTripsRef, {});
+
+  useEffect(() => {
+    onClientReady(convex);
+    return () => onClientReady(null);
+  }, [convex, onClientReady]);
+
+  useEffect(() => {
+    if (!remoteSnapshots || remoteSnapshots.length === 0) return;
+    onRemoteTrips(remoteSnapshots.map(mapConvexSnapshotToTripRoom));
+  }, [remoteSnapshots, onRemoteTrips]);
+
+  return null;
+}
+
+function mergeRemoteTrips(localTrips: TripRoom[], remoteTrips: TripRoom[]): TripRoom[] {
+  const remoteBySlug = new Map(remoteTrips.map((t) => [t.slug, t]));
+  const remainingLocal = localTrips.filter((t) => !remoteBySlug.has(t.slug));
+  return [...remoteTrips, ...remainingLocal];
+}
+
 export function FacieStoreProvider({ children }: { children: ReactNode }) {
   const [trips, setTrips] = useState<TripRoom[]>(SEED_TRIPS);
   const [currentUser, setCurrentUser] = useState<UserProfile>(DEFAULT_USER);
+  const [hasLiveRemote, setHasLiveRemote] = useState(false);
+  const convexRef = useRef<ConvexReactClient | null>(null);
+  const tripsRef = useRef<TripRoom[]>(trips);
+
+  useEffect(() => {
+    tripsRef.current = trips;
+  }, [trips]);
+
+  const handleClientReady = useCallback((client: ConvexReactClient | null) => {
+    convexRef.current = client;
+  }, []);
+
+  const handleRemoteTrips = useCallback((remoteTrips: TripRoom[]) => {
+    setHasLiveRemote(remoteTrips.length > 0);
+    setTrips((prev) => mergeRemoteTrips(prev, remoteTrips));
+  }, []);
 
   useEffect(() => {
     try {
@@ -146,6 +206,9 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
       saveToStorage(STORAGE_KEY, next);
       return next;
     });
+    syncRoomCreateToConvex(convexRef.current, room, (convexId) => {
+      setTrips((prev) => prev.map((t) => (t.slug === room.slug ? { ...t, convexId } : t)));
+    });
   }, []);
 
   const submitMemberOnboarding = useCallback(
@@ -158,6 +221,12 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   const voteOnPoll = useCallback(
     (slug: string, pollId: string, optionId: string) => {
       updateTrip(slug, (trip) => applyPollVote(trip, pollId, optionId, currentUser));
+      syncPollVoteToConvex(
+        convexRef.current,
+        tripsRef.current.find((t) => t.slug === slug),
+        pollId,
+        optionId
+      );
     },
     [updateTrip, currentUser]
   );
@@ -165,6 +234,12 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   const lockPollWinner = useCallback(
     (slug: string, pollId: string, explicitOptionId?: string) => {
       updateTrip(slug, (trip) => applyPollLock(trip, pollId, explicitOptionId));
+      syncPollLockToConvex(
+        convexRef.current,
+        tripsRef.current.find((t) => t.slug === slug),
+        pollId,
+        explicitOptionId
+      );
     },
     [updateTrip]
   );
@@ -172,6 +247,12 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   const addRoomMessage = useCallback(
     (slug: string, content: string, asAi = false) => {
       updateTrip(slug, (trip) => applyRoomMessage(trip, content, currentUser, asAi));
+      syncMessageToConvex(
+        convexRef.current,
+        tripsRef.current.find((t) => t.slug === slug),
+        content,
+        asAi
+      );
     },
     [updateTrip, currentUser]
   );
@@ -186,6 +267,11 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   const logExpense = useCallback(
     (slug: string, expense: Omit<TripExpense, "id" | "incurredAt" | "status">) => {
       updateTrip(slug, (trip) => applyExpenseLog(trip, expense));
+      syncExpenseToConvex(
+        convexRef.current,
+        tripsRef.current.find((t) => t.slug === slug),
+        expense
+      );
     },
     [updateTrip]
   );
@@ -193,6 +279,12 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   const flagExpenseDispute = useCallback(
     (slug: string, expenseId: string, note: string) => {
       updateTrip(slug, (trip) => applyExpenseDispute(trip, expenseId, note, currentUser.userId));
+      syncDisputeToConvex(
+        convexRef.current,
+        tripsRef.current.find((t) => t.slug === slug),
+        expenseId,
+        note
+      );
     },
     [updateTrip, currentUser.userId]
   );
@@ -200,6 +292,11 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   const resolveExpenseDispute = useCallback(
     (slug: string, expenseId: string) => {
       updateTrip(slug, (trip) => applyExpenseDisputeResolution(trip, expenseId, currentUser.userId));
+      syncDisputeToConvex(
+        convexRef.current,
+        tripsRef.current.find((t) => t.slug === slug),
+        expenseId
+      );
     },
     [updateTrip, currentUser.userId]
   );
@@ -218,8 +315,11 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     [trips]
   );
 
+  const syncMode: "convex" | "local" = HAS_CONVEX && hasLiveRemote ? "convex" : "local";
+
   const value = useMemo<FacieStoreValue>(
     () => ({
+      syncMode,
       currentUser,
       trips,
       getTripBySlug,
@@ -237,6 +337,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
       updateSettlementStatus,
     }),
     [
+      syncMode,
       currentUser,
       trips,
       getTripBySlug,
@@ -255,7 +356,17 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     ]
   );
 
-  return <FacieStoreContext.Provider value={value}>{children}</FacieStoreContext.Provider>;
+  return (
+    <FacieStoreContext.Provider value={value}>
+      {HAS_CONVEX && (
+        <ConvexSyncBridge
+          onClientReady={handleClientReady}
+          onRemoteTrips={handleRemoteTrips}
+        />
+      )}
+      {children}
+    </FacieStoreContext.Provider>
+  );
 }
 
 export function useFacieStore() {

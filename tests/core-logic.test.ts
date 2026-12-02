@@ -6,6 +6,8 @@ import {
   redactCardPanStrings,
 } from "@/lib/consensus-math";
 import { computeMemberBalances, simplifyDebts } from "@/lib/debt-simplification";
+import { mapConvexSnapshotToTripRoom } from "@/lib/convex-mapper";
+import { isConvexDocumentId } from "@/lib/convex-sync";
 import { generateTripIcs } from "@/lib/export-ics";
 import { SEED_TRIPS } from "@/lib/seed-data";
 import {
@@ -502,5 +504,95 @@ describe("Invitee Step-by-Step Conversational Agent", () => {
     expect(postRefine.budgetUpdated).toBe(true);
     expect(postRefine.agentNote).not.toContain("1,250");
     expect(postRefine.agentNote).not.toContain("1250");
+  });
+});
+
+describe("Convex Client Snapshot Mapper & ID Guard", () => {
+  it("maps Convex room snapshots to TripRoom while preserving masked private budgets and validating IDs", () => {
+    expect(isConvexDocumentId("jh7a9k2m4p8q1r3s5t6v7w8x9y0z")).toBe(true);
+    expect(isConvexDocumentId("trip_sicily_2026")).toBe(false);
+    expect(isConvexDocumentId(undefined)).toBe(false);
+
+    const mapped = mapConvexSnapshotToTripRoom({
+      trip: {
+        _id: "jh7a9k2m4p8q1r3s5t6v7w8x9y0z",
+        inviteSlug: "sicily-live",
+        title: "Sicily Live Trip",
+        organizerId: "user_dmitri",
+        organizerName: "Dmitri K.",
+        tripBrief: { rawPrompt: "Sicily trip", currency: "EUR" },
+        status: "onboarding",
+        candidateWindows: [
+          {
+            id: "win_1",
+            label: "Window 1: Oct 10–19 (9 nights)",
+            start: "2026-10-10",
+            end: "2026-10-19",
+            timezone: "CET",
+            locked: true,
+          },
+        ],
+        destinationCandidates: [
+          {
+            id: "dest_1",
+            name: "Sicily, Italy",
+            subRegion: "Taormina",
+            highlightIcon: "sunny",
+            highlightText: "23°C",
+            summaryLine: "Direct flights",
+            estimatedCostPerPerson: 1150,
+            fitLabel: "Top Match",
+            votes: 2,
+            aiSuggested: true,
+          },
+        ],
+        allowDestinationWriteIns: true,
+        budgetRule: {
+          mode: "floor_bound",
+          currency: "EUR",
+          targetRangeMin: 950,
+          targetRangeMax: 1200,
+          decisionWindowHours: 72,
+        },
+        createdAt: 1000,
+      },
+      participants: [
+        {
+          userId: "user_dmitri",
+          name: "Dmitri K.",
+          role: "organizer",
+          quizCompleted: true,
+          selectedWindowIds: ["win_1"],
+          availability: ["2026-10-10"],
+          votedDestinationIds: ["dest_1"],
+          travelVibe: ["Balanced Pace"],
+          dietaryTags: [],
+          budgetMaxPrivate: 1200,
+        },
+        {
+          userId: "user_other",
+          name: "Marco Rossi",
+          role: "member",
+          quizCompleted: true,
+          selectedWindowIds: ["win_1"],
+          availability: ["2026-10-10"],
+          votedDestinationIds: ["dest_1"],
+          travelVibe: [],
+          dietaryTags: [],
+          budgetMaxPrivate: undefined,
+        },
+      ],
+      bookings: [],
+      transportLegs: [],
+      polls: [],
+      milestones: [],
+      expenses: [],
+      messages: [],
+    });
+
+    expect(mapped.convexId).toBe("jh7a9k2m4p8q1r3s5t6v7w8x9y0z");
+    expect(mapped.slug).toBe("sicily-live");
+    expect(mapped.participants[0].budgetMaxPrivate).toBe(1200);
+    expect(mapped.participants[1].budgetMaxPrivate).toBeUndefined();
   });
 });

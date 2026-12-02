@@ -193,6 +193,7 @@ export interface TripMilestone {
 }
 
 export interface TripRoom {
+  convexId?: string;
   slug: string;
   title: string;
   regionLabel: string;

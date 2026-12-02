@@ -126,6 +126,7 @@ export default defineSchema({
     leftAt: v.optional(v.number()),
   })
     .index("by_trip", ["tripId"])
+    .index("by_user", ["userId"])
     .index("by_trip_and_user", ["tripId", "userId"]),
 
   // Scoped conversational streams
