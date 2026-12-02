@@ -1,3 +1,6 @@
+import { Anonymous } from "@convex-dev/auth/providers/Anonymous";
+import { Password } from "@convex-dev/auth/providers/Password";
+import { convexAuth } from "@convex-dev/auth/server";
 import {
   type DataModelFromSchemaDefinition,
   type GenericMutationCtx,
@@ -9,6 +12,10 @@ import {
 } from "convex/server";
 import type { GenericId, ObjectType, PropertyValidators } from "convex/values";
 import type schema from "./schema";
+
+export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
+  providers: [Password, Anonymous],
+});
 
 export type AppDataModel = DataModelFromSchemaDefinition<typeof schema>;
 export type AppQueryCtx = GenericQueryCtx<AppDataModel>;

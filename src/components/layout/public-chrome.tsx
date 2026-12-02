@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { UserCircle2 } from "lucide-react";
+import { AuthHeaderControl } from "@/components/auth/auth-modal";
 
 interface PublicHeaderProps {
   badgeText?: string;
@@ -59,12 +60,7 @@ export function PublicHeader({
           >
             Demo Invite
           </Link>
-          <Link
-            href="/dashboard"
-            className="text-on-surface font-medium hover:text-primary transition-colors"
-          >
-            Login
-          </Link>
+          <AuthHeaderControl />
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container/50 border border-secondary/20 text-on-secondary-container text-[11px] font-semibold">
             <span
               className={`w-1.5 h-1.5 rounded-full ${

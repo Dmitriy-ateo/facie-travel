@@ -3,6 +3,7 @@ import {
   httpRouter,
   makeFunctionReference,
 } from "convex/server";
+import { auth } from "./auth";
 
 const recordAffiliateClickRef = makeFunctionReference<
   "mutation",
@@ -16,6 +17,8 @@ const recordAffiliateClickRef = makeFunctionReference<
 >("telemetry:recordAffiliateClick");
 
 const http = httpRouter();
+
+auth.addHttpRoutes(http);
 
 http.route({
   path: "/affiliate-click",

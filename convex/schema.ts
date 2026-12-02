@@ -1,7 +1,9 @@
+import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
+  ...authTables,
   // Public room state — subscribed by all room members (NEVER stores private individual budgets)
   trips: defineTable({
     inviteSlug: v.string(),
