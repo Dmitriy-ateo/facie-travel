@@ -9,6 +9,7 @@ export interface DraftRoomInput {
   windows: TravelWindow[];
   destinations: DestinationCandidate[];
   allowDestinationWriteIns: boolean;
+  expectedGroupSize?: number;
   budgetMin: number;
   budgetMax: number;
   currency?: string;
@@ -54,7 +55,7 @@ export function createDraftTripRoom(input: DraftRoomInput): TripRoom {
     organizerId: input.organizer.userId,
     organizerName: input.organizer.name,
     hostNote: `Hey crew! Tap your dates, favorite destination, and private comfortable budget cap in 60 seconds so Facie can lock in ${input.title}.`,
-    expectedGroupSize: 5,
+    expectedGroupSize: input.expectedGroupSize ?? 5,
     status: "onboarding",
     currency,
     tripBriefPrompt: input.prompt,

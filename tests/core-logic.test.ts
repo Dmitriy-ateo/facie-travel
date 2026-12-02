@@ -9,6 +9,11 @@ import { computeMemberBalances, simplifyDebts } from "@/lib/debt-simplification"
 import { generateTripIcs } from "@/lib/export-ics";
 import { SEED_TRIPS } from "@/lib/seed-data";
 import {
+  applyUserStepReply,
+  createInitialDraft,
+  extractTripSignals,
+} from "@/lib/organizer-agent";
+import {
   applyExpenseDispute,
   applyExpenseDisputeResolution,
   applyMemberOnboarding,
@@ -332,5 +337,32 @@ describe("Trip Reducers: Security, RBAC & State Machine", () => {
     const once = applyMemberOnboarding(trip, guest, [], 300);
     const twice = applyMemberOnboarding(once, guest, [], 400);
     expect(twice.destinationCandidates[0].votes).toBe(once.destinationCandidates[0].votes);
+  });
+});
+
+describe("Organizer Step-by-Step Conversational Agent", () => {
+  it("extracts trip signals and walks progressively from where -> when -> who -> budget -> ready", () => {
+    const signals = extractTripSignals("Ski chalet in Alps for 6 friends under €1,200 in Feb");
+    expect(signals.groupSize).toBe(6);
+    expect(signals.budgetMax).toBe(1200);
+    expect(signals.hasDateMention).toBe(true);
+
+    const draft = createInitialDraft("Warm beach trip to Portugal", "EUR", 555);
+    expect(draft.slug).toBe("med-escape-555");
+
+    const step1 = applyUserStepReply(draft, "where", "Add Algarve", 1000);
+    expect(step1.nextStep).toBe("when");
+    expect(step1.nextDraft.destinations.some((d) => d.name === "Algarve")).toBe(true);
+
+    const step2 = applyUserStepReply(step1.nextDraft, "when", "Mid October works", 1100);
+    expect(step2.nextStep).toBe("who");
+
+    const step3 = applyUserStepReply(step2.nextDraft, "who", "7 friends, relaxed foodies", 1200);
+    expect(step3.nextStep).toBe("budget");
+    expect(step3.nextDraft.groupSize).toBe(7);
+
+    const step4 = applyUserStepReply(step3.nextDraft, "budget", "under €1,100", 1300);
+    expect(step4.nextStep).toBe("ready");
+    expect(step4.nextDraft.budgetMax).toBe(1100);
   });
 });
