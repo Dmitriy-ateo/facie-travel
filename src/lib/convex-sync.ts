@@ -1,7 +1,13 @@
 import type { ConvexReactClient } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import type { ConvexRoomSnapshot } from "./convex-mapper";
-import type { DestinationCandidate, TravelWindow, TripExpense, TripRoom } from "./types";
+import type {
+  DestinationCandidate,
+  TravelWindow,
+  TripExpense,
+  TripParticipant,
+  TripRoom,
+} from "./types";
 
 export const listMyTripsRef = makeFunctionReference<
   "query",
@@ -24,6 +30,25 @@ export const createRoomRef = makeFunctionReference<
   },
   string
 >("trips:createRoom");
+
+export const submitOnboardingRef = makeFunctionReference<
+  "mutation",
+  {
+    inviteSlug: string;
+    name: string;
+    email?: string;
+    departureCity?: string;
+    timezone?: string;
+    selectedWindowIds: string[];
+    availability: string[];
+    votedDestinationIds: string[];
+    travelVibe: string[];
+    dietaryTags: string[];
+    budgetMaxPrivate: number;
+    customDestinations?: string[];
+  },
+  string
+>("trips:submitOnboarding");
 
 export const voteOnPollRef = makeFunctionReference<
   "mutation",
@@ -95,6 +120,31 @@ export function syncRoomCreateToConvex(
       destinationCandidates: room.destinationCandidates,
     })
     .then(onCreated)
+    .catch(() => undefined);
+}
+
+export function syncOnboardingToConvex(
+  client: ConvexReactClient | null,
+  slug: string,
+  participant: TripParticipant,
+  customDestinations: string[]
+): void {
+  if (!client || typeof participant.budgetMaxPrivate !== "number") return;
+  void client
+    .mutation(submitOnboardingRef, {
+      inviteSlug: slug,
+      name: participant.name,
+      email: participant.email,
+      departureCity: participant.departureCity,
+      timezone: participant.timezone,
+      selectedWindowIds: participant.selectedWindowIds,
+      availability: participant.availability,
+      votedDestinationIds: participant.votedDestinationIds,
+      travelVibe: participant.travelVibe,
+      dietaryTags: participant.dietaryTags,
+      budgetMaxPrivate: participant.budgetMaxPrivate,
+      customDestinations: customDestinations.length > 0 ? customDestinations : undefined,
+    })
     .catch(() => undefined);
 }
 

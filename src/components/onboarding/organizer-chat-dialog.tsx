@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
+import { EmailOtpForm } from "@/components/auth/email-otp-form";
 import { CopilotTurnCard, UserTurnBubble } from "@/components/onboarding/turn-bubble";
 import { CalendarWindowPicker } from "@/components/onboarding/widgets/calendar-window-picker";
 import { DestinationCardGrid } from "@/components/onboarding/widgets/destination-card-grid";
@@ -28,6 +29,7 @@ import {
   type IntakeStep,
   type OrganizerDraft,
 } from "@/lib/organizer-agent";
+import { useFacieAuth } from "@/lib/auth-state";
 import { useFacieStore } from "@/lib/store";
 import { createDraftTripRoom } from "@/lib/trip-factory";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -37,6 +39,7 @@ const STEP_PLACEHOLDERS: Record<IntakeStep, string> = {
   when: "Share preferred dates/month or tap 'Confirm dates' above...",
   who: "e.g. '6 friends, relaxed pace & great food'...",
   budget: "e.g. 'Under €1,200 per person' or click Create Trip Room...",
+  auth: "Verify your email with the 6-digit code above to create the room...",
   ready: "Refine your room anytime... e.g. 'Add Lisbon' or 'Set budget to €1,100'...",
 };
 
@@ -47,6 +50,7 @@ function AgentStepWidget({
   copied,
   onUpdateDraft,
   onConfirmStep,
+  onAuthVerified,
   onCopyInvite,
   onSyncRoom,
 }: {
@@ -56,6 +60,7 @@ function AgentStepWidget({
   copied: boolean;
   onUpdateDraft: (updater: (d: OrganizerDraft) => OrganizerDraft) => void;
   onConfirmStep: (step: IntakeStep, summaryLabel: string) => void;
+  onAuthVerified: (email: string) => void;
   onCopyInvite: () => void;
   onSyncRoom: () => void;
 }) {
@@ -194,6 +199,18 @@ function AgentStepWidget({
     );
   }
 
+  if (step === "auth") {
+    return isCurrent ? (
+      <EmailOtpForm
+        variant="inline"
+        submitLabel="Verify & Create Trip Room"
+        onAuthenticated={onAuthVerified}
+      />
+    ) : (
+      <p className="text-xs font-semibold text-secondary">Email verified via 6-digit OTP.</p>
+    );
+  }
+
   return (
     <RoomCreatedShareCard
       draft={draft}
@@ -236,6 +253,57 @@ async function mergeGatewaySetup(
   }
 }
 
+function buildOrganizerReplyTurns(
+  activeStep: IntakeStep,
+  nextStep: IntakeStep,
+  sanitized: string,
+  agentNote: string | undefined,
+  nextDraft: OrganizerDraft,
+  now: number
+): AgentTurn[] {
+  const userTurn: AgentTurn = { id: `u_${now}`, role: "user", text: sanitized };
+  if (activeStep === "ready") {
+    return [
+      userTurn,
+      {
+        id: `a_ref_${now + 1}`,
+        role: "agent",
+        text: agentNote || `Synced updates to facie.to/join/${nextDraft.slug}.`,
+        turnLabel: "Live Sync",
+      },
+    ];
+  }
+  const promptInfo = buildStepPromptText(nextStep, nextDraft);
+  return [
+    userTurn,
+    {
+      id: `a_${nextStep}_${now + 1}`,
+      role: "agent",
+      text: promptInfo.text,
+      turnLabel: promptInfo.turnLabel,
+      stepWidget: nextStep,
+    },
+  ];
+}
+
+function buildAuthVerifiedOrganizerTurns(
+  verifiedEmail: string,
+  draft: OrganizerDraft,
+  now: number
+): AgentTurn[] {
+  const promptInfo = buildStepPromptText("ready", draft);
+  return [
+    { id: `u_auth_${now}`, role: "user", text: `Verified email (${verifiedEmail})` },
+    {
+      id: `a_ready_${now + 1}`,
+      role: "agent",
+      text: promptInfo.text,
+      turnLabel: promptInfo.turnLabel,
+      stepWidget: "ready",
+    },
+  ];
+}
+
 export function OrganizerChatDialog({
   started,
   onStartedChange,
@@ -244,9 +312,11 @@ export function OrganizerChatDialog({
   onStartedChange: (active: boolean) => void;
 }) {
   const { createRoomFromOrganizerSetup, currentUser } = useFacieStore();
+  const { isAuthenticated, userEmail } = useFacieAuth();
   const scrollBottomRef = useRef<HTMLDivElement>(null);
   const sessionIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
+  const pendingAuthEmailRef = useRef<string | null>(null);
 
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -326,49 +396,27 @@ export function OrganizerChatDialog({
     if (!sanitized) return;
 
     const activeStep = explicitStep ?? currentStep;
+    if (activeStep === "auth") return;
     const { nextDraft, nextStep, agentNote } = applyUserStepReply(
       draft,
       activeStep,
       sanitized,
       Date.now(),
-      { fromControl }
+      { fromControl, isAuthenticated }
     );
 
     setDraft(nextDraft);
     setCurrentStep(nextStep);
-
-    const now = Date.now();
-    const userTurn: AgentTurn = { id: `u_${now}`, role: "user", text: sanitized };
-
-    if (activeStep === "ready") {
-      persistRoom(nextDraft);
-      setTurns((prev) => [
-        ...prev,
-        userTurn,
-        {
-          id: `a_ref_${now + 1}`,
-          role: "agent",
-          text: agentNote || `Synced updates to facie.to/join/${nextDraft.slug}.`,
-          turnLabel: "Live Sync",
-        },
-      ]);
-      return;
-    }
-
-    if (nextStep === "ready") persistRoom(nextDraft);
-
-    const promptInfo = buildStepPromptText(nextStep, nextDraft);
-    setTurns((prev) => [
-      ...prev,
-      userTurn,
-      {
-        id: `a_${nextStep}_${now + 1}`,
-        role: "agent",
-        text: promptInfo.text,
-        turnLabel: promptInfo.turnLabel,
-        stepWidget: nextStep,
-      },
-    ]);
+    if (activeStep === "ready" || nextStep === "ready") persistRoom(nextDraft);
+    const newTurns = buildOrganizerReplyTurns(
+      activeStep,
+      nextStep,
+      sanitized,
+      agentNote,
+      nextDraft,
+      Date.now()
+    );
+    setTurns((prev) => [...prev, ...newTurns]);
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -404,7 +452,21 @@ export function OrganizerChatDialog({
     }
   };
 
-  const activeIdx = INTAKE_STEP_ORDER.indexOf(currentStep);
+  const handleAuthVerified = (verifiedEmail: string) => {
+    pendingAuthEmailRef.current = verifiedEmail;
+  };
+
+  useEffect(() => {
+    if (!isAuthenticated || currentStep !== "auth" || !draft) return;
+    const verifiedEmail = pendingAuthEmailRef.current || userEmail || "verified account";
+    pendingAuthEmailRef.current = null;
+    persistRoom(draft);
+    setCurrentStep("ready");
+    setTurns((prev) => [...prev, ...buildAuthVerifiedOrganizerTurns(verifiedEmail, draft, Date.now())]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, currentStep, userEmail]);
+
+  const activeIdx = currentStep === "auth" ? 3 : INTAKE_STEP_ORDER.indexOf(currentStep);
 
   return (
     <div
@@ -443,6 +505,7 @@ export function OrganizerChatDialog({
                       })
                     }
                     onConfirmStep={(step, summary) => advanceStep(summary, step, true)}
+                    onAuthVerified={handleAuthVerified}
                     onCopyInvite={handleCopyInvite}
                     onSyncRoom={() => draft && persistRoom(draft)}
                   />
@@ -461,16 +524,18 @@ export function OrganizerChatDialog({
         </div>
       )}
 
-      <DialogComposerForm
-        started={started}
-        input={input}
-        loading={loading}
-        error={error}
-        placeholder={STEP_PLACEHOLDERS[currentStep]}
-        onInputChange={setInput}
-        onSubmit={handleSubmit}
-        onStartChip={(chip) => void startConversation(chip)}
-      />
+      {currentStep !== "auth" && (
+        <DialogComposerForm
+          started={started}
+          input={input}
+          loading={loading}
+          error={error}
+          placeholder={STEP_PLACEHOLDERS[currentStep]}
+          onInputChange={setInput}
+          onSubmit={handleSubmit}
+          onStartChip={(chip) => void startConversation(chip)}
+        />
+      )}
     </div>
   );
 }

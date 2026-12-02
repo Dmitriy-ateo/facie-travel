@@ -6,7 +6,7 @@ import {
 } from "./setup-presets";
 import type { DestinationCandidate, TravelWindow } from "./types";
 
-export type IntakeStep = "where" | "when" | "who" | "budget" | "ready";
+export type IntakeStep = "where" | "when" | "who" | "budget" | "auth" | "ready";
 
 export const INTAKE_STEP_ORDER: IntakeStep[] = ["where", "when", "who", "budget", "ready"];
 
@@ -237,7 +237,9 @@ export function createInitialDraft(
   };
 }
 
-export function getNextStep(current: IntakeStep): IntakeStep {
+export function getNextStep(current: IntakeStep, isAuthenticated = true): IntakeStep {
+  if (current === "budget") return isAuthenticated ? "ready" : "auth";
+  if (current === "auth") return "ready";
   const idx = INTAKE_STEP_ORDER.indexOf(current);
   if (idx < 0 || idx >= INTAKE_STEP_ORDER.length - 1) return "ready";
   return INTAKE_STEP_ORDER[idx + 1];
@@ -267,6 +269,11 @@ export function buildStepPromptText(step: IntakeStep, draft: OrganizerDraft): {
       return {
         turnLabel: "Step 4 of 4 · Budget Rule",
         text: `Got it — ${draft.groupSize} travelers (${draft.vibeTags.slice(0, 2).join(" & ") || "balanced pace"}). Last step: set your **Floor-Bound Budget** target so nobody gets priced out, then create the room.`,
+      };
+    case "auth":
+      return {
+        turnLabel: "Verify Email · Create Room",
+        text: `Almost there! Verify your email with a quick 6-digit code below so I can create **${draft.title}** and generate your shareable invite link.`,
       };
     case "ready":
       return {
@@ -399,10 +406,14 @@ export function applyUserStepReply(
   step: IntakeStep,
   userText: string,
   now = Date.now(),
-  options?: { fromControl?: boolean }
+  options?: { fromControl?: boolean; isAuthenticated?: boolean }
 ): { nextDraft: OrganizerDraft; nextStep: IntakeStep; agentNote?: string } {
+  const isAuthed = options?.isAuthenticated ?? true;
+  if (step === "auth") {
+    return { nextDraft: draft, nextStep: "auth" };
+  }
   if (options?.fromControl && step !== "ready") {
-    return { nextDraft: draft, nextStep: getNextStep(step) };
+    return { nextDraft: draft, nextStep: getNextStep(step, isAuthed) };
   }
 
   const signals = extractTripSignals(userText);
@@ -432,7 +443,7 @@ export function applyUserStepReply(
         Math.max(150, Math.round((parsedMax * 0.78) / 50) * 50)
       );
     }
-    return { nextDraft, nextStep: "ready" };
+    return { nextDraft, nextStep: isAuthed ? "ready" : "auth" };
   }
   return applyPostReadyRefinement(nextDraft, signals, now);
 }

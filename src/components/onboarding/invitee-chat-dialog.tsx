@@ -8,6 +8,7 @@ import {
   InviteeProgressHeader,
 } from "@/components/onboarding/invitee-dialog-chrome";
 import { InviteeStepWidget } from "@/components/onboarding/invitee-step-widgets";
+import { useFacieAuth } from "@/lib/auth-state";
 import { redactCardPanStrings } from "@/lib/consensus-math";
 import { copyToClipboard } from "@/lib/clipboard";
 import {
@@ -28,6 +29,7 @@ const STEP_PLACEHOLDERS: Record<InviteeStep, string> = {
   destinations: "e.g. 'Vote Sicily' or 'Add Puglia'...",
   budget: "e.g. '€1,150 max' (100% private to you & Facie AI)...",
   vibe: "e.g. 'Vegetarian & relaxed pace' or click Finish...",
+  auth: "Verify your email with the 6-digit code above to join the room...",
   complete: "Need to tweak your private budget or answers? Type here...",
 };
 
@@ -178,6 +180,25 @@ function buildInviteeReplyTurns(
   ];
 }
 
+function buildAuthVerifiedInviteeTurns(
+  verifiedEmail: string,
+  trip: TripRoom,
+  finalDraft: InviteeDraft,
+  now: number
+): InviteeTurn[] {
+  const promptInfo = buildInviteeStepPrompt("complete", trip, finalDraft);
+  return [
+    { id: `u_auth_${now}`, role: "user", text: `Verified email (${verifiedEmail})` },
+    {
+      id: `a_complete_${now + 1}`,
+      role: "agent",
+      text: promptInfo.text,
+      turnLabel: promptInfo.turnLabel,
+      stepWidget: "complete",
+    },
+  ];
+}
+
 export function InviteeChatDialog({
   trip,
   started,
@@ -188,7 +209,9 @@ export function InviteeChatDialog({
   onStartedChange: (active: boolean) => void;
 }) {
   const { submitMemberOnboarding } = useFacieStore();
+  const { isAuthenticated, userEmail } = useFacieAuth();
   const scrollBottomRef = useRef<HTMLDivElement>(null);
+  const pendingAuthEmailRef = useRef<string | null>(null);
 
   const [draft, setDraft] = useInviteeSessionDraft(trip);
   const [guestGreeting, setGuestGreeting] = useState(
@@ -203,9 +226,7 @@ export function InviteeChatDialog({
   const [copiedSummary, setCopiedSummary] = useState(false);
 
   useEffect(() => {
-    if (started) {
-      scrollBottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-    }
+    if (started) scrollBottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [turns, started]);
 
   const dateSummary = formatInviteeDateSummary(draft.selectedDays, trip.candidateWindows[0]?.start);
@@ -247,13 +268,14 @@ export function InviteeChatDialog({
     const sanitized = redactCardPanStrings(rawMessage.trim());
     if (!sanitized) return;
     const activeStep = explicitStep ?? currentStep;
+    if (activeStep === "auth") return;
     const { nextDraft, nextStep, agentNote, budgetUpdated } = applyInviteeStepReply(
       draft,
       activeStep,
       sanitized,
       trip,
       Date.now(),
-      { fromControl }
+      { fromControl, isAuthenticated }
     );
 
     setDraft(nextDraft);
@@ -262,20 +284,27 @@ export function InviteeChatDialog({
       commitToStore(nextDraft);
     }
     const newTurns = buildInviteeReplyTurns(
-      activeStep,
-      nextStep,
-      sanitized,
-      fromControl,
-      budgetUpdated,
-      agentNote,
-      trip,
-      nextDraft,
-      Date.now()
+      activeStep, nextStep, sanitized, fromControl, budgetUpdated, agentNote, trip, nextDraft, Date.now()
     );
     setTurns((prev) => [...prev, ...newTurns]);
   };
 
-  const activeIdx = INVITEE_STEP_ORDER.indexOf(currentStep);
+  useEffect(() => {
+    if (!isAuthenticated || currentStep !== "auth") return;
+    const verifiedEmail = pendingAuthEmailRef.current || userEmail || draft.guestEmail;
+    pendingAuthEmailRef.current = null;
+    const finalDraft: InviteeDraft = { ...draft, guestEmail: verifiedEmail };
+    setDraft(finalDraft);
+    commitToStore(finalDraft);
+    setCurrentStep("complete");
+    setTurns((prev) => [
+      ...prev,
+      ...buildAuthVerifiedInviteeTurns(verifiedEmail, trip, finalDraft, Date.now()),
+    ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, currentStep, userEmail]);
+
+  const activeIdx = currentStep === "auth" ? 3 : INVITEE_STEP_ORDER.indexOf(currentStep);
   const safeName = draft.guestName.trim() || "Guest Traveler";
 
   return (
@@ -340,6 +369,9 @@ export function InviteeChatDialog({
                         setAddingRestriction(false);
                       }}
                       onConfirmStep={(step, summary) => advanceStep(summary, step, true)}
+                      onAuthVerified={(email) => {
+                        pendingAuthEmailRef.current = email;
+                      }}
                       onCopySummary={async () => {
                         const ok = await copyToClipboard(
                           formatInviteeCopySummary(safeName, trip, draft, dateSummary)
@@ -357,19 +389,21 @@ export function InviteeChatDialog({
             <div ref={scrollBottomRef} />
           </div>
 
-          <InviteeChatComposer
-            input={chatInput}
-            placeholder={STEP_PLACEHOLDERS[currentStep]}
-            hostFirstName={trip.organizerName.split(" ")[0]}
-            onInputChange={setChatInput}
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!chatInput.trim()) return;
-              const msg = chatInput;
-              setChatInput("");
-              advanceStep(msg);
-            }}
-          />
+          {currentStep !== "auth" && (
+            <InviteeChatComposer
+              input={chatInput}
+              placeholder={STEP_PLACEHOLDERS[currentStep]}
+              hostFirstName={trip.organizerName.split(" ")[0]}
+              onInputChange={setChatInput}
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!chatInput.trim()) return;
+                const msg = chatInput;
+                setChatInput("");
+                advanceStep(msg);
+              }}
+            />
+          )}
         </>
       ) : (
         <InviteeEntryCard

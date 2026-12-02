@@ -13,6 +13,7 @@ import {
   Waves,
   Wine,
 } from "lucide-react";
+import { EmailOtpForm } from "@/components/auth/email-otp-form";
 import { CalendarWindowPicker } from "@/components/onboarding/widgets/calendar-window-picker";
 import { DestinationCardGrid } from "@/components/onboarding/widgets/destination-card-grid";
 import { getWindowDaysInMonth } from "@/lib/organizer-agent";
@@ -342,6 +343,7 @@ export function InviteeStepWidget({
   onRestrictionInputChange,
   onAddRestriction,
   onConfirmStep,
+  onAuthVerified,
   onCopySummary,
 }: {
   step: InviteeStep;
@@ -358,6 +360,7 @@ export function InviteeStepWidget({
   onRestrictionInputChange: (val: string) => void;
   onAddRestriction: () => void;
   onConfirmStep: (step: InviteeStep, summaryLabel: string) => void;
+  onAuthVerified: (email: string) => void;
   onCopySummary: () => void;
 }) {
   if (step === "dates") {
@@ -518,6 +521,19 @@ export function InviteeStepWidget({
           )
         }
       />
+    );
+  }
+
+  if (step === "auth") {
+    return isCurrent ? (
+      <EmailOtpForm
+        variant="inline"
+        initialEmail={draft.guestEmail}
+        submitLabel="Verify & Join Trip Room"
+        onAuthenticated={onAuthVerified}
+      />
+    ) : (
+      <p className="text-xs font-semibold text-secondary">Email verified via 6-digit OTP.</p>
     );
   }
 

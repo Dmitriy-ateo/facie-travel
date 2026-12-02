@@ -1,5 +1,4 @@
-import { Anonymous } from "@convex-dev/auth/providers/Anonymous";
-import { Password } from "@convex-dev/auth/providers/Password";
+import { Email } from "@convex-dev/auth/providers/Email";
 import { convexAuth } from "@convex-dev/auth/server";
 import {
   type DataModelFromSchemaDefinition,
@@ -13,8 +12,46 @@ import {
 import type { GenericId, ObjectType, PropertyValidators } from "convex/values";
 import type schema from "./schema";
 
+const ResendEmailOtp = Email({
+  id: "email-otp",
+  maxAge: 60 * 15,
+  async generateVerificationToken() {
+    const array = new Uint32Array(1);
+    crypto.getRandomValues(array);
+    return String(100000 + (array[0] % 900000));
+  },
+  async sendVerificationRequest({ identifier: email, token }) {
+    const apiKey = process.env.AUTH_RESEND_KEY;
+    const from = process.env.AUTH_EMAIL_FROM || "Facie Travel <onboarding@resend.dev>";
+    if (!apiKey) {
+      throw new Error(
+        "Email OTP delivery is not configured. Set AUTH_RESEND_KEY in Convex environment variables."
+      );
+    }
+
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [email],
+        subject: `${token} is your Facie Travel verification code`,
+        html: `<p>Your Facie Travel 6-digit verification code is:</p><h2 style="letter-spacing:4px;font-family:monospace;">${token}</h2><p>This code expires in 15 minutes.</p>`,
+      }),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Failed to send verification code: ${errText}`);
+    }
+  },
+});
+
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
-  providers: [Password, Anonymous],
+  providers: [ResendEmailOtp],
 });
 
 export type AppDataModel = DataModelFromSchemaDefinition<typeof schema>;

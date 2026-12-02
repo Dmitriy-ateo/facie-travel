@@ -17,6 +17,7 @@ import {
   syncDisputeToConvex,
   syncExpenseToConvex,
   syncMessageToConvex,
+  syncOnboardingToConvex,
   syncPollLockToConvex,
   syncPollVoteToConvex,
   syncRoomCreateToConvex,
@@ -141,11 +142,11 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   const handleClientReady = useCallback((client: ConvexReactClient | null) => {
     convexRef.current = client;
   }, []);
-
   const handleRemoteTrips = useCallback((remoteTrips: TripRoom[]) => {
     setHasLiveRemote(remoteTrips.length > 0);
     setTrips((prev) => mergeRemoteTrips(prev, remoteTrips));
   }, []);
+  const findTrip = useCallback((slug: string) => tripsRef.current.find((t) => t.slug === slug), []);
 
   useEffect(() => {
     try {
@@ -214,6 +215,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   const submitMemberOnboarding = useCallback(
     (slug: string, participant: TripParticipant, customDestinations: string[] = []) => {
       updateTrip(slug, (trip) => applyMemberOnboarding(trip, participant, customDestinations));
+      syncOnboardingToConvex(convexRef.current, slug, participant, customDestinations);
     },
     [updateTrip]
   );
@@ -221,40 +223,25 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   const voteOnPoll = useCallback(
     (slug: string, pollId: string, optionId: string) => {
       updateTrip(slug, (trip) => applyPollVote(trip, pollId, optionId, currentUser));
-      syncPollVoteToConvex(
-        convexRef.current,
-        tripsRef.current.find((t) => t.slug === slug),
-        pollId,
-        optionId
-      );
+      syncPollVoteToConvex(convexRef.current, findTrip(slug), pollId, optionId);
     },
-    [updateTrip, currentUser]
+    [updateTrip, currentUser, findTrip]
   );
 
   const lockPollWinner = useCallback(
     (slug: string, pollId: string, explicitOptionId?: string) => {
       updateTrip(slug, (trip) => applyPollLock(trip, pollId, explicitOptionId));
-      syncPollLockToConvex(
-        convexRef.current,
-        tripsRef.current.find((t) => t.slug === slug),
-        pollId,
-        explicitOptionId
-      );
+      syncPollLockToConvex(convexRef.current, findTrip(slug), pollId, explicitOptionId);
     },
-    [updateTrip]
+    [updateTrip, findTrip]
   );
 
   const addRoomMessage = useCallback(
     (slug: string, content: string, asAi = false) => {
       updateTrip(slug, (trip) => applyRoomMessage(trip, content, currentUser, asAi));
-      syncMessageToConvex(
-        convexRef.current,
-        tripsRef.current.find((t) => t.slug === slug),
-        content,
-        asAi
-      );
+      syncMessageToConvex(convexRef.current, findTrip(slug), content, asAi);
     },
-    [updateTrip, currentUser]
+    [updateTrip, currentUser, findTrip]
   );
 
   const addCustomBooking = useCallback(

@@ -23,6 +23,7 @@ const STEP_LABELS: Record<IntakeStep, string> = {
   when: "When",
   who: "Who",
   budget: "Budget",
+  auth: "Verify",
   ready: "Link",
 };
 

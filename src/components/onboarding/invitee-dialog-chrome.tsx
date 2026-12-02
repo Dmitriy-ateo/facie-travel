@@ -10,6 +10,7 @@ const STEP_LABELS: Record<InviteeStep, string> = {
   destinations: "Places",
   budget: "Budget",
   vibe: "Vibe",
+  auth: "Verify",
   complete: "Joined",
 };
 

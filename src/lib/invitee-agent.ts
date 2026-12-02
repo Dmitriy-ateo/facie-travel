@@ -1,6 +1,6 @@
 import type { DestinationCandidate, TripParticipant, TripRoom } from "./types";
 
-export type InviteeStep = "dates" | "destinations" | "budget" | "vibe" | "complete";
+export type InviteeStep = "dates" | "destinations" | "budget" | "vibe" | "auth" | "complete";
 
 export const INVITEE_STEP_ORDER: InviteeStep[] = [
   "dates",
@@ -55,7 +55,9 @@ export function formatInviteeDateSummary(selectedDays: number[], startIso?: stri
   return minDay === maxDay ? `${monthShort} ${minDay}` : `${monthShort} ${minDay}–${maxDay}`;
 }
 
-export function getNextInviteeStep(current: InviteeStep): InviteeStep {
+export function getNextInviteeStep(current: InviteeStep, isAuthenticated = true): InviteeStep {
+  if (current === "vibe") return isAuthenticated ? "complete" : "auth";
+  if (current === "auth") return "complete";
   const idx = INVITEE_STEP_ORDER.indexOf(current);
   if (idx < 0 || idx >= INVITEE_STEP_ORDER.length - 1) return "complete";
   return INVITEE_STEP_ORDER[idx + 1];
@@ -90,6 +92,11 @@ export function buildInviteeStepPrompt(
       return {
         turnLabel: "Step 4 of 4 · Vibe & Dietary",
         text: `Private cap vaulted! Last quick check: tap your travel vibe and any dietary preferences for group dining.`,
+      };
+    case "auth":
+      return {
+        turnLabel: "Verify Email · Join Room",
+        text: `One last step, ${firstName}—verify your email with a quick 6-digit code below so I can lock in your votes and keep your private budget ceiling encrypted.`,
       };
     case "complete":
       return {
@@ -183,16 +190,30 @@ function parsePrivateBudgetAmount(userText: string, requireKeyword: boolean): nu
   return Math.min(3000, Math.max(400, numeric));
 }
 
+function applyVibeAndDietaryReply(nextDraft: InviteeDraft, userText: string): InviteeDraft {
+  if (/vegetarian|vegan/i.test(userText) && !nextDraft.selectedVibes.includes("Vegetarian")) {
+    nextDraft.selectedVibes.push("Vegetarian");
+  }
+  if (/gluten/i.test(userText) && !nextDraft.customRestrictions.includes("Gluten-free")) {
+    nextDraft.customRestrictions.push("Gluten-free");
+  }
+  return nextDraft;
+}
+
 export function applyInviteeStepReply(
   draft: InviteeDraft,
   step: InviteeStep,
   userText: string,
   trip: TripRoom,
   now = Date.now(),
-  options?: { fromControl?: boolean }
+  options?: { fromControl?: boolean; isAuthenticated?: boolean }
 ): { nextDraft: InviteeDraft; nextStep: InviteeStep; agentNote?: string; budgetUpdated?: boolean } {
+  const isAuthed = options?.isAuthenticated ?? true;
+  if (step === "auth") {
+    return { nextDraft: draft, nextStep: "auth" };
+  }
   if (options?.fromControl && step !== "complete") {
-    return { nextDraft: draft, nextStep: getNextInviteeStep(step) };
+    return { nextDraft: draft, nextStep: getNextInviteeStep(step, isAuthed) };
   }
 
   const nextDraft: InviteeDraft = {
@@ -232,13 +253,10 @@ export function applyInviteeStepReply(
   }
 
   if (step === "vibe") {
-    if (/vegetarian|vegan/i.test(userText) && !nextDraft.selectedVibes.includes("Vegetarian")) {
-      nextDraft.selectedVibes.push("Vegetarian");
-    }
-    if (/gluten/i.test(userText) && !nextDraft.customRestrictions.includes("Gluten-free")) {
-      nextDraft.customRestrictions.push("Gluten-free");
-    }
-    return { nextDraft, nextStep: "complete" };
+    return {
+      nextDraft: applyVibeAndDietaryReply(nextDraft, userText),
+      nextStep: isAuthed ? "complete" : "auth",
+    };
   }
 
   const refinedBudget = parsePrivateBudgetAmount(userText, true);

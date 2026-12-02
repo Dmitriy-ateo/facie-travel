@@ -267,6 +267,163 @@ export const createRoom = appMutation({
   },
 });
 
+function mergeWildcardDestinations<
+  TDest extends {
+    id: string;
+    name: string;
+    subRegion: string;
+    highlightIcon: string;
+    highlightText: string;
+    summaryLine: string;
+    estimatedCostPerPerson: number;
+    fitLabel: string;
+    votes: number;
+    aiSuggested: boolean;
+    proposedByUserId?: string;
+  },
+>(
+  existing: TDest[],
+  votedIds: Set<string>,
+  customDestinations: string[] | undefined,
+  allowWriteIns: boolean,
+  targetRangeMax: number,
+  cleanName: string,
+  userId: string
+): TDest[] {
+  const updated = [...existing];
+  if (!allowWriteIns || !customDestinations?.length) return updated;
+
+  const existingNames = new Set(updated.map((d) => d.name.trim().toLowerCase()));
+  for (const rawPlace of customDestinations.slice(0, 5)) {
+    const place = rawPlace.trim().slice(0, 80);
+    if (!place || existingNames.has(place.toLowerCase())) continue;
+    const newId = `dest_wildcard_${Date.now()}_${updated.length}`;
+    updated.push({
+      id: newId,
+      name: place,
+      subRegion: "Member Wildcard Pick",
+      highlightIcon: "sunny",
+      highlightText: "Suggested during 60s quiz",
+      summaryLine: `Suggested by ${cleanName}`,
+      // CRITICAL PRIVACY GUARDRAIL: never stamp budgetMaxPrivate onto destination cards
+      estimatedCostPerPerson: targetRangeMax,
+      fitLabel: "Wildcard",
+      votes: 0,
+      aiSuggested: false,
+      proposedByUserId: userId,
+    } as TDest);
+    votedIds.add(newId);
+    existingNames.add(place.toLowerCase());
+  }
+  return updated;
+}
+
+/**
+ * Authenticated invitee onboarding submission for `/join/[slug]`.
+ * Upserts the caller's participant record (storing `budgetMaxPrivate` strictly in `trip_participants`,
+ * never on `trips`) and updates destination vote counts without duplicate inflation.
+ */
+export const submitOnboarding = appMutation({
+  args: {
+    inviteSlug: v.string(),
+    name: v.string(),
+    email: v.optional(v.string()),
+    departureCity: v.optional(v.string()),
+    timezone: v.optional(v.string()),
+    selectedWindowIds: v.array(v.string()),
+    availability: v.array(v.string()),
+    votedDestinationIds: v.array(v.string()),
+    travelVibe: v.array(v.string()),
+    dietaryTags: v.array(v.string()),
+    budgetMaxPrivate: v.number(),
+    customDestinations: v.optional(v.array(v.string())),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) {
+      throw new Error("Unauthorized: Verify your email with OTP before joining this trip room.");
+    }
+
+    const trip = await ctx.db
+      .query("trips")
+      .withIndex("by_invite_slug", (q) => q.eq("inviteSlug", args.inviteSlug.trim().toLowerCase()))
+      .unique();
+    if (!trip) {
+      throw new Error("Trip room not found.");
+    }
+
+    if (
+      !Number.isFinite(args.budgetMaxPrivate) ||
+      args.budgetMaxPrivate <= 0 ||
+      args.budgetMaxPrivate > 100000
+    ) {
+      throw new Error("Private budget ceiling must be a positive number up to 100,000.");
+    }
+
+    const cleanName = args.name.trim() || identity.name || "Guest Traveler";
+    const existing = await ctx.db
+      .query("trip_participants")
+      .withIndex("by_trip_and_user", (q) =>
+        q.eq("tripId", trip._id).eq("userId", identity.subject)
+      )
+      .unique();
+
+    const votedIds = new Set(args.votedDestinationIds);
+    const updatedDestinations = mergeWildcardDestinations(
+      trip.destinationCandidates,
+      votedIds,
+      args.customDestinations,
+      trip.allowDestinationWriteIns,
+      trip.budgetRule.targetRangeMax,
+      cleanName,
+      identity.subject
+    );
+
+    const participantPatch = {
+      name: cleanName,
+      email: args.email?.trim() || identity.email,
+      departureCity: args.departureCity?.trim() || undefined,
+      timezone: args.timezone?.trim() || trip.candidateWindows[0]?.timezone || "CET",
+      onboardingStep: 5,
+      quizCompleted: true,
+      selectedWindowIds: args.selectedWindowIds,
+      availability: args.availability,
+      votedDestinationIds: Array.from(votedIds),
+      travelVibe: args.travelVibe,
+      dietaryTags: args.dietaryTags,
+      budgetMaxPrivate: args.budgetMaxPrivate,
+    };
+
+    if (existing) {
+      await ctx.db.patch(existing._id, participantPatch);
+    } else {
+      await ctx.db.insert("trip_participants", {
+        tripId: trip._id,
+        userId: identity.subject,
+        role: "member",
+        roleBadge: "Confirmed Member",
+        ...participantPatch,
+      });
+    }
+
+    const allParticipants = await ctx.db
+      .query("trip_participants")
+      .withIndex("by_trip", (q) => q.eq("tripId", trip._id))
+      .collect();
+
+    const recountedDestinations = updatedDestinations.map((dest) => ({
+      ...dest,
+      votes: allParticipants.filter((p) => p.votedDestinationIds.includes(dest.id)).length,
+    }));
+
+    await ctx.db.patch(trip._id, {
+      destinationCandidates: recountedDestinations,
+    });
+
+    return trip._id;
+  },
+});
+
 /**
  * Votes on an open consensus poll inside a trip room.
  */

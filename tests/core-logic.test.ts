@@ -412,6 +412,25 @@ describe("Organizer Step-by-Step Conversational Agent", () => {
     const switchedPreset = applyUserStepReply(draft, "when", "Actually ski in Alps", 1600);
     expect(switchedPreset.nextDraft.selectedDays).toEqual([6, 7, 8, 9, 10, 11, 12, 13]);
   });
+
+  it("gates room creation behind inline Email + OTP auth step when unauthenticated", () => {
+    const draft = createInitialDraft("Sicily trip for 5 friends", "EUR", 888);
+    const unauth = applyUserStepReply(draft, "budget", "under €1,200", 2000, {
+      isAuthenticated: false,
+    });
+    expect(unauth.nextStep).toBe("auth");
+
+    // Chat text cannot bypass the auth step
+    const bypassAttempt = applyUserStepReply(unauth.nextDraft, "auth", "skip login", 2001, {
+      isAuthenticated: false,
+    });
+    expect(bypassAttempt.nextStep).toBe("auth");
+
+    const authed = applyUserStepReply(draft, "budget", "under €1,200", 2002, {
+      isAuthenticated: true,
+    });
+    expect(authed.nextStep).toBe("ready");
+  });
 });
 
 describe("Invitee Step-by-Step Conversational Agent", () => {
@@ -504,6 +523,27 @@ describe("Invitee Step-by-Step Conversational Agent", () => {
     expect(postRefine.budgetUpdated).toBe(true);
     expect(postRefine.agentNote).not.toContain("1,250");
     expect(postRefine.agentNote).not.toContain("1250");
+
+    // Invitee completion is gated behind inline auth when unauthenticated
+    const unauthJoin = applyInviteeStepReply(
+      commaBudget.nextDraft,
+      "vibe",
+      "Vegetarian",
+      febTrip,
+      1300,
+      { isAuthenticated: false }
+    );
+    expect(unauthJoin.nextStep).toBe("auth");
+
+    const bypassJoin = applyInviteeStepReply(
+      unauthJoin.nextDraft,
+      "auth",
+      "just join",
+      febTrip,
+      1301,
+      { isAuthenticated: false }
+    );
+    expect(bypassJoin.nextStep).toBe("auth");
   });
 });
 
