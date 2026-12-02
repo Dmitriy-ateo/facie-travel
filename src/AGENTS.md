@@ -3,9 +3,9 @@
 These rules apply to all Next.js routes, API handlers, React components, and domain libraries under `src/`.
 
 ## 1. SOLID Architecture & Pure Domain Layer
-- **Pure `src/lib/` (DIP & ISP):** Business math and state reducers (`consensus-math.ts`, `debt-simplification.ts`, `export-ics.ts`, `trip-reducers.ts`, `trip-factory.ts`) MUST remain pure TypeScript with zero `window`, `document`, `localStorage`, or React imports. Accept narrow `Pick<...>` structural types and optional `now` timestamps for deterministic Vitest testing.
+- **Pure `src/lib/` (DIP & ISP):** Business math, agent state machines, and reducers (`consensus-math.ts`, `debt-simplification.ts`, `export-ics.ts`, `trip-reducers.ts`, `trip-factory.ts`, `organizer-agent.ts`, `invitee-agent.ts`) MUST remain pure TypeScript with zero `window`, `document`, `localStorage`, or React imports. Accept narrow `Pick<...>` structural types and optional `now` timestamps for deterministic Vitest testing.
 - **Browser Side Effects Isolated:** Keep DOM downloads (`client-download.ts`) and clipboard helpers (`clipboard.ts`) in dedicated `"use client"` modules with `typeof document !== "undefined"` guards and Safari-safe blob URL revocation (`setTimeout(..., 1000)`).
-- **Open/Closed Registries (OCP):** Prefer typed lookup maps/registries (e.g. `PAYMENT_PROVIDERS`, `PARTNER_DEALS`, `TRIP_PRESETS`) over growing `if/else` or `switch` chains, and guard plain object lookups with `Object.hasOwn(...)`.
+- **Open/Closed Registries (OCP):** Prefer typed lookup maps/registries (e.g. `PAYMENT_PROVIDERS`, `PARTNER_DEALS`, `TRIP_PRESETS` in `setup-presets.ts`) over growing `if/else` or `switch` chains, and guard plain object lookups with `Object.hasOwn(...)`.
 
 ## 2. UI, Accessibility & Design System
 - **Warm Mediterranean Tokens:** Use semantic Tailwind v4 theme tokens from `src/app/globals.css` (`surface`, `surface-sandstone`, `primary`, `secondary`, `tertiary`, `warning-ochre`, `on-surface`). Avoid hardcoded hex values or generic dark themes.

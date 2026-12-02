@@ -79,6 +79,117 @@ export function extractTripSignals(text: string): ExtractedSignals {
   return { preset, customPlace, groupSize, budgetMax, vibeTags, hasDateMention };
 }
 
+export function getWindowDaysInMonth(win: TravelWindow, refStartIso?: string): number[] {
+  const ref = refStartIso || win.start;
+  const [ry, rm] = ref.split("-").map(Number);
+  const [sy, sm, sd] = win.start.split("-").map(Number);
+  const [ey, em, ed] = win.end.split("-").map(Number);
+  if (!ry || !rm || !sy || !sm || !sd || !ey || !em || !ed) return [];
+
+  const daysInMonth = new Date(Date.UTC(ry, rm, 0)).getUTCDate();
+  const winStart = Date.UTC(sy, sm - 1, sd);
+  const winEnd = Date.UTC(ey, em - 1, ed);
+  const monthStart = Date.UTC(ry, rm - 1, 1);
+  const monthEnd = Date.UTC(ry, rm - 1, daysInMonth);
+  if (winEnd < monthStart || winStart > monthEnd) return [];
+
+  const startDay = sy === ry && sm === rm ? sd : 1;
+  const endDay = ey === ry && em === rm ? ed : daysInMonth;
+  return Array.from({ length: Math.max(0, endDay - startDay + 1) }, (_, i) => startDay + i);
+}
+
+export function getSelectedDaysFromWindows(windows: TravelWindow[]): number[] {
+  const refStart = windows[0]?.start;
+  const daySet = new Set<number>();
+  for (const win of windows) {
+    if (!win.locked) continue;
+    for (const d of getWindowDaysInMonth(win, refStart)) {
+      daySet.add(d);
+    }
+  }
+  return Array.from(daySet).sort((a, b) => a - b);
+}
+
+function syncWindowLocksFromDays(windows: TravelWindow[], selectedDays: number[]): TravelWindow[] {
+  const refStart = windows[0]?.start;
+  return windows.map((win) => {
+    const winDays = getWindowDaysInMonth(win, refStart);
+    return {
+      ...win,
+      locked: winDays.length > 0 && winDays.every((d) => selectedDays.includes(d)),
+    };
+  });
+}
+
+export function toggleOrganizerDay(draft: OrganizerDraft, day: number): OrganizerDraft {
+  const nextDays = draft.selectedDays.includes(day)
+    ? draft.selectedDays.filter((x) => x !== day)
+    : [...draft.selectedDays, day].sort((a, b) => a - b);
+  return {
+    ...draft,
+    selectedDays: nextDays,
+    windows: syncWindowLocksFromDays(draft.windows, nextDays),
+  };
+}
+
+export function toggleOrganizerWindow(draft: OrganizerDraft, windowId: string): OrganizerDraft {
+  const nextWindows = draft.windows.map((w) =>
+    w.id === windowId ? { ...w, locked: !w.locked } : w
+  );
+  return {
+    ...draft,
+    windows: nextWindows,
+    selectedDays: getSelectedDaysFromWindows(nextWindows),
+  };
+}
+
+export function formatOrganizerDateConfirmation(
+  windows: TravelWindow[],
+  selectedDays: number[]
+): string {
+  const lockedWindows = windows.filter((w) => w.locked);
+  const lockedUnion = getSelectedDaysFromWindows(windows);
+  const matchesLocked =
+    lockedWindows.length > 0 &&
+    selectedDays.length === lockedUnion.length &&
+    selectedDays.every((d, i) => d === lockedUnion[i]);
+
+  if (matchesLocked) {
+    return lockedWindows
+      .map((w) => w.label.replace(/^Window \d+:\s*/i, ""))
+      .join(" + ");
+  }
+
+  const sorted = [...new Set(selectedDays)].sort((a, b) => a - b);
+  if (sorted.length === 0) {
+    return windows.map((w) => w.label.replace(/^Window \d+:\s*/i, "")).join(" or ");
+  }
+
+  const refStart = windows[0]?.start || "2026-10-01";
+  const [y, m] = refStart.split("-").map(Number);
+  const monthShort =
+    y && m
+      ? new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(
+          new Date(Date.UTC(y, m - 1, 1))
+        )
+      : "Oct";
+
+  const ranges: string[] = [];
+  let start = sorted[0];
+  let prev = sorted[0];
+  for (let i = 1; i <= sorted.length; i++) {
+    const cur = sorted[i];
+    if (cur === prev + 1) {
+      prev = cur;
+    } else {
+      ranges.push(start === prev ? `${monthShort} ${start}` : `${monthShort} ${start}–${prev}`);
+      start = cur;
+      prev = cur;
+    }
+  }
+  return `${ranges.join(", ")} (${sorted.length} ${sorted.length === 1 ? "day" : "days"})`;
+}
+
 export function createInitialDraft(
   prompt: string,
   currency = "EUR",
@@ -108,12 +219,14 @@ export function createInitialDraft(
     });
   }
 
+  const windows = preset.windows.map((w) => ({ ...w }));
+
   return {
     initialPrompt: prompt,
     title: signals.customPlace && !signals.preset ? `${signals.customPlace} Group Trip` : preset.title,
     slug: `${preset.slugPrefix}-${slugSeed}`,
-    windows: preset.windows.map((w) => ({ ...w })),
-    selectedDays: [],
+    windows,
+    selectedDays: getSelectedDaysFromWindows(windows),
     destinations: destinations.slice(0, 4),
     allowWriteIns: true,
     groupSize: signals.groupSize ?? 5,
@@ -254,6 +367,29 @@ function applyWhoReply(
   return nextDraft;
 }
 
+function applyWhenReply(
+  nextDraft: OrganizerDraft,
+  signals: ExtractedSignals,
+  userText: string
+): OrganizerDraft {
+  if (signals.preset) {
+    nextDraft.windows = signals.preset.windows.map((w) => ({ ...w }));
+    nextDraft.selectedDays = getSelectedDaysFromWindows(nextDraft.windows);
+  }
+  const rangeMatch = userText.match(/\b(\d{1,2})\s*(?:-|–|to)\s*(\d{1,2})\b/i);
+  if (rangeMatch) {
+    const refStart = nextDraft.windows[0]?.start || "2026-10-01";
+    const [y, m] = refStart.split("-").map(Number);
+    const daysInMonth = y && m ? new Date(Date.UTC(y, m, 0)).getUTCDate() : 31;
+    const start = Math.max(1, Math.min(daysInMonth, Number(rangeMatch[1])));
+    const end = Math.max(start, Math.min(daysInMonth, Number(rangeMatch[2])));
+    const nextDays = Array.from({ length: end - start + 1 }, (_, i) => start + i);
+    nextDraft.selectedDays = nextDays;
+    nextDraft.windows = syncWindowLocksFromDays(nextDraft.windows, nextDays);
+  }
+  return nextDraft;
+}
+
 /**
  * Applies a natural-language user reply to the current step's draft state and returns
  * an updated draft + confirmation summary before advancing to the next step.
@@ -274,6 +410,7 @@ export function applyUserStepReply(
     ...draft,
     destinations: [...draft.destinations],
     windows: [...draft.windows],
+    selectedDays: [...draft.selectedDays],
     vibeTags: [...draft.vibeTags],
   };
 
@@ -281,8 +418,7 @@ export function applyUserStepReply(
     return { nextDraft: applyWhereReply(nextDraft, signals, userText, now), nextStep: "when" };
   }
   if (step === "when") {
-    if (signals.preset) nextDraft.windows = signals.preset.windows.map((w) => ({ ...w }));
-    return { nextDraft, nextStep: "who" };
+    return { nextDraft: applyWhenReply(nextDraft, signals, userText), nextStep: "who" };
   }
   if (step === "who") {
     return { nextDraft: applyWhoReply(nextDraft, signals, userText), nextStep: "budget" };

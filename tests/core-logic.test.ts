@@ -9,9 +9,17 @@ import { computeMemberBalances, simplifyDebts } from "@/lib/debt-simplification"
 import { generateTripIcs } from "@/lib/export-ics";
 import { SEED_TRIPS } from "@/lib/seed-data";
 import {
+  applyInviteeStepReply,
+  buildInviteeParticipant,
+  type InviteeDraft,
+} from "@/lib/invitee-agent";
+import {
   applyUserStepReply,
   createInitialDraft,
   extractTripSignals,
+  formatOrganizerDateConfirmation,
+  toggleOrganizerDay,
+  toggleOrganizerWindow,
 } from "@/lib/organizer-agent";
 import {
   applyExpenseDispute,
@@ -364,5 +372,135 @@ describe("Organizer Step-by-Step Conversational Agent", () => {
     const step4 = applyUserStepReply(step3.nextDraft, "budget", "under €1,100", 1300);
     expect(step4.nextStep).toBe("ready");
     expect(step4.nextDraft.budgetMax).toBe(1100);
+  });
+
+  it("keeps calendar selectedDays, window locked pills, and confirmation label strictly in sync", () => {
+    const draft = createInitialDraft("Warm beach trip to Sicily", "EUR", 777);
+    // Default Window 1 is Oct 10-19 (locked), Window 2 is Oct 17-26 (unlocked)
+    expect(draft.selectedDays).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+    expect(formatOrganizerDateConfirmation(draft.windows, draft.selectedDays)).toBe(
+      "Oct 10–19 (9 nights)"
+    );
+
+    // Toggling Window 2 ON highlights Oct 10-26 and reflects both windows
+    const withWin2 = toggleOrganizerWindow(draft, "win_2");
+    expect(withWin2.windows.every((w) => w.locked)).toBe(true);
+    expect(withWin2.selectedDays).toEqual([
+      10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
+    ]);
+    expect(formatOrganizerDateConfirmation(withWin2.windows, withWin2.selectedDays)).toContain(
+      "Oct 17–26"
+    );
+
+    // Deselecting day 26 unlocks Window 2 and updates confirmation to exact custom range Oct 10-25
+    const customDays = toggleOrganizerDay(withWin2, 26);
+    expect(customDays.windows.find((w) => w.id === "win_1")?.locked).toBe(true);
+    expect(customDays.windows.find((w) => w.id === "win_2")?.locked).toBe(false);
+    expect(formatOrganizerDateConfirmation(customDays.windows, customDays.selectedDays)).toBe(
+      "Oct 10–25 (16 days)"
+    );
+
+    // Typed date range on Step 2 ("when") syncs selectedDays and window locks
+    const typedRange = applyUserStepReply(draft, "when", "Oct 12-18 works best", 1500);
+    expect(typedRange.nextStep).toBe("who");
+    expect(typedRange.nextDraft.selectedDays).toEqual([12, 13, 14, 15, 16, 17, 18]);
+    expect(typedRange.nextDraft.windows.every((w) => !w.locked)).toBe(true);
+
+    // Switching preset via typed reply on "when" recomputes selectedDays from the new preset windows
+    const switchedPreset = applyUserStepReply(draft, "when", "Actually ski in Alps", 1600);
+    expect(switchedPreset.nextDraft.selectedDays).toEqual([6, 7, 8, 9, 10, 11, 12, 13]);
+  });
+});
+
+describe("Invitee Step-by-Step Conversational Agent", () => {
+  it("walks progressively dates -> destinations -> budget -> vibe -> complete without leaking private budget", () => {
+    const trip = SEED_TRIPS[0];
+    const initial: InviteeDraft = {
+      guestName: "Elena Martinez",
+      guestEmail: "elena@example.com",
+      guestCity: "Milan (CET)",
+      selectedDays: [14, 15],
+      localDestinations: [...trip.destinationCandidates],
+      votedDestIds: [],
+      customDestinations: [],
+      budgetMaxPrivate: 1000,
+      selectedVibes: ["Relax & Coastal"],
+      customRestrictions: [],
+    };
+
+    const s1 = applyInviteeStepReply(initial, "dates", "12-17 works great", trip, 1000);
+    expect(s1.nextStep).toBe("destinations");
+    expect(s1.nextDraft.selectedDays).toEqual([12, 13, 14, 15, 16, 17]);
+
+    const s2 = applyInviteeStepReply(s1.nextDraft, "destinations", "Add Puglia", trip, 1100);
+    expect(s2.nextStep).toBe("budget");
+    const wildcard = s2.nextDraft.localDestinations.find((d) => d.name === "Puglia");
+    expect(wildcard).toBeDefined();
+    expect(wildcard?.estimatedCostPerPerson).toBe(trip.budgetRule.targetRangeMax);
+
+    const s3 = applyInviteeStepReply(s2.nextDraft, "budget", "€950 max", trip, 1200);
+    expect(s3.nextStep).toBe("vibe");
+    expect(s3.nextDraft.budgetMaxPrivate).toBe(950);
+
+    const s4 = applyInviteeStepReply(s3.nextDraft, "vibe", "Vegetarian and gluten-free", trip, 1300);
+    expect(s4.nextStep).toBe("complete");
+
+    const participant = buildInviteeParticipant(s4.nextDraft, trip);
+    expect(participant.budgetMaxPrivate).toBe(950);
+    expect(participant.dietaryTags).toContain("Vegetarian");
+    expect(participant.dietaryTags).toContain("Gluten-free");
+  });
+
+  it("parses comma/space-formatted private budgets without echoing raw numbers and clamps dates to month length", () => {
+    const febTrip = {
+      ...SEED_TRIPS[0],
+      candidateWindows: [
+        {
+          ...SEED_TRIPS[0].candidateWindows[0],
+          start: "2027-02-10",
+          end: "2027-02-14",
+        },
+      ],
+    };
+    const initial: InviteeDraft = {
+      guestName: "Elena Martinez",
+      guestEmail: "elena@example.com",
+      guestCity: "Milan (CET)",
+      selectedDays: [10, 11],
+      localDestinations: [...febTrip.destinationCandidates],
+      votedDestIds: [],
+      customDestinations: [],
+      budgetMaxPrivate: 1000,
+      selectedVibes: [],
+      customRestrictions: [],
+    };
+
+    // Feb 2027 has 28 days — "25-31" must clamp to [25, 26, 27, 28]
+    const febDates = applyInviteeStepReply(initial, "dates", "25-31 works", febTrip, 1000);
+    expect(febDates.nextDraft.selectedDays).toEqual([25, 26, 27, 28]);
+
+    // Comma-formatted budget on Step 3 ("€1,150 max") must parse as 1150, not 400
+    const commaBudget = applyInviteeStepReply(
+      febDates.nextDraft,
+      "budget",
+      "€1,150 max",
+      febTrip,
+      1100
+    );
+    expect(commaBudget.nextDraft.budgetMaxPrivate).toBe(1150);
+    expect(commaBudget.budgetUpdated).toBe(true);
+
+    // Post-completion budget refinement supports space separator and never echoes the raw figure
+    const postRefine = applyInviteeStepReply(
+      commaBudget.nextDraft,
+      "complete",
+      "change budget to 1 250",
+      febTrip,
+      1200
+    );
+    expect(postRefine.nextDraft.budgetMaxPrivate).toBe(1250);
+    expect(postRefine.budgetUpdated).toBe(true);
+    expect(postRefine.agentNote).not.toContain("1,250");
+    expect(postRefine.agentNote).not.toContain("1250");
   });
 });

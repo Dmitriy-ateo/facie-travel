@@ -4,21 +4,18 @@
 **Engineering Rules:** [AGENTS.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/AGENTS.md) · [convex/AGENTS.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/convex/AGENTS.md) · [src/AGENTS.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/src/AGENTS.md)  
 **Updated:** 2026-12-02
 
-> Completed Phase 0 scaffolding and Phase 1 local PWA implementation steps have been removed. This backlog tracks **only remaining production wiring, Phase 2, and Phase 3 work**.
+> Completed Phase 0 scaffolding, Phase 1 local PWA MVP, unified step-by-step conversational agent dialogs (`/` and `/join/[slug]`), Convex backend modules (`trips.ts`, `expenses.ts`, `messages.ts`, `http.ts`), `/api/agent/setup` Vercel AI Gateway fallback, and GitHub Actions CI have been shipped. This backlog tracks **only remaining cloud wiring, Phase 2, and Phase 3 work**.
 
 ---
 
-## Phase 1 (Remaining): Live Production Wiring & Launch
+## Phase 1 (Remaining): Cloud Deployment & Live Client Wiring
 
-### Step 1: Live Convex EU Deployment & Query/Mutation Wiring
-**Goal:** Replace the `localStorage` demo provider in `src/lib/store.tsx` with live Convex queries, mutations, and realtime subscriptions deployed to `aws-eu-west-1`.
+### Step 1: Provision Convex EU Deployment & Swap Client Store Adapter
+**Goal:** Deploy the implemented Convex modules (`convex/trips.ts`, `convex/expenses.ts`, `convex/messages.ts`, `convex/files.ts`, `convex/http.ts`) to `aws-eu-west-1` and swap `src/lib/store.tsx` from `localStorage` demo persistence to live Convex React hooks.
 
-- **Files to create/update:**
-  - `convex/trips.ts` (Queries & mutations for room creation, participant onboarding, destination voting, poll voting/locking — every function starting with `assertRoomAccess` / `assertOrganizerAccess` and `maskParticipantBudgets`)
-  - `convex/expenses.ts` (Expense logging, dispute flagging/resolution, two-phase settlement transitions)
-  - `convex/messages.ts` (Scoped message streams with `redactCardPanStrings`)
-  - `convex/http.ts` (HTTP webhook `/affiliate-click` receiving telemetry from `/api/go/[dealId]`)
-  - `src/lib/store.tsx` (Swap local persistence adapter to Convex React hooks while preserving the exact `FacieStoreValue` contract)
+- **Files to update:**
+  - `src/lib/store.tsx` (Connect `useQuery` / `useMutation` adapters while preserving the exact `FacieStoreValue` contract)
+  - `convex/auth.ts` (Switch `DataModelFromSchemaDefinition` aliases to generated `convex/_generated/server` types after `npx convex dev`)
 - **Commands:**
   ```bash
   npx convex dev --configure   # Select EU region (aws-eu-west-1)
@@ -34,28 +31,26 @@
   - `convex/auth.config.ts` (Configure Passkeys + Email OTP provider)
   - `src/app/layout.tsx` (Wrap app in `ConvexAuthProvider`)
   - `src/app/api/pay/[settlementId]/route.ts` (Resolve recipient payment handle and amount server-side from Convex `settlementId` instead of trusting query params)
-- **Verification:** Anonymous user fills out `/join/[slug]` (persisted in `sessionStorage`), authenticates via magic code/passkey on final submit, and lands in `/dashboard/rooms/[slug]` with zero lost inputs.
+- **Verification:** Anonymous user completes `/join/[slug]` (draft hydrated safely from `sessionStorage`), authenticates via magic code/passkey on final submit, and lands in `/dashboard/rooms/[slug]` with zero lost inputs.
 
 ---
 
-### Step 3: Live Vercel AI Gateway Streaming
-**Goal:** Connect `/api/agent/setup` and room Co-Organizer actions to live LLM streaming via `VERCEL_AI_GATEWAY_URL` / `VERCEL_AI_GATEWAY_KEY`.
+### Step 3: Live Co-Organizer AI Streaming (`convex/ai.ts`)
+**Goal:** Extend the live Vercel AI Gateway integration (already wired in `/api/agent/setup`) to room Co-Organizer chat replies and itinerary synthesis.
 
-- **Files to create/update:**
-  - `convex/ai.ts` (`"use node";` Convex action using Vercel AI SDK virtual model IDs for itinerary synthesis, setup prompt parsing, and Co-Organizer replies)
-  - `src/app/api/agent/setup/route.ts` (Call Vercel AI Gateway when `VERCEL_AI_GATEWAY_KEY` is configured, keeping the deterministic preset registry as offline/local fallback)
+- **Files to create:**
+  - `convex/ai.ts` (`"use node";` Convex action using Vercel AI SDK virtual model IDs for itinerary synthesis and Co-Organizer replies, writing results via internal mutations)
 - **Verification:** First token renders in `< 800ms`; itinerary generation respects the anonymized floor-bound cap without ever injecting individual `budgetMaxPrivate` values into group-visible prompts.
 
 ---
 
-### Step 4: Minor UX Polish, E2E Suite & Vercel Production Deploy
-**Goal:** Polish remaining minor review items, add Playwright E2E + CI evals, and deploy `facie.name` and `facie.to`.
+### Step 4: Minor UX Polish, Playwright E2E & Vercel Production Deploy
+**Goal:** Polish remaining mobile/header UX items, add Playwright E2E coverage to `.github/workflows/ci.yml`, and deploy `facie.name` and `facie.to`.
 
 - **Tasks:**
-  1. Add leading weekday offset & cross-month intersection guard in `src/components/onboarding/widgets/calendar-window-picker.tsx`.
-  2. Wire global header search/notifications (`dashboard-shell.tsx`, `rooms/[slug]/layout.tsx`) and mobile `"Cast Vote"` trigger to open the Co-Organizer sheet on `< xl` viewports.
-  3. Add GitHub Actions CI workflow running `bash .agents/skills/code-review/scripts/run-checks.sh` + Playwright E2E tests.
-  4. Configure custom domains (`app.facie.name` + `facie.to`) in Vercel and verify real-device iOS/Android PWA install & offline mode.
+  1. Wire global header search/notifications (`dashboard-shell.tsx`, `rooms/[slug]/layout.tsx`) and mobile `"Cast Vote"` trigger to open the Co-Organizer sheet on `< xl` viewports.
+  2. Add Playwright E2E specs (organizer dialog → room link → invitee alignment → dashboard consensus) to `.github/workflows/ci.yml`.
+  3. Configure custom domains (`app.facie.name` + `facie.to`) in Vercel and verify real-device iOS/Android PWA install & offline mode.
 
 ---
 

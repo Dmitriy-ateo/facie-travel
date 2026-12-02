@@ -8,6 +8,7 @@ interface CalendarWindowPickerProps {
   monthLabel?: string;
   windows: TravelWindow[];
   selectedDays: number[];
+  disabled?: boolean;
   onToggleDay: (day: number) => void;
   onToggleWindow?: (windowId: string) => void;
   overlapSummary?: string;
@@ -61,6 +62,7 @@ export function CalendarWindowPicker({
   monthLabel,
   windows,
   selectedDays,
+  disabled,
   onToggleDay,
   onToggleWindow,
   overlapSummary,
@@ -85,9 +87,9 @@ export function CalendarWindowPicker({
           </span>
         </div>
         <span className="text-[11px] font-semibold text-secondary">
-          {mode === "invitee"
-            ? `${selectedDays.length} days selected`
-            : "Tap dates to adjust candidate windows"}
+          {selectedDays.length > 0
+            ? `${selectedDays.length} ${selectedDays.length === 1 ? "day" : "days"} selected`
+            : "Tap dates or windows to select"}
         </span>
       </div>
 
@@ -124,9 +126,10 @@ export function CalendarWindowPicker({
             <button
               key={day}
               type="button"
+              disabled={disabled}
               onClick={() => onToggleDay(day)}
               aria-pressed={isSelected}
-              className={`p-1.5 rounded-lg transition-all tabular-nums ${cellStyle}`}
+              className={`p-1.5 rounded-lg transition-all tabular-nums disabled:cursor-default ${cellStyle}`}
             >
               {day}
             </button>
@@ -140,9 +143,10 @@ export function CalendarWindowPicker({
             <button
               key={win.id}
               type="button"
+              disabled={disabled}
               onClick={() => onToggleWindow?.(win.id)}
               aria-pressed={win.locked}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors disabled:cursor-default ${
                 win.locked
                   ? "bg-secondary text-white"
                   : "bg-primary-fixed text-on-primary-fixed hover:bg-primary-fixed-dim/60"

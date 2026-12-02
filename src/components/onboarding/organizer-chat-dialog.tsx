@@ -19,7 +19,11 @@ import {
   applyUserStepReply,
   buildStepPromptText,
   createInitialDraft,
+  formatOrganizerDateConfirmation,
+  getSelectedDaysFromWindows,
   INTAKE_STEP_ORDER,
+  toggleOrganizerDay,
+  toggleOrganizerWindow,
   type AgentTurn,
   type IntakeStep,
   type OrganizerDraft,
@@ -119,30 +123,16 @@ function AgentStepWidget({
           mode="organizer"
           windows={draft.windows}
           selectedDays={draft.selectedDays}
-          onToggleDay={(day) =>
-            onUpdateDraft((d) => ({
-              ...d,
-              selectedDays: d.selectedDays.includes(day)
-                ? d.selectedDays.filter((x) => x !== day)
-                : [...d.selectedDays, day].sort((a, b) => a - b),
-            }))
-          }
-          onToggleWindow={(winId) =>
-            onUpdateDraft((d) => ({
-              ...d,
-              windows: d.windows.map((w) => (w.id === winId ? { ...w, locked: !w.locked } : w)),
-            }))
-          }
+          disabled={!isCurrent}
+          onToggleDay={(day) => onUpdateDraft((d) => toggleOrganizerDay(d, day))}
+          onToggleWindow={(winId) => onUpdateDraft((d) => toggleOrganizerWindow(d, winId))}
         />
         {isCurrent && (
           <div className="flex justify-end">
             <button
               type="button"
               onClick={() => {
-                const active = draft.windows.filter((w) => w.locked);
-                const label = (active.length > 0 ? active : draft.windows)
-                  .map((w) => w.label.replace(/^Window \d+:\s*/i, ""))
-                  .join(" or ");
+                const label = formatOrganizerDateConfirmation(draft.windows, draft.selectedDays);
                 onConfirmStep("when", `Dates look good: ${label}`);
               }}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-secondary text-white text-xs font-semibold hover:bg-on-secondary-container transition-colors"
@@ -230,11 +220,13 @@ async function mergeGatewaySetup(
       return baseDraft;
     }
     const data = await res.json();
+    const mergedWindows = Array.isArray(data.windows) ? data.windows : baseDraft.windows;
     return {
       ...baseDraft,
       title: data.title || baseDraft.title,
       slug: data.slug || baseDraft.slug,
-      windows: Array.isArray(data.windows) ? data.windows : baseDraft.windows,
+      windows: mergedWindows,
+      selectedDays: getSelectedDaysFromWindows(mergedWindows),
       destinations: Array.isArray(data.destinations) ? data.destinations : baseDraft.destinations,
       budgetMin: data.budgetRange?.min ?? baseDraft.budgetMin,
       budgetMax: data.budgetRange?.max ?? baseDraft.budgetMax,
