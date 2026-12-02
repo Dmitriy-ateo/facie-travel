@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta content="web_standard" name="shell-type" />
+    <title>Facie — Plan the trip together</title>
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <style>
+        @layer base {
+
+            html,
+            body {
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                overscroll-behavior: none;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #dde4e3;
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #8a726c;
+        }
+    </style>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "on-tertiary-fixed-variant": "#005049",
+                        "border-stone": "#DFD8CA",
+                        "on-primary-fixed-variant": "#822712",
+                        "secondary-fixed": "#90f4e0",
+                        "on-secondary-fixed-variant": "#005046",
+                        "on-error": "#ffffff",
+                        "on-tertiary-container": "#00312c",
+                        "on-secondary-container": "#006f61",
+                        "surface-variant": "#dde4e3",
+                        "secondary-fixed-dim": "#74d8c4",
+                        "on-primary-fixed": "#3d0700",
+                        "surface-container-low": "#eef5f4",
+                        "surface-container-highest": "#dde4e3",
+                        "primary-container": "#e47054",
+                        "on-secondary": "#ffffff",
+                        "on-surface-variant": "#57423d",
+                        "inverse-on-surface": "#ebf2f2",
+                        "on-secondary-fixed": "#00201b",
+                        "warning-ochre": "#C87D28",
+                        "surface-tint": "#a13e27",
+                        "primary-fixed": "#ffdad2",
+                        "surface-bright": "#f4fbfa",
+                        "tertiary-container": "#00a496",
+                        "inverse-primary": "#ffb4a3",
+                        "surface-container": "#e8efef",
+                        "canvas-ivory": "#F7F3EC",
+                        "secondary-container": "#8ef2dd",
+                        "surface-container-high": "#e2eae9",
+                        "tertiary-fixed-dim": "#5ddaca",
+                        "on-tertiary-fixed": "#00201c",
+                        "on-primary": "#ffffff",
+                        "on-tertiary": "#ffffff",
+                        "on-primary-container": "#580e00",
+                        "surface-dim": "#d4dbdb",
+                        "background": "#f4fbfa",
+                        "tertiary": "#006a61",
+                        "primary-fixed-dim": "#ffb4a3",
+                        "surface-sandstone": "#EFE9DD",
+                        "error": "#ba1a1a",
+                        "on-surface": "#161d1d",
+                        "on-background": "#161d1d",
+                        "surface-container-lowest": "#ffffff",
+                        "secondary": "#006b5d",
+                        "primary": "#a13e27",
+                        "outline": "#8a726c",
+                        "outline-variant": "#ddc0b9",
+                        "on-error-container": "#93000a",
+                        "inverse-surface": "#2b3232",
+                        "surface": "#f4fbfa",
+                        "error-container": "#ffdad6",
+                        "tertiary-fixed": "#7cf7e6"
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.25rem",
+                        lg: "0.5rem",
+                        xl: "0.75rem",
+                        full: "9999px"
+                    },
+                    spacing: {
+                        "space-lg": "1.5rem",
+                        "space-md": "1rem",
+                        "space-sm": "0.5rem",
+                        "space-xs": "0.25rem",
+                        gutter: "1.25rem",
+                        margin: "1.5rem",
+                        "space-xl": "2rem"
+                    },
+                    fontFamily: {
+                        "label-md": ["Inter", "sans-serif"],
+                        "display-lg-mobile": ["Plus Jakarta Sans", "sans-serif"],
+                        "label-sm": ["Inter", "sans-serif"],
+                        "display-lg": ["Plus Jakarta Sans", "sans-serif"],
+                        "body-md": ["Inter", "sans-serif"],
+                        "body-sm": ["Inter", "sans-serif"],
+                        "label-lg": ["Inter", "sans-serif"],
+                        "headline-sm": ["Plus Jakarta Sans", "sans-serif"],
+                        "headline-lg": ["Plus Jakarta Sans", "sans-serif"],
+                        "headline-md": ["Plus Jakarta Sans", "sans-serif"],
+                        "body-lg": ["Inter", "sans-serif"]
+                    },
+                    fontSize: {
+                        "label-md": ["12px", { lineHeight: "16px", fontWeight: "500" }],
+                        "display-lg-mobile": ["28px", { lineHeight: "34px", letterSpacing: "-0.02em", fontWeight: "700" }],
+                        "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.04em", fontWeight: "600" }],
+                        "display-lg": ["36px", { lineHeight: "44px", letterSpacing: "-0.02em", fontWeight: "700" }],
+                        "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],
+                        "body-sm": ["13px", { lineHeight: "18px", fontWeight: "400" }],
+                        "label-lg": ["13px", { lineHeight: "18px", fontWeight: "600" }],
+                        "headline-sm": ["15px", { lineHeight: "22px", fontWeight: "600" }],
+                        "headline-lg": ["24px", { lineHeight: "32px", letterSpacing: "-0.015em", fontWeight: "600" }],
+                        "headline-md": ["18px", { lineHeight: "26px", letterSpacing: "-0.01em", fontWeight: "600" }],
+                        "body-lg": ["15px", { lineHeight: "22px", fontWeight: "400" }]
+                    }
+                }
+            }
+        };
+    </script>
+</head>
+
+<body
+    class="bg-surface text-on-surface font-body-md antialiased min-h-screen flex flex-col selection:bg-primary-container selection:text-on-primary-container">
+    <!-- Header -->
+    <header class="fixed top-0 w-full z-50 bg-surface/90 backdrop-blur-md border-b border-border-stone/60">
+        <div class="h-16 max-w-6xl mx-auto px-margin flex items-center justify-between">
+            <!-- Logo -->
+            <a class="flex items-center gap-space-sm group" href="#">
+                <div
+                    class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-white font-headline-md font-bold shadow-sm transition-transform group-hover:scale-105">
+                    F
+                </div>
+                <span class="font-headline-md text-headline-md font-bold text-on-surface tracking-tight">Facie</span>
+                <span
+                    class="hidden sm:inline-block ml-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-surface-sandstone text-secondary uppercase tracking-wider">AI
+                    Travel</span>
+            </a>
+            <!-- Subtle Nav -->
+            <nav class="flex items-center gap-space-md sm:gap-space-lg text-body-sm">
+                <a class="text-on-surface-variant hover:text-on-surface transition-colors hidden sm:block"
+                    href="#about">About</a>
+                <a class="text-on-surface-variant hover:text-on-surface transition-colors hidden sm:block"
+                    href="#docs">Docs</a>
+                <a class="text-on-surface font-medium hover:text-primary transition-colors" href="#login">Login</a>
+                <!-- PWA status pill -->
+                <div
+                    class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container/50 border border-secondary/20 text-on-secondary-container text-label-sm font-medium">
+                    <span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
+                    <span>PWA Ready</span>
+                </div>
+                <button aria-label="Organizer profile"
+                    class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors"
+                    type="button">
+                    <span class="material-symbols-outlined text-[18px]">account_circle</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+    <!-- Main Content Flow -->
+    <main class="w-full flex-1 pt-16 flex flex-col items-center">
+        <!-- Section 1: Hero & Prominent Prompt Entry State -->
+        <section class="w-full max-w-4xl mx-auto px-margin pt-10 pb-6 text-center">
+            <div
+                class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-fixed/60 border border-primary-container/30 text-on-primary-fixed text-label-sm mb-4">
+                <span class="material-symbols-outlined text-[15px] text-primary"
+                    style="font-variation-settings: 'FILL' 1;">spark</span>
+                <span>Zero-stress group trip initiator</span>
+            </div>
+            <h1 class="font-display-lg text-3xl sm:text-display-lg text-on-surface font-bold tracking-tight">
+                Where are we heading?
+            </h1>
+            <p class="mt-2 text-on-surface-variant text-body-md sm:text-body-lg max-w-xl mx-auto">
+                Describe your group trip in plain words. Facie orchestrates dates, destinations, and a fair budget rule
+                in seconds.
+            </p>
+            <!-- Prominent Textarea Input Bar -->
+            <div
+                class="mt-6 text-left relative max-w-2xl mx-auto bg-surface-container-lowest rounded-2xl p-3 border border-border-stone shadow-sm hover:border-primary/40 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
+                <label class="sr-only" for="prompt-input">Trip vision</label>
+                <textarea
+                    class="w-full bg-transparent resize-none border-0 p-2 text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:ring-0 focus:outline-none"
+                    id="prompt-input"
+                    placeholder="Tell Facie about the trip in your own words... e.g. 'Late October escape with 5 college friends, warm water, under €1,300, good wine and easy hikes'"
+                    rows="2">Planning a late October trip for 5 of us to southern Europe. Good food, coastal walks, under €1,300 per person.</textarea>
+                <div class="flex items-center justify-between pt-2 border-t border-surface-container-low px-1 mt-1">
+                    <div class="flex items-center gap-2 text-label-sm text-on-surface-variant">
+                        <span class="material-symbols-outlined text-[16px] text-secondary">tune</span>
+                        <span class="hidden sm:inline">Auto-generates 60s group quiz &amp; dates</span>
+                    </div>
+                    <button
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-primary font-label-lg text-label-md shadow hover:bg-on-primary-fixed-variant transition-all hover:scale-[1.01] active:scale-95"
+                        id="start-plan-btn" type="button">
+                        <span>Start Plan</span>
+                        <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+                    </button>
+                </div>
+            </div>
+            <!-- Quick Starter Prompt Chips -->
+            <div class="mt-3 flex flex-wrap items-center justify-center gap-2 max-w-2xl mx-auto">
+                <span class="text-label-sm text-on-surface-variant uppercase tracking-wider text-[10px]">Try:</span>
+                <button
+                    class="prompt-chip px-3 py-1 rounded-full bg-surface-sandstone/70 border border-border-stone/70 text-on-surface text-label-sm hover:bg-primary-fixed/50 hover:border-primary-container/40 transition-colors"
+                    type="button">
+                    Warm beach in October · &lt;$1.2k
+                </button>
+                <button
+                    class="prompt-chip px-3 py-1 rounded-full bg-surface-sandstone/70 border border-border-stone/70 text-on-surface text-label-sm hover:bg-primary-fixed/50 hover:border-primary-container/40 transition-colors"
+                    type="button">
+                    Ski chalet in Alps · Feb · 6 friends
+                </button>
+                <button
+                    class="prompt-chip px-3 py-1 rounded-full bg-surface-sandstone/70 border border-border-stone/70 text-on-surface text-label-sm hover:bg-primary-fixed/50 hover:border-primary-container/40 transition-colors"
+                    type="button">
+                    Japan foodie loop · 10 days
+                </button>
+            </div>
+        </section>
+        <!-- Section 2: Expanded Full-Height Conversational Setup Stream -->
+        <section class="w-full max-w-3xl mx-auto px-margin pb-20 flex-1 flex flex-col">
+            <!-- Conversational Stream Card -->
+            <div
+                class="bg-surface-container-lowest/80 backdrop-blur-sm border border-border-stone rounded-2xl shadow-sm overflow-hidden flex flex-col flex-1 divide-y divide-surface-container">
+                <!-- Stream Header / Session Bar -->
+                <div class="px-5 py-3.5 bg-surface-sandstone/40 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+                        <span class="font-headline-sm text-headline-sm text-on-surface">Interactive Trip Setup
+                            Session</span>
+                        <span
+                            class="px-2 py-0.5 rounded text-[10px] font-semibold bg-secondary-container text-on-secondary-container">5
+                            Turns Active</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-label-sm text-on-surface-variant">
+                        <span class="material-symbols-outlined text-[16px]">lock</span>
+                        <span>Non-custodial private room</span>
+                    </div>
+                </div>
+                <!-- Chat Conversation Messages Flow -->
+                <div class="p-4 sm:p-6 flex flex-col gap-6" id="chat-stream">
+                    <!-- Turn 1: User Prompt -->
+                    <div class="flex justify-end">
+                        <div
+                            class="max-w-md sm:max-w-lg bg-surface-sandstone/80 text-on-surface rounded-2xl rounded-tr-sm px-4 py-3 shadow-xs border border-border-stone/60">
+                            <div
+                                class="text-[11px] font-semibold text-on-surface-variant mb-0.5 flex items-center gap-1.5 justify-end">
+                                <span>You (Organizer)</span>
+                                <span class="material-symbols-outlined text-[14px]">person</span>
+                            </div>
+                            <p class="font-body-md text-on-surface">
+                                "Planning a late October trip for 5 of us to southern Europe. Good food, coastal walks,
+                                under €1,300 per person."
+                            </p>
+                        </div>
+                    </div>
+                    <!-- Turn 2: Facie AI — Travel Window Picker (CET) -->
+                    <div class="flex items-start gap-3">
+                        <div
+                            class="w-8 h-8 rounded-xl bg-primary-container text-white shrink-0 flex items-center justify-center font-bold text-xs shadow-sm">
+                            F
+                        </div>
+                        <div
+                            class="flex-1 bg-surface-bright rounded-2xl rounded-tl-sm p-4 sm:p-5 border border-border-stone/70 shadow-xs">
+                            <div class="flex items-center justify-between mb-2">
+                                <span
+                                    class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-1.5">
+                                    <span>Facie Copilot</span>
+                                    <span class="material-symbols-outlined text-[15px] text-secondary"
+                                        style="font-variation-settings: 'FILL' 1;">verified</span>
+                                </span>
+                                <span class="text-label-sm text-on-surface-variant">Turn 2 · Dates</span>
+                            </div>
+                            <p class="text-body-md text-on-surface mb-3">
+                                Love this plan! Late October offers warm waters, fewer crowds, and peak autumn culinary
+                                harvests. Let's start with candidate travel windows. Which periods work for the initial
+                                poll?
+                            </p>
+                            <!-- Interactive Availability Window Picker Calendar (CET) -->
+                            <div class="bg-surface-container-lowest rounded-xl p-3.5 border border-border-stone/80">
+                                <div
+                                    class="flex items-center justify-between pb-2 mb-2 border-b border-surface-container">
+                                    <div class="flex items-center gap-2">
+                                        <span
+                                            class="material-symbols-outlined text-secondary text-[18px]">calendar_month</span>
+                                        <span class="font-label-lg text-on-surface">October 2026 (CET)</span>
+                                    </div>
+                                    <span class="text-label-sm text-on-surface-variant">Tap dates to add window</span>
+                                </div>
+                                <!-- Mini Calendar Grid -->
+                                <div
+                                    class="grid grid-cols-7 gap-1 text-center text-label-sm mb-2 text-on-surface-variant">
+                                    <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+                                </div>
+                                <div class="grid grid-cols-7 gap-1.5 text-center text-label-md">
+                                    <!-- Week 1: 1-4 -->
+                                    <div class="p-1.5 rounded text-on-surface-variant/40">1</div>
+                                    <div class="p-1.5 rounded text-on-surface-variant/40">2</div>
+                                    <div class="p-1.5 rounded text-on-surface-variant/40">3</div>
+                                    <div class="p-1.5 rounded text-on-surface-variant/40">4</div>
+                                    <!-- Week 2: 5-11 -->
+                                    <div class="p-1.5 rounded text-on-surface">5</div>
+                                    <div class="p-1.5 rounded text-on-surface">6</div>
+                                    <div class="p-1.5 rounded text-on-surface">7</div>
+                                    <div class="p-1.5 rounded text-on-surface">8</div>
+                                    <div class="p-1.5 rounded text-on-surface">9</div>
+                                    <!-- Window 1 Start Oct 10-11 -->
+                                    <div class="p-1.5 rounded-l-lg bg-secondary text-white font-semibold">10</div>
+                                    <div class="p-1.5 rounded-r-lg bg-secondary text-white font-semibold">11</div>
+                                    <!-- Week 3: 12-18 -->
+                                    <div
+                                        class="p-1.5 bg-secondary-container/60 text-on-secondary-container font-semibold">
+                                        12</div>
+                                    <div
+                                        class="p-1.5 bg-secondary-container/60 text-on-secondary-container font-semibold">
+                                        13</div>
+                                    <div
+                                        class="p-1.5 bg-secondary-container/60 text-on-secondary-container font-semibold">
+                                        14</div>
+                                    <div
+                                        class="p-1.5 bg-secondary-container/60 text-on-secondary-container font-semibold">
+                                        15</div>
+                                    <div
+                                        class="p-1.5 bg-secondary-container/60 text-on-secondary-container font-semibold">
+                                        16</div>
+                                    <div class="p-1.5 bg-secondary text-white font-semibold">17</div>
+                                    <div class="p-1.5 bg-secondary text-white font-semibold">18</div>
+                                    <!-- Week 4: 19-25 -->
+                                    <div class="p-1.5 rounded-r-lg bg-secondary text-white font-semibold">19</div>
+                                    <div class="p-1.5 bg-primary-fixed text-on-primary-fixed font-semibold">20</div>
+                                    <div class="p-1.5 bg-primary-fixed text-on-primary-fixed font-semibold">21</div>
+                                    <div class="p-1.5 bg-primary-fixed text-on-primary-fixed font-semibold">22</div>
+                                    <div class="p-1.5 bg-primary-fixed text-on-primary-fixed font-semibold">23</div>
+                                    <div class="p-1.5 bg-primary-fixed text-on-primary-fixed font-semibold">24</div>
+                                    <div class="p-1.5 bg-primary-fixed text-on-primary-fixed font-semibold">25</div>
+                                    <!-- Week 5: 26-31 -->
+                                    <div
+                                        class="p-1.5 rounded-r-lg bg-primary-fixed text-on-primary-fixed font-semibold">
+                                        26</div>
+                                    <div class="p-1.5 rounded text-on-surface">27</div>
+                                    <div class="p-1.5 rounded text-on-surface">28</div>
+                                    <div class="p-1.5 rounded text-on-surface">29</div>
+                                    <div class="p-1.5 rounded text-on-surface">30</div>
+                                    <div class="p-1.5 rounded text-on-surface">31</div>
+                                </div>
+                                <!-- Window Pills Legend & Selector -->
+                                <div
+                                    class="mt-3 pt-2.5 border-t border-surface-container flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span
+                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-secondary text-white text-label-sm font-semibold">
+                                            <span class="w-2 h-2 rounded-full bg-secondary-fixed"></span>
+                                            Window 1: Oct 10–19 (9 nights)
+                                        </span>
+                                        <span
+                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary-fixed text-on-primary-fixed text-label-sm font-semibold">
+                                            <span class="w-2 h-2 rounded-full bg-primary-container"></span>
+                                            Window 2: Oct 17–26 (9 nights)
+                                        </span>
+                                    </div>
+                                    <span class="text-label-sm text-secondary font-medium flex items-center gap-1">
+                                        <span class="material-symbols-outlined text-[16px]">check</span> Locked in
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Turn 3: Facie AI — Destination Cards & Custom Write-ins -->
+                    <div class="flex items-start gap-3">
+                        <div
+                            class="w-8 h-8 rounded-xl bg-primary-container text-white shrink-0 flex items-center justify-center font-bold text-xs shadow-sm">
+                            F
+                        </div>
+                        <div
+                            class="flex-1 bg-surface-bright rounded-2xl rounded-tl-sm p-4 sm:p-5 border border-border-stone/70 shadow-xs">
+                            <div class="flex items-center justify-between mb-2">
+                                <span
+                                    class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-1.5">
+                                    <span>Facie Copilot</span>
+                                    <span class="material-symbols-outlined text-[15px] text-secondary"
+                                        style="font-variation-settings: 'FILL' 1;">verified</span>
+                                </span>
+                                <span class="text-label-sm text-on-surface-variant">Turn 3 · Curated Destinations</span>
+                            </div>
+                            <p class="text-body-md text-on-surface mb-3">
+                                Great. Based on your budget and late October weather, I curated 3 starter destinations
+                                for your group to vote on:
+                            </p>
+                            <!-- Destination Cards Grid -->
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                                <!-- Card 1: Sicily -->
+                                <div
+                                    class="group relative bg-surface-container-lowest rounded-xl p-3 border border-border-stone/90 hover:border-primary/50 transition-all flex flex-col justify-between shadow-xs">
+                                    <div>
+                                        <div class="flex items-start justify-between">
+                                            <span
+                                                class="font-headline-sm text-[14px] text-on-surface font-semibold">Sicily,
+                                                Italy</span>
+                                            <button aria-label="Remove Sicily"
+                                                class="text-on-surface-variant hover:text-error transition-colors"
+                                                type="button">
+                                                <span class="material-symbols-outlined text-[16px]">close</span>
+                                            </button>
+                                        </div>
+                                        <p class="text-label-sm text-on-surface-variant mt-0.5">Palermo &amp; Val di
+                                            Noto</p>
+                                        <div class="mt-2 text-[11px] text-on-surface leading-tight space-y-1">
+                                            <div class="flex items-center gap-1 text-secondary">
+                                                <span class="material-symbols-outlined text-[14px]">sunny</span> 23°C
+                                                avg sea temp
+                                            </div>
+                                            <div class="text-on-surface-variant">Market street food + coastal trails
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div
+                                        class="mt-3 pt-2 border-t border-surface-container flex items-center justify-between">
+                                        <span class="text-label-sm font-semibold text-primary">~€1,100 / pp</span>
+                                        <span
+                                            class="text-[10px] bg-secondary-container px-1.5 py-0.5 rounded text-on-secondary-container font-semibold">Top
+                                            Match</span>
+                                    </div>
+                                </div>
+                                <!-- Card 2: Crete -->
+                                <div
+                                    class="group relative bg-surface-container-lowest rounded-xl p-3 border border-border-stone/90 hover:border-primary/50 transition-all flex flex-col justify-between shadow-xs">
+                                    <div>
+                                        <div class="flex items-start justify-between">
+                                            <span
+                                                class="font-headline-sm text-[14px] text-on-surface font-semibold">Crete,
+                                                Greece</span>
+                                            <button aria-label="Remove Crete"
+                                                class="text-on-surface-variant hover:text-error transition-colors"
+                                                type="button">
+                                                <span class="material-symbols-outlined text-[16px]">close</span>
+                                            </button>
+                                        </div>
+                                        <p class="text-label-sm text-on-surface-variant mt-0.5">Chania &amp; Samaria</p>
+                                        <div class="mt-2 text-[11px] text-on-surface leading-tight space-y-1">
+                                            <div class="flex items-center gap-1 text-secondary">
+                                                <span class="material-symbols-outlined text-[14px]">restaurant</span>
+                                                Cretan farm tavernas
+                                            </div>
+                                            <div class="text-on-surface-variant">Gorge hiking + crystal coves</div>
+                                        </div>
+                                    </div>
+                                    <div
+                                        class="mt-3 pt-2 border-t border-surface-container flex items-center justify-between">
+                                        <span class="text-label-sm font-semibold text-primary">~€1,050 / pp</span>
+                                        <span
+                                            class="text-[10px] bg-surface-sandstone px-1.5 py-0.5 rounded text-on-surface font-medium">94%
+                                            fit</span>
+                                    </div>
+                                </div>
+                                <!-- Card 3: Mallorca -->
+                                <div
+                                    class="group relative bg-surface-container-lowest rounded-xl p-3 border border-border-stone/90 hover:border-primary/50 transition-all flex flex-col justify-between shadow-xs">
+                                    <div>
+                                        <div class="flex items-start justify-between">
+                                            <span
+                                                class="font-headline-sm text-[14px] text-on-surface font-semibold">Mallorca,
+                                                Spain</span>
+                                            <button aria-label="Remove Mallorca"
+                                                class="text-on-surface-variant hover:text-error transition-colors"
+                                                type="button">
+                                                <span class="material-symbols-outlined text-[16px]">close</span>
+                                            </button>
+                                        </div>
+                                        <p class="text-label-sm text-on-surface-variant mt-0.5">Deià &amp; Sóller</p>
+                                        <div class="mt-2 text-[11px] text-on-surface leading-tight space-y-1">
+                                            <div class="flex items-center gap-1 text-secondary">
+                                                <span class="material-symbols-outlined text-[14px]">hiking</span>
+                                                Tramuntana ridge walks
+                                            </div>
+                                            <div class="text-on-surface-variant">Boutique fincas + calas</div>
+                                        </div>
+                                    </div>
+                                    <div
+                                        class="mt-3 pt-2 border-t border-surface-container flex items-center justify-between">
+                                        <span class="text-label-sm font-semibold text-primary">~€1,280 / pp</span>
+                                        <span
+                                            class="text-[10px] bg-surface-sandstone px-1.5 py-0.5 rounded text-on-surface font-medium">89%
+                                            fit</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Controls: Add custom & Friend Write-in toggle -->
+                            <div
+                                class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-surface-container">
+                                <button
+                                    class="inline-flex items-center gap-1.5 text-label-sm text-secondary font-semibold hover:underline"
+                                    type="button">
+                                    <span class="material-symbols-outlined text-[16px]">add_circle</span>
+                                    <span>Add another candidate destination</span>
+                                </button>
+                                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                                    <input checked=""
+                                        class="w-4 h-4 rounded text-secondary focus:ring-secondary border-border-stone"
+                                        type="checkbox" />
+                                    <span class="text-label-sm text-on-surface">Allow friends to write in destinations
+                                        during quiz</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Turn 4: Facie AI — Floor-Bound Budget Rule & 72-Hour Deadline -->
+                    <div class="flex items-start gap-3">
+                        <div
+                            class="w-8 h-8 rounded-xl bg-primary-container text-white shrink-0 flex items-center justify-center font-bold text-xs shadow-sm">
+                            F
+                        </div>
+                        <div
+                            class="flex-1 bg-surface-bright rounded-2xl rounded-tl-sm p-4 sm:p-5 border border-border-stone/70 shadow-xs">
+                            <div class="flex items-center justify-between mb-2">
+                                <span
+                                    class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-1.5">
+                                    <span>Facie Copilot</span>
+                                    <span class="material-symbols-outlined text-[15px] text-secondary"
+                                        style="font-variation-settings: 'FILL' 1;">verified</span>
+                                </span>
+                                <span class="text-label-sm text-on-surface-variant">Turn 4 · Budget &amp; Consensus
+                                    Rules</span>
+                            </div>
+                            <p class="text-body-md text-on-surface mb-3">
+                                To prevent uncomfortable money chats later, I configured our <strong>Floor-Bound Budget
+                                    Rule</strong>:
+                            </p>
+                            <!-- Budget Rule & Deadline Details Card -->
+                            <div
+                                class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-surface-container-lowest rounded-xl p-3.5 border border-border-stone">
+                                <div class="flex items-start gap-2.5">
+                                    <span
+                                        class="material-symbols-outlined text-secondary text-[22px] mt-0.5">shield</span>
+                                    <div>
+                                        <h4 class="font-headline-sm text-[13px] text-on-surface">Floor-Bound Rule
+                                            (€1,000–€1,300)</h4>
+                                        <p class="text-body-sm text-on-surface-variant text-[12px] mt-0.5">
+                                            Each friend enters their private comfortable max. Facie locks trip spending
+                                            to the lowest common threshold—no one is priced out or embarrassed.
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-2.5 sm:border-l sm:border-surface-container sm:pl-3">
+                                    <span
+                                        class="material-symbols-outlined text-warning-ochre text-[22px] mt-0.5">timer</span>
+                                    <div>
+                                        <h4 class="font-headline-sm text-[13px] text-on-surface">72-Hour Decision Window
+                                        </h4>
+                                        <p class="text-body-sm text-on-surface-variant text-[12px] mt-0.5">
+                                            A gentle countdown urges everyone to vote in their 60s quiz before flight
+                                            fares and boutique stays shift.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Turn 5: Facie AI — Completed Initial Summary & Room Link Ready -->
+                    <div class="flex items-start gap-3">
+                        <div
+                            class="w-8 h-8 rounded-xl bg-primary text-white shrink-0 flex items-center justify-center font-bold text-xs shadow-md">
+                            F
+                        </div>
+                        <div
+                            class="flex-1 bg-surface-container-lowest rounded-2xl rounded-tl-sm p-4 sm:p-6 border-2 border-secondary-container shadow-md">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-2">
+                                    <span class="material-symbols-outlined text-secondary text-[20px]"
+                                        style="font-variation-settings: 'FILL' 1;">celebration</span>
+                                    <span
+                                        class="font-headline-md text-headline-sm sm:text-headline-md text-on-surface font-bold">Your
+                                        trip room is ready to share!</span>
+                                </div>
+                                <span
+                                    class="px-2.5 py-0.5 rounded-full text-label-sm font-semibold bg-secondary-container text-on-secondary-container">Ready</span>
+                            </div>
+                            <p class="text-body-md text-on-surface-variant mb-4">
+                                We've packaged your criteria into a 60-second interactive voter link. Drop it into your
+                                group chat so friends can tap their preferences in one minute.
+                            </p>
+                            <!-- Prominent Share Card -->
+                            <div class="bg-surface-sandstone/60 rounded-xl p-4 border border-border-stone mb-4">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div>
+                                        <span
+                                            class="text-label-sm uppercase tracking-wider text-secondary font-semibold">Active
+                                            Trip Room</span>
+                                        <h3 class="font-headline-md text-headline-md text-on-surface font-bold">Sicily
+                                            &amp; Southern Europe 2026</h3>
+                                        <p class="text-label-md text-on-surface-variant mt-0.5">Room ID: <span
+                                                class="font-mono text-on-surface font-medium">facie.to/join/sicily-2026</span>
+                                        </p>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <button
+                                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-secondary text-white font-label-lg text-label-md hover:bg-on-secondary-container transition-all shadow-sm active:scale-95"
+                                            id="copy-invite-btn" type="button">
+                                            <span class="material-symbols-outlined text-[16px]">content_copy</span>
+                                            <span id="copy-btn-text">Copy Invite Link</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                <!-- Instant Share Icons Strip -->
+                                <div
+                                    class="mt-3 pt-3 border-t border-border-stone/60 flex items-center justify-between flex-wrap gap-2">
+                                    <span class="text-label-sm text-on-surface-variant">Instant share to chat:</span>
+                                    <div class="flex items-center gap-2">
+                                        <a class="px-3 py-1 rounded-md bg-surface-container-lowest border border-border-stone text-label-sm font-medium text-on-surface hover:text-secondary flex items-center gap-1"
+                                            href="#">
+                                            <span
+                                                class="material-symbols-outlined text-[16px] text-green-600">chat</span>
+                                            WhatsApp
+                                        </a>
+                                        <a class="px-3 py-1 rounded-md bg-surface-container-lowest border border-border-stone text-label-sm font-medium text-on-surface hover:text-secondary flex items-center gap-1"
+                                            href="#">
+                                            <span class="material-symbols-outlined text-[16px] text-blue-500">sms</span>
+                                            iMessage
+                                        </a>
+                                        <a class="px-3 py-1 rounded-md bg-surface-container-lowest border border-border-stone text-label-sm font-medium text-on-surface hover:text-secondary flex items-center gap-1"
+                                            href="#">
+                                            <span
+                                                class="material-symbols-outlined text-[16px] text-on-surface-variant">mail</span>
+                                            Email
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Initial Summary Widget -->
+                            <div
+                                class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-surface-container-low border border-border-stone/60 mb-5 text-left">
+                                <div>
+                                    <span class="text-[11px] text-on-surface-variant uppercase font-semibold">Candidate
+                                        Dates</span>
+                                    <div class="text-label-md font-semibold text-on-surface mt-0.5">Oct 10-19 / 17-26
+                                    </div>
+                                </div>
+                                <div>
+                                    <span
+                                        class="text-[11px] text-on-surface-variant uppercase font-semibold">Destinations</span>
+                                    <div class="text-label-md font-semibold text-on-surface mt-0.5">3 Curated (+
+                                        Write-ins)</div>
+                                </div>
+                                <div>
+                                    <span class="text-[11px] text-on-surface-variant uppercase font-semibold">Budget
+                                        Target</span>
+                                    <div class="text-label-md font-semibold text-on-surface mt-0.5">€1,150 / person
+                                    </div>
+                                </div>
+                                <div>
+                                    <span class="text-[11px] text-on-surface-variant uppercase font-semibold">Quiz
+                                        Duration</span>
+                                    <div class="text-label-md font-semibold text-secondary mt-0.5">60s (No login needed)
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Action Buttons -->
+                            <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                                <a class="text-label-md font-semibold text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1"
+                                    data-path="quiz" href="#">
+                                    <span class="material-symbols-outlined text-[16px]">visibility</span>
+                                    <span>Preview 60s Member Quiz</span>
+                                </a>
+                                <a class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white font-label-lg text-label-md shadow hover:bg-on-primary-fixed-variant transition-all hover:scale-[1.01]"
+                                    data-path="dashboard" href="#">
+                                    <span>Open Trip Workspace / Dashboard</span>
+                                    <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Persistent Bottom Interactive Chat Bar -->
+                <div class="p-3 sm:p-4 bg-surface-sandstone/30">
+                    <form class="relative flex items-center gap-2" id="refine-form">
+                        <span
+                            class="material-symbols-outlined absolute left-3.5 text-on-surface-variant text-[18px]">auto_awesome</span>
+                        <input
+                            class="w-full pl-10 pr-24 py-2.5 bg-surface-container-lowest rounded-xl border border-border-stone text-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all"
+                            id="refine-input"
+                            placeholder="Refine setup... e.g. 'Add Porto as 4th option' or 'Set budget to €1,200 max'"
+                            type="text" />
+                        <button
+                            class="absolute right-1.5 px-3 py-1.5 rounded-lg bg-secondary text-white font-label-md text-label-sm hover:bg-on-secondary-container transition-colors flex items-center gap-1"
+                            type="submit">
+                            <span>Send</span>
+                            <span class="material-symbols-outlined text-[14px]">send</span>
+                        </button>
+                    </form>
+                    <div class="mt-2 px-1 flex items-center justify-between text-[11px] text-on-surface-variant">
+                        <span>Ask Facie anything to tune dates, accommodations, or packing lists.</span>
+                        <span class="text-secondary font-medium">Auto-syncs to room link</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <!-- Clean Minimal Footer -->
+    <footer class="w-full bg-surface-container-low border-t border-border-stone/60 py-space-md">
+        <div
+            class="max-w-6xl mx-auto px-margin flex flex-col sm:flex-row items-center justify-between gap-space-sm text-on-surface-variant font-body-sm text-[12px]">
+            <div class="flex items-center gap-space-md">
+                <span>© 2025 Facie (app.facie.name)</span>
+                <span class="text-border-stone">|</span>
+                <span>AI-first group travel companion</span>
+                <span class="text-border-stone hidden sm:inline">|</span>
+                <span class="hidden sm:inline">Non-custodial: member funds remain strictly your own</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <a class="hover:text-on-surface transition-colors" href="#">Privacy</a>
+                <a class="hover:text-on-surface transition-colors" href="#">Terms</a>
+                <a class="hover:text-on-surface transition-colors" href="#">FTC Disclosure</a>
+            </div>
+        </div>
+    </footer>
+    <!-- Script for quick interactions -->
+    <script>
+        (function () {
+            const promptInput = document.getElementById('prompt-input');
+            const startBtn = document.getElementById('start-plan-btn');
+            const copyBtn = document.getElementById('copy-invite-btn');
+            const copyText = document.getElementById('copy-btn-text');
+            const refineForm = document.getElementById('refine-form');
+            const refineInput = document.getElementById('refine-input');
+            const chatStream = document.getElementById('chat-stream');
+
+            // Chip click puts text into textarea
+            document.querySelectorAll('.prompt-chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    promptInput.value = btn.innerText.trim();
+                    promptInput.focus();
+                });
+            });
+
+            // Copy invite button feedback
+            if (copyBtn) {
+                copyBtn.addEventListener('click', () => {
+                    navigator.clipboard?.writeText('https://facie.to/join/sicily-2026');
+                    copyText.innerText = 'Copied!';
+                    copyBtn.classList.remove('bg-secondary');
+                    copyBtn.classList.add('bg-on-secondary-container');
+                    setTimeout(() => {
+                        copyText.innerText = 'Copy Invite Link';
+                        copyBtn.classList.add('bg-secondary');
+                        copyBtn.classList.remove('bg-on-secondary-container');
+                    }, 2000);
+                });
+            }
+
+            // Smooth scroll to chat when clicking start plan
+            if (startBtn) {
+                startBtn.addEventListener('click', () => {
+                    chatStream.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            }
+
+            // Refine chat bar test insertion
+            if (refineForm) {
+                refineForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const val = refineInput.value.trim();
+                    if (!val) return;
+
+                    // Append user message
+                    const userBubble = document.createElement('div');
+                    userBubble.className = 'flex justify-end';
+                    userBubble.innerHTML = `
+            <div class="max-w-md bg-surface-sandstone/80 text-on-surface rounded-2xl rounded-tr-sm px-4 py-2.5 shadow-xs border border-border-stone/60">
+              <div class="text-[11px] font-semibold text-on-surface-variant mb-0.5 text-right">You</div>
+              <p class="font-body-md">${val}</p>
+            </div>
+          `;
+                    chatStream.appendChild(userBubble);
+                    refineInput.value = '';
+
+                    // Facie response simulation
+                    setTimeout(() => {
+                        const botBubble = document.createElement('div');
+                        botBubble.className = 'flex items-start gap-3';
+                        botBubble.innerHTML = `
+              <div class="w-8 h-8 rounded-xl bg-primary-container text-white shrink-0 flex items-center justify-center font-bold text-xs shadow-sm">F</div>
+              <div class="flex-1 bg-surface-bright rounded-2xl rounded-tl-sm p-4 border border-border-stone/70 shadow-xs">
+                <span class="font-headline-sm text-headline-sm text-on-surface">Facie Copilot</span>
+                <p class="text-body-md text-on-surface mt-1">Updated! I've incorporated "${val}" into the trip room and updated candidate options for the group poll.</p>
+              </div>
+            `;
+                        chatStream.appendChild(botBubble);
+                        botBubble.scrollIntoView({ behavior: 'smooth' });
+                    }, 500);
+                });
+            }
+        })();
+    </script>
+</body>
+
+</html>

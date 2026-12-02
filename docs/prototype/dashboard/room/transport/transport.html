@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta content="web_dashboard" name="shell-type" />
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <style>
+        @layer base {
+
+            html,
+            body {
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                overscroll-behavior: none;
+            }
+
+            main>:first-child {
+                margin-top: 0 !important;
+            }
+
+            main>:last-child {
+                margin-bottom: 0 !important;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-tertiary-fixed": "#00201c",
+                        "surface-variant": "#dde4e3",
+                        "primary-fixed-dim": "#ffb4a3",
+                        "tertiary-container": "#00a496",
+                        "on-surface-variant": "#57423d",
+                        "tertiary": "#006a61",
+                        "primary": "#a13e27",
+                        "secondary-container": "#8ef2dd",
+                        "on-surface": "#161d1d",
+                        "secondary-fixed-dim": "#74d8c4",
+                        "canvas-ivory": "#F7F3EC",
+                        "inverse-on-surface": "#ebf2f2",
+                        "error-container": "#ffdad6",
+                        "surface-container-high": "#e2eae9",
+                        "on-secondary-container": "#006f61",
+                        "on-tertiary-fixed-variant": "#005049",
+                        "surface-sandstone": "#EFE9DD",
+                        "inverse-primary": "#ffb4a3",
+                        "secondary": "#006b5d",
+                        "on-secondary-fixed-variant": "#005046",
+                        "on-error": "#ffffff",
+                        "on-tertiary-container": "#00312c",
+                        "outline": "#8a726c",
+                        "on-primary": "#ffffff",
+                        "surface-container-low": "#eef5f4",
+                        "outline-variant": "#ddc0b9",
+                        "on-error-container": "#93000a",
+                        "on-background": "#161d1d",
+                        "error": "#ba1a1a",
+                        "surface": "#f4fbfa",
+                        "surface-container": "#e8efef",
+                        "on-tertiary": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "tertiary-fixed": "#7cf7e6",
+                        "on-primary-fixed": "#3d0700",
+                        "inverse-surface": "#2b3232",
+                        "background": "#f4fbfa",
+                        "surface-bright": "#f4fbfa",
+                        "on-primary-fixed-variant": "#822712",
+                        "border-stone": "#DFD8CA",
+                        "surface-container-highest": "#dde4e3",
+                        "secondary-fixed": "#90f4e0",
+                        "surface-tint": "#a13e27",
+                        "surface-dim": "#d4dbdb",
+                        "primary-fixed": "#ffdad2",
+                        "on-secondary-fixed": "#00201b",
+                        "tertiary-fixed-dim": "#5ddaca",
+                        "on-primary-container": "#580e00",
+                        "primary-container": "#e47054",
+                        "surface-container-lowest": "#ffffff",
+                        "warning-ochre": "#C87D28"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "space-sm": "0.5rem",
+                        "space-lg": "1.5rem",
+                        "gutter": "1.25rem",
+                        "space-md": "1rem",
+                        "margin": "1.5rem",
+                        "space-xl": "2rem",
+                        "space-xs": "0.25rem"
+                    },
+                    "fontFamily": {
+                        "label-sm": ["Inter"],
+                        "label-lg": ["Inter"],
+                        "label-md": ["Inter"],
+                        "display-lg": ["Plus Jakarta Sans"],
+                        "body-md": ["Inter"],
+                        "headline-md": ["Plus Jakarta Sans"],
+                        "display-lg-mobile": ["Plus Jakarta Sans"],
+                        "headline-sm": ["Plus Jakarta Sans"],
+                        "body-lg": ["Inter"],
+                        "headline-lg": ["Plus Jakarta Sans"],
+                        "body-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+                        "label-lg": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+                        "display-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "display-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-sm": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+                        "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+                        "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        };</script>
+</head>
+
+<body class="bg-background font-body-md text-on-surface antialiased">
+    <aside
+        class="fixed left-0 top-0 h-screen w-64 bg-surface-container-low z-50 flex flex-col justify-between p-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+        <div class="flex flex-col gap-space-lg">
+            <div class="flex items-center justify-between px-space-xs">
+                <div class="flex items-center gap-space-sm">
+                    <div class="w-9 h-9 rounded-xl bg-primary-container flex items-center justify-center"><span
+                            class="material-symbols-outlined text-on-primary text-[20px]">explore</span></div><span
+                        class="font-headline-md text-headline-md text-on-surface">Facie</span>
+                </div><span
+                    class="px-space-sm py-space-xs rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">AI
+                    Travel</span>
+            </div>
+            <nav class="flex flex-col gap-space-xs"
+                data-active-classes="bg-surface-sandstone text-on-surface font-semibold shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+                <a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+                    data-path="trips" href="#"><span class="font-headline-sm text-headline-sm">Trips</span></a><a
+                    class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+                    data-path="contacts" href="#"><span class="font-headline-sm text-headline-sm">Contacts</span></a><a
+                    class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+                    data-path="messages" href="#"><span class="font-headline-sm text-headline-sm">Messages</span></a><a
+                    class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+                    data-path="settings" href="#"><span class="font-headline-sm text-headline-sm">Settings</span></a>
+            </nav>
+        </div>
+        <div class="flex flex-col gap-space-sm pt-space-md bg-surface-container-low">
+            <div class="flex items-center justify-between px-space-sm py-space-xs rounded-lg bg-surface-container">
+                <div class="flex items-center gap-space-xs"><span
+                        class="w-2 h-2 rounded-full bg-tertiary-container"></span><span
+                        class="font-label-sm text-label-sm text-on-surface-variant">PWA Ready</span></div><span
+                    class="font-label-sm text-label-sm text-tertiary">Offline Sync</span>
+            </div>
+            <div class="flex items-center gap-space-sm p-space-sm rounded-xl bg-surface-sandstone">
+                <div class="relative">
+                    <div class="w-9 h-9 rounded-full bg-primary flex items-center justify-center"><span
+                            class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><span
+                        class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-tertiary-container ring-2 ring-surface-sandstone"></span>
+                </div>
+                <div class="flex flex-col min-w-0 flex-1"><span
+                        class="font-headline-sm text-headline-sm text-on-surface truncate">Dmitri K.</span><span
+                        class="font-label-sm text-label-sm text-on-surface-variant">Trip Host</span></div><span
+                    class="material-symbols-outlined text-on-surface-variant text-[18px]">unfold_more</span>
+            </div>
+        </div>
+    </aside>
+    <div class="pl-64 min-h-screen flex flex-col bg-background">
+        <header
+            class="fixed top-0 left-64 right-0 z-40 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+            <div class="h-28 w-full px-space-xl flex flex-col justify-between pt-space-sm">
+                <div class="flex items-center justify-between gap-space-lg">
+                    <div class="flex items-center gap-space-md flex-1">
+                        <div class="relative max-w-md w-full"><span
+                                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span><input
+                                class="w-full pl-10 pr-space-md py-space-sm rounded-lg bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary-container"
+                                placeholder="Search trips, itineraries, flights..." type="text" /></div>
+                    </div>
+                    <div class="flex items-center gap-space-md"><button
+                            class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary font-headline-sm text-headline-sm hover:bg-primary transition-colors"
+                            type="button"><span class="material-symbols-outlined text-[18px]">add</span><span>New
+                                trip</span></button><button
+                            class="relative w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+                            type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span
+                                class="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary-container"></span></button>
+                        <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span
+                                class="material-symbols-outlined text-on-primary text-[18px]">person</span></div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between border-b border-border-stone">
+                    <nav class="flex items-center gap-space-sm"
+                        data-active-classes="text-primary-container border-b-2 border-primary-container font-semibold">
+                        <a class="pb-space-sm px-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors inline-block whitespace-nowrap"
+                            data-path="overview" href="#">Overview</a><a
+                            class="pb-space-sm px-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors inline-block whitespace-nowrap"
+                            data-path="participants" href="#">Participants</a><a aria-current="page"
+                            class="pb-space-sm px-space-sm transition-colors inline-block whitespace-nowrap text-primary-container border-b-2 border-primary-container font-semibold"
+                            data-path="transport" href="#">Transport</a><a
+                            class="pb-space-sm px-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors inline-block whitespace-nowrap"
+                            data-path="schedule" href="#">Schedule</a><a
+                            class="pb-space-sm px-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors inline-block whitespace-nowrap"
+                            data-path="bookings" href="#">Bookings</a></nav>
+                    <div class="flex items-center gap-space-xs pb-space-sm"><span
+                            class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse"></span><span
+                            class="font-label-sm text-label-sm text-tertiary font-semibold">Facie AI Co-organizer
+                            Active</span></div>
+                </div>
+            </div>
+        </header>
+        <main class="w-full pt-28 px-space-xl pb-space-xl bg-background flex-1">
+            <div class="flex flex-col w-full">
+                <!-- Top Trip Header & Status Banner -->
+                <div
+                    class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-space-md pb-space-lg">
+                    <div class="flex flex-col gap-space-xs">
+                        <div class="flex items-center gap-space-sm flex-wrap">
+                            <span
+                                class="px-space-sm py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">Confirmed
+                                Expedition</span>
+                            <span class="flex items-center gap-1 font-label-md text-label-md text-tertiary">
+                                <span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> All 5 Travelers Synchronized
+                            </span>
+                            <span class="text-on-surface-variant/40 text-label-sm">•</span>
+                            <span class="font-label-sm text-label-sm text-on-surface-variant">Oct 12 – Oct 19,
+                                2026</span>
+                        </div>
+                        <h1 class="font-display-lg text-display-lg text-on-surface tracking-tight">Sicily &amp; Southern
+                            Europe 2026</h1>
+                        <p class="font-body-md text-body-md text-on-surface-variant max-w-2xl">
+                            Centralized transit dispatch: direct charter group flights via LHR, exclusive 9-seater
+                            terminal pick-up at PMO, and calibrated route timings across Trapani &amp; Palermo
+                            provinces.
+                        </p>
+                    </div>
+                    <!-- Quick Stats Metric Pills -->
+                    <div class="flex items-center gap-space-sm bg-surface-container-low p-space-sm rounded-xl">
+                        <div class="px-space-md py-space-xs bg-surface-container-lowest rounded-lg flex flex-col">
+                            <span class="font-label-sm text-label-sm text-on-surface-variant">Transit Spend / pp</span>
+                            <span class="font-headline-md text-headline-md text-primary font-bold">€281.00</span>
+                        </div>
+                        <div class="px-space-md py-space-xs bg-surface-container-lowest rounded-lg flex flex-col">
+                            <span class="font-label-sm text-label-sm text-on-surface-variant">Total Distance</span>
+                            <span class="font-headline-md text-headline-md text-tertiary font-bold">~410 km</span>
+                        </div>
+                        <div class="px-space-md py-space-xs bg-surface-container-lowest rounded-lg flex flex-col">
+                            <span class="font-label-sm text-label-sm text-on-surface-variant">Status</span>
+                            <span class="flex items-center gap-1 text-tertiary font-label-lg text-label-lg">
+                                <span class="material-symbols-outlined text-[16px]">verified</span> 100% Ready
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Main Multi-Column Split Workspace -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+                    <!-- Left & Center Column: Transport Assets, Route Schedule & Vouchers (8 cols) -->
+                    <div class="lg:col-span-8 flex flex-col gap-space-lg">
+                        <!-- SECTION 1: FLIGHT LOGISTICS CARD -->
+                        <section
+                            class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md relative overflow-hidden">
+                            <!-- Status & Badge Strip -->
+                            <div class="flex flex-wrap items-center justify-between gap-space-sm pb-space-sm">
+                                <div class="flex items-center gap-space-sm">
+                                    <div
+                                        class="w-10 h-10 rounded-lg bg-surface-sandstone flex items-center justify-center text-primary">
+                                        <span class="material-symbols-outlined text-[24px]">flight_takeoff</span>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center gap-space-xs">
+                                            <span class="font-headline-md text-headline-md text-on-surface">British
+                                                Airways</span>
+                                            <span
+                                                class="font-label-md text-label-md px-space-xs py-0.5 rounded bg-surface-container-high text-on-surface-variant font-mono">#BA-7294</span>
+                                        </div>
+                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Official Group
+                                            Fare Tier • PNR: <span
+                                                class="font-mono text-on-surface font-semibold">FACIE-778-UK</span></span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-space-xs">
+                                    <span
+                                        class="px-space-sm py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm flex items-center gap-1">
+                                        <span class="material-symbols-outlined text-[14px]">lock</span> Confirmed &amp;
+                                        Group Locked
+                                    </span>
+                                </div>
+                            </div>
+                            <!-- Flight Path Visualizer (Outbound & Inbound) -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+                                <!-- Outbound Flight -->
+                                <div
+                                    class="bg-surface-sandstone/60 p-space-md rounded-lg flex flex-col justify-between gap-space-sm">
+                                    <div class="flex items-center justify-between">
+                                        <span
+                                            class="px-space-xs py-0.5 rounded bg-surface-container-lowest text-primary font-label-sm text-label-sm uppercase tracking-wide">Outbound</span>
+                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Mon, Oct 12,
+                                            2026</span>
+                                    </div>
+                                    <div class="flex items-center justify-between pt-space-xs">
+                                        <div class="flex flex-col">
+                                            <span
+                                                class="font-headline-lg text-headline-lg text-on-surface font-mono">09:15</span>
+                                            <span class="font-headline-sm text-headline-sm text-on-surface">LHR</span>
+                                            <span class="font-body-sm text-body-sm text-on-surface-variant">Terminal 5
+                                                (London)</span>
+                                        </div>
+                                        <div class="flex flex-col items-center flex-1 px-space-sm">
+                                            <span class="font-label-sm text-label-sm text-tertiary">2h 55m
+                                                Non-stop</span>
+                                            <div class="w-full flex items-center gap-1 py-1">
+                                                <div class="h-0.5 flex-1 bg-tertiary-container"></div>
+                                                <span
+                                                    class="material-symbols-outlined text-tertiary text-[16px] -rotate-90">flight</span>
+                                                <div class="h-0.5 flex-1 bg-tertiary-container"></div>
+                                            </div>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Direct
+                                                Flight</span>
+                                        </div>
+                                        <div class="flex flex-col items-end">
+                                            <span
+                                                class="font-headline-lg text-headline-lg text-on-surface font-mono">13:10</span>
+                                            <span class="font-headline-sm text-headline-sm text-on-surface">PMO</span>
+                                            <span class="font-body-sm text-body-sm text-on-surface-variant">Palermo
+                                                Falcone</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Inbound Flight -->
+                                <div
+                                    class="bg-surface-sandstone/60 p-space-md rounded-lg flex flex-col justify-between gap-space-sm">
+                                    <div class="flex items-center justify-between">
+                                        <span
+                                            class="px-space-xs py-0.5 rounded bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wide">Inbound</span>
+                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Mon, Oct 19,
+                                            2026</span>
+                                    </div>
+                                    <div class="flex items-center justify-between pt-space-xs">
+                                        <div class="flex flex-col">
+                                            <span
+                                                class="font-headline-lg text-headline-lg text-on-surface font-mono">14:15</span>
+                                            <span class="font-headline-sm text-headline-sm text-on-surface">PMO</span>
+                                            <span class="font-body-sm text-body-sm text-on-surface-variant">Palermo
+                                                Falcone</span>
+                                        </div>
+                                        <div class="flex flex-col items-center flex-1 px-space-sm">
+                                            <span class="font-label-sm text-label-sm text-tertiary">3h 10m
+                                                Non-stop</span>
+                                            <div class="w-full flex items-center gap-1 py-1">
+                                                <div class="h-0.5 flex-1 bg-tertiary-container"></div>
+                                                <span
+                                                    class="material-symbols-outlined text-tertiary text-[16px] -rotate-90">flight</span>
+                                                <div class="h-0.5 flex-1 bg-tertiary-container"></div>
+                                            </div>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Direct
+                                                Return</span>
+                                        </div>
+                                        <div class="flex flex-col items-end">
+                                            <span
+                                                class="font-headline-lg text-headline-lg text-on-surface font-mono">16:25</span>
+                                            <span class="font-headline-sm text-headline-sm text-on-surface">LHR</span>
+                                            <span class="font-body-sm text-body-sm text-on-surface-variant">Terminal 5
+                                                (London)</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Seating & Luggage Configuration Grid -->
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-space-sm pt-space-xs">
+                                <!-- Allocated Seats -->
+                                <div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1">
+                                    <div class="flex items-center gap-1 text-on-surface-variant">
+                                        <span
+                                            class="material-symbols-outlined text-[16px]">airline_seat_recline_extra</span>
+                                        <span class="font-label-sm text-label-sm">5 Assigned Group Seats</span>
+                                    </div>
+                                    <div
+                                        class="flex items-center gap-1 font-mono font-headline-sm text-headline-sm text-on-surface">
+                                        <span class="px-1.5 py-0.5 rounded bg-surface-container-lowest">12A</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-surface-container-lowest">12B</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-surface-container-lowest">12C</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-surface-container-lowest">12D</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-surface-container-lowest">12E</span>
+                                    </div>
+                                    <span class="font-label-sm text-label-sm text-tertiary">Together in forward
+                                        cabin</span>
+                                </div>
+                                <!-- Luggage Allowance -->
+                                <div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1">
+                                    <div class="flex items-center gap-1 text-on-surface-variant">
+                                        <span class="material-symbols-outlined text-[16px]">luggage</span>
+                                        <span class="font-label-sm text-label-sm">Baggage Allowance</span>
+                                    </div>
+                                    <span class="font-headline-sm text-headline-sm text-on-surface">23kg Checked + 1
+                                        Cabin Bag</span>
+                                    <span class="font-label-sm text-label-sm text-on-surface-variant">Per traveler
+                                        included in base fare</span>
+                                </div>
+                                <!-- Total Group Price -->
+                                <div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1">
+                                    <div class="flex items-center justify-between text-on-surface-variant">
+                                        <span class="font-label-sm text-label-sm">Group Financials</span>
+                                        <span class="font-label-sm text-label-sm text-tertiary">Paid in Full</span>
+                                    </div>
+                                    <div class="flex items-baseline gap-space-xs">
+                                        <span
+                                            class="font-headline-md text-headline-md text-on-surface font-bold">€218.00</span>
+                                        <span class="font-label-sm text-label-sm text-on-surface-variant">/
+                                            person</span>
+                                    </div>
+                                    <span class="font-label-sm text-label-sm text-on-surface-variant">€1,090.00 total
+                                        charged to Dmitri K.</span>
+                                </div>
+                            </div>
+                            <!-- Action Row: Pass & Wallet Integrations -->
+                            <div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs">
+                                <div class="flex items-center gap-space-sm">
+                                    <button
+                                        class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-surface-sandstone text-on-surface hover:bg-surface-container-high transition-colors font-headline-sm text-headline-sm">
+                                        <span class="material-symbols-outlined text-[18px]">download</span>
+                                        <span>Group Voucher PDF</span>
+                                    </button>
+                                    <button
+                                        class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest transition-colors font-headline-sm text-headline-sm">
+                                        <span class="material-symbols-outlined text-[18px]">qr_code_2</span>
+                                        <span>All 5 Boarding Passes</span>
+                                    </button>
+                                </div>
+                                <button
+                                    class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary font-headline-sm text-headline-sm hover:bg-primary transition-colors">
+                                    <span class="material-symbols-outlined text-[18px]">wallet</span>
+                                    <span>Add to Apple Wallet (5 passes)</span>
+                                </button>
+                            </div>
+                        </section>
+                        <!-- SECTION 2: GROUND VEHICLE & CAR RENTAL CARD -->
+                        <section
+                            class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+                            <div class="flex flex-wrap items-center justify-between gap-space-sm">
+                                <div class="flex items-center gap-space-sm">
+                                    <div
+                                        class="w-10 h-10 rounded-lg bg-surface-sandstone flex items-center justify-center text-primary">
+                                        <span class="material-symbols-outlined text-[24px]">directions_car</span>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center gap-space-xs">
+                                            <span
+                                                class="font-headline-md text-headline-md text-on-surface">Mercedes-Benz
+                                                Vito 9-Seater Minivan</span>
+                                            <span
+                                                class="px-space-xs py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">Automatic
+                                                • Diesel</span>
+                                        </div>
+                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Sicily by Car
+                                            (via DiscoverCars) • Booking Ref: <span
+                                                class="font-mono text-on-surface font-semibold">#DC-99214</span></span>
+                                    </div>
+                                </div>
+                                <span
+                                    class="px-space-sm py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-[14px]">check_circle</span> Vehicle
+                                    Guaranteed
+                                </span>
+                            </div>
+                            <!-- Vehicle Details, Image & Spec Grid -->
+                            <div class="grid grid-cols-1 md:grid-cols-12 gap-space-md items-center">
+                                <!-- Van Spec Photo -->
+                                <div
+                                    class="md:col-span-4 h-44 rounded-lg overflow-hidden relative bg-surface-container">
+                                    <img class="w-full h-full object-cover"
+                                        data-alt="A sleek graphite gray Mercedes-Benz Vito passenger minivan parked under the Mediterranean sun in Sicily with gentle sea breeze and coastal cypress trees in background, editorial travel car photography, sharp reflections, warm neutral tones"
+                                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuADY2fnpFbfPrtQ8JBBR2U5FFcc1HNh2Fps1t6yejlF20nU63gESdx-UxNXRRWdNaaLqd1_LUmwlwMSSNDpzaWizlZWtbL2rUjwEJf1VheD7LQNB_WQwNjyI5jfl7Jdm8KYgFBqM6NgbL3qvxi09u9LDAGN4ce-3F1eTPwWHcFs28cStH9uhDWQxbyFVHTE5aoXLuuufxBwqmIt10IzM9cQqbLt4TEXlZTXbyKds19h" />
+                                    <div
+                                        class="absolute bottom-2 left-2 px-space-xs py-0.5 rounded bg-inverse-surface/80 backdrop-blur-md text-inverse-on-surface font-label-sm text-label-sm">
+                                        9 Full Seats + Huge Trunk
+                                    </div>
+                                </div>
+                                <!-- Pickup / Return Timing Nodes -->
+                                <div class="md:col-span-8 flex flex-col gap-space-sm">
+                                    <div class="grid grid-cols-2 gap-space-sm">
+                                        <div class="p-space-sm rounded-lg bg-surface-sandstone/60 flex flex-col">
+                                            <span
+                                                class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+                                                <span
+                                                    class="material-symbols-outlined text-[14px] text-tertiary">key</span>
+                                                Pick-up (Airport Terminal)
+                                            </span>
+                                            <span class="font-headline-sm text-headline-sm text-on-surface mt-1">Oct 12,
+                                                13:45</span>
+                                            <span class="font-body-sm text-body-sm text-on-surface-variant">PMO Falcone
+                                                Terminal Desk</span>
+                                        </div>
+                                        <div class="p-space-sm rounded-lg bg-surface-sandstone/60 flex flex-col">
+                                            <span
+                                                class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+                                                <span
+                                                    class="material-symbols-outlined text-[14px] text-primary">logout</span>
+                                                Return Drop-off
+                                            </span>
+                                            <span class="font-headline-sm text-headline-sm text-on-surface mt-1">Oct 19,
+                                                11:30</span>
+                                            <span class="font-body-sm text-body-sm text-on-surface-variant">PMO Car
+                                                Rental Park 2</span>
+                                        </div>
+                                    </div>
+                                    <!-- Designated Drivers & Coverage -->
+                                    <div class="grid grid-cols-2 gap-space-sm pt-space-xs">
+                                        <div class="flex flex-col">
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Verified
+                                                Lead Drivers</span>
+                                            <div class="flex items-center gap-space-xs mt-1">
+                                                <span
+                                                    class="px-space-xs py-0.5 rounded bg-surface-container-high font-label-md text-label-md text-on-surface">Dmitri
+                                                    K. (Primary)</span>
+                                                <span
+                                                    class="px-space-xs py-0.5 rounded bg-surface-container-high font-label-md text-label-md text-on-surface">Marco
+                                                    B. (2nd)</span>
+                                            </div>
+                                            <span class="font-label-sm text-label-sm text-tertiary mt-1">IDP &amp; EU
+                                                Permits Approved</span>
+                                        </div>
+                                        <div class="flex flex-col">
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Rental
+                                                Protection</span>
+                                            <span class="font-headline-sm text-headline-sm text-on-surface mt-1">Zero
+                                                Deductible Waiver</span>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Unlimited
+                                                Km • Roadside 24/7</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Vehicle Financial Summary Bar -->
+                            <div
+                                class="flex flex-wrap items-center justify-between p-space-sm rounded-lg bg-surface-container-low gap-space-sm">
+                                <div class="flex items-center gap-space-md">
+                                    <div class="flex flex-col">
+                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Daily
+                                            Rate</span>
+                                        <span class="font-headline-sm text-headline-sm text-on-surface">€45.00 /
+                                            day</span>
+                                    </div>
+                                    <div class="h-6 w-px bg-border-stone"></div>
+                                    <div class="flex flex-col">
+                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Total Rental
+                                            (7 Days)</span>
+                                        <span
+                                            class="font-headline-sm text-headline-sm text-on-surface font-semibold">€315.00</span>
+                                    </div>
+                                    <div class="h-6 w-px bg-border-stone"></div>
+                                    <div class="flex flex-col">
+                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Per Person
+                                            Share</span>
+                                        <span class="font-headline-sm text-headline-sm text-primary font-bold">€63.00
+                                            <span
+                                                class="font-normal font-body-sm text-body-sm text-on-surface-variant">(€9.00/day
+                                                pp)</span></span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-space-xs">
+                                    <span
+                                        class="font-label-sm text-label-sm px-space-sm py-1 rounded bg-secondary-container text-on-secondary-container">Telepass
+                                        Transponder Mounted</span>
+                                </div>
+                            </div>
+                        </section>
+                        <!-- SECTION 3: TRANSIT ROUTES & DRIVE TIMES OVERVIEW -->
+                        <section
+                            class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-space-sm">
+                                    <div
+                                        class="w-10 h-10 rounded-lg bg-surface-sandstone flex items-center justify-center text-primary">
+                                        <span class="material-symbols-outlined text-[24px]">alt_route</span>
+                                    </div>
+                                    <div>
+                                        <h2 class="font-headline-md text-headline-md text-on-surface">Transit Routes
+                                            &amp; Drive Times Matrix</h2>
+                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Calibrated
+                                            navigation legs from Scopello Coastline Base</span>
+                                    </div>
+                                </div>
+                                <span class="font-label-sm text-label-sm text-on-surface-variant">Updated with seasonal
+                                    roadworks data</span>
+                            </div>
+                            <!-- Integrated Interactive Map Area -->
+                            <div class="w-full h-52 bg-cover bg-center rounded-lg relative overflow-hidden flex items-end p-space-md"
+                                data-location="Scopello, Sicily, Italy"
+                                style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDpAwc9l_PsTxlZaLqVfXZ-8v64DYaWXVfSLfcz-GqGupWXKblINNqKW5AtlDAYVWBqaadz31OdV3Grcp6zdLAakPPoK-mMu33OGR66D6gVKAwiCKOPNlciIctPdzFJZBF0E5DuHjsL-NZA3FrqtOmIBYX9RhP1x6b-FEjOeRL8-9Uf_O8-4oiboTmoJMN8v18TRm6THJcXccHEEbbNx4Jlivsmu2ibDwbikp8Ii6lz')">
+                                <div
+                                    class="bg-surface-container-lowest/90 backdrop-blur-md p-space-sm rounded-lg flex items-center justify-between w-full max-w-md">
+                                    <div class="flex items-center gap-space-xs">
+                                        <span
+                                            class="material-symbols-outlined text-primary text-[20px]">location_on</span>
+                                        <div class="flex flex-col">
+                                            <span class="font-label-lg text-label-lg text-on-surface">Base Hub: Villa
+                                                Tonnara, Scopello</span>
+                                            <span
+                                                class="font-label-sm text-label-sm text-on-surface-variant">Castellammare
+                                                del Golfo, TP</span>
+                                        </div>
+                                    </div>
+                                    <span
+                                        class="font-label-sm text-label-sm px-space-xs py-0.5 rounded bg-surface-sandstone text-on-surface">Private
+                                        Van Parking</span>
+                                </div>
+                            </div>
+                            <!-- Route Timings List -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm">
+                                <!-- Route 1 -->
+                                <div
+                                    class="p-space-sm rounded-lg bg-surface-sandstone/50 flex items-center justify-between hover:bg-surface-sandstone transition-colors">
+                                    <div class="flex items-start gap-space-sm">
+                                        <span
+                                            class="w-6 h-6 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-sm text-label-sm mt-0.5">1</span>
+                                        <div class="flex flex-col">
+                                            <span class="font-headline-sm text-headline-sm text-on-surface">PMO Airport
+                                                → Scopello Villa</span>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">52 km via
+                                                Autostrada A29 dir. Trapani</span>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="font-headline-sm text-headline-sm text-tertiary font-bold">45
+                                            min</span>
+                                        <span
+                                            class="block font-label-sm text-label-sm text-on-surface-variant">Toll-free
+                                            sector</span>
+                                    </div>
+                                </div>
+                                <!-- Route 2 -->
+                                <div
+                                    class="p-space-sm rounded-lg bg-surface-sandstone/50 flex items-center justify-between hover:bg-surface-sandstone transition-colors">
+                                    <div class="flex items-start gap-space-sm">
+                                        <span
+                                            class="w-6 h-6 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-sm text-label-sm mt-0.5">2</span>
+                                        <div class="flex flex-col">
+                                            <span class="font-headline-sm text-headline-sm text-on-surface">Scopello →
+                                                Zingaro Reserve</span>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">6 km
+                                                coastal drive (South Gate)</span>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="font-headline-sm text-headline-sm text-tertiary font-bold">12
+                                            min</span>
+                                        <span class="block font-label-sm text-label-sm text-on-surface-variant">€5
+                                            reserve parking</span>
+                                    </div>
+                                </div>
+                                <!-- Route 3 -->
+                                <div
+                                    class="p-space-sm rounded-lg bg-surface-sandstone/50 flex items-center justify-between hover:bg-surface-sandstone transition-colors">
+                                    <div class="flex items-start gap-space-sm">
+                                        <span
+                                            class="w-6 h-6 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-sm text-label-sm mt-0.5">3</span>
+                                        <div class="flex flex-col">
+                                            <span class="font-headline-sm text-headline-sm text-on-surface">Scopello →
+                                                San Vito Lo Capo</span>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">44 km via
+                                                SP16 &amp; SS187</span>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="font-headline-sm text-headline-sm text-tertiary font-bold">48
+                                            min</span>
+                                        <span class="block font-label-sm text-label-sm text-on-surface-variant">Shuttle
+                                            lot required</span>
+                                    </div>
+                                </div>
+                                <!-- Route 4 -->
+                                <div
+                                    class="p-space-sm rounded-lg bg-surface-sandstone/50 flex items-center justify-between hover:bg-surface-sandstone transition-colors">
+                                    <div class="flex items-start gap-space-sm">
+                                        <span
+                                            class="w-6 h-6 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-sm text-label-sm mt-0.5">4</span>
+                                        <div class="flex flex-col">
+                                            <span class="font-headline-sm text-headline-sm text-on-surface">Scopello →
+                                                Cefalù Day Trip</span>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">128 km via
+                                                Autostrada E90 East</span>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="font-headline-sm text-headline-sm text-tertiary font-bold">1h 35
+                                            min</span>
+                                        <span class="block font-label-sm text-label-sm text-on-surface-variant">Telepass
+                                            automatic lane</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Parking & Telepass Field Note -->
+                            <div
+                                class="p-space-sm rounded-lg bg-surface-container-high/60 flex items-start gap-space-sm">
+                                <span
+                                    class="material-symbols-outlined text-warning-ochre text-[20px] mt-0.5">info</span>
+                                <div class="flex flex-col">
+                                    <span class="font-label-lg text-label-lg text-on-surface">Tollways &amp; ZTL
+                                        Restrictions</span>
+                                    <p class="font-body-sm text-body-sm text-on-surface-variant">
+                                        The minivan is equipped with an electronic <strong
+                                            class="text-on-surface">Telepass transponder</strong> for yellow highway
+                                        lanes (auto-billed to the master trip ledger). Note: Central Palermo and Cefalù
+                                        have active ZTL zones (restricted traffic). Minivan must park at exterior harbor
+                                        lots indicated in your daily itinerary notes.
+                                    </p>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                    <!-- Right Column: Facie AI Co-Organizer & Group Transit Dispatch (4 cols) -->
+                    <div class="lg:col-span-4 flex flex-col gap-space-md">
+                        <!-- AI Consensus & Voting Archive Card -->
+                        <div
+                            class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-space-xs">
+                                    <div
+                                        class="w-7 h-7 rounded-lg bg-tertiary flex items-center justify-center text-on-tertiary">
+                                        <span class="material-symbols-outlined text-[16px]">psychology</span>
+                                    </div>
+                                    <span class="font-headline-sm text-headline-sm text-on-surface">Consensus
+                                        Archive</span>
+                                </div>
+                                <span
+                                    class="px-space-xs py-0.5 rounded bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">5/5
+                                    Unanimous</span>
+                            </div>
+                            <p class="font-body-sm text-body-sm text-on-surface-variant">
+                                Facie AI evaluated 14 group flight permutations on Sept 14. Option 2 (Direct BA LHR-PMO)
+                                was locked after all travelers approved within 34 minutes.
+                            </p>
+                            <!-- Past Option Breakdown Pill -->
+                            <div class="flex flex-col gap-space-xs pt-space-xs">
+                                <div
+                                    class="p-space-xs rounded bg-surface-sandstone/70 flex items-center justify-between">
+                                    <div class="flex items-center gap-1 font-label-sm text-label-sm text-on-surface">
+                                        <span
+                                            class="material-symbols-outlined text-tertiary text-[14px]">check_circle</span>
+                                        BA 7294 Direct (Selected)
+                                    </div>
+                                    <span class="font-label-sm text-label-sm font-bold text-on-surface">€218 pp</span>
+                                </div>
+                                <div
+                                    class="p-space-xs rounded bg-surface-container-low flex items-center justify-between text-on-surface-variant/60">
+                                    <span class="font-label-sm text-label-sm line-through">EasyJet via FCO (1 stop, 5h
+                                        20m)</span>
+                                    <span class="font-label-sm text-label-sm">€194 pp</span>
+                                </div>
+                                <div
+                                    class="p-space-xs rounded bg-surface-container-low flex items-center justify-between text-on-surface-variant/60">
+                                    <span class="font-label-sm text-label-sm line-through">ITA Airways via LIN (4h
+                                        45m)</span>
+                                    <span class="font-label-sm text-label-sm">€245 pp</span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Live Ledger Split Summary Card -->
+                        <div
+                            class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-space-xs">
+                                    <span
+                                        class="material-symbols-outlined text-primary text-[20px]">account_balance_wallet</span>
+                                    <span class="font-headline-sm text-headline-sm text-on-surface">Transit Cost
+                                        Ledger</span>
+                                </div>
+                                <span class="font-label-sm text-label-sm text-tertiary font-semibold">5 Shares
+                                    Split</span>
+                            </div>
+                            <div class="space-y-2 pt-1">
+                                <div class="flex justify-between items-center text-body-sm">
+                                    <span class="text-on-surface-variant">Group Flights (BA 5x)</span>
+                                    <span class="font-mono text-on-surface font-semibold">€1,090.00</span>
+                                </div>
+                                <div class="flex justify-between items-center text-body-sm">
+                                    <span class="text-on-surface-variant">Minivan Rental (7 Days)</span>
+                                    <span class="font-mono text-on-surface font-semibold">€315.00</span>
+                                </div>
+                                <div class="flex justify-between items-center text-body-sm">
+                                    <span class="text-on-surface-variant">Full Protection Waiver</span>
+                                    <span class="font-mono text-on-surface font-semibold text-tertiary">Included</span>
+                                </div>
+                                <div class="flex justify-between items-center text-body-sm">
+                                    <span class="text-on-surface-variant">Estimated Fuel &amp; Tolls</span>
+                                    <span class="font-mono text-on-surface font-semibold">€120.00</span>
+                                </div>
+                                <div class="h-px bg-surface-container-high my-1"></div>
+                                <div class="flex justify-between items-center font-headline-sm text-headline-sm">
+                                    <span class="text-on-surface">Total Transit Pool</span>
+                                    <span class="text-primary font-bold font-mono">€1,525.00</span>
+                                </div>
+                                <div
+                                    class="flex justify-between items-center text-label-sm text-label-sm text-on-surface-variant">
+                                    <span>Per Member Share</span>
+                                    <span class="font-semibold text-on-surface font-mono">€305.00</span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Real-time Chat & AI Stream Component -->
+                        <div
+                            class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col flex-1 h-[480px]">
+                            <div
+                                class="flex items-center justify-between pb-space-sm border-b border-surface-container">
+                                <div class="flex items-center gap-space-xs">
+                                    <div class="relative">
+                                        <div
+                                            class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-headline-sm text-headline-sm">
+                                            F
+                                        </div>
+                                        <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-tertiary"></span>
+                                    </div>
+                                    <div class="flex flex-col">
+                                        <span class="font-headline-sm text-headline-sm text-on-surface">Transport
+                                            Stream</span>
+                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Facie AI
+                                            Co-pilot + 5 members</span>
+                                    </div>
+                                </div>
+                                <button
+                                    class="w-7 h-7 rounded bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface">
+                                    <span class="material-symbols-outlined text-[16px]">more_vert</span>
+                                </button>
+                            </div>
+                            <!-- Chat History Stream -->
+                            <div class="flex-1 overflow-y-auto py-space-sm space-y-space-sm pr-1" id="chat-stream">
+                                <!-- AI System Message -->
+                                <div class="flex flex-col gap-1">
+                                    <div class="flex items-center gap-1">
+                                        <span class="font-label-sm text-label-sm font-semibold text-primary">Facie
+                                            AI</span>
+                                        <span class="font-label-sm text-label-sm text-on-surface-variant/60">10:14
+                                            AM</span>
+                                    </div>
+                                    <div
+                                        class="p-space-sm rounded-lg bg-surface-sandstone text-on-surface font-body-sm text-body-sm leading-relaxed">
+                                        Flight tickets confirmed for all 5 passengers. I have synced your arrival
+                                        (13:10) with DiscoverCars counter at PMO. Dmitri and Marco's driving licenses
+                                        are validated.
+                                    </div>
+                                </div>
+                                <!-- Member Message: Dmitri -->
+                                <div class="flex flex-col gap-1">
+                                    <div class="flex items-center gap-1">
+                                        <span class="font-label-sm text-label-sm font-semibold text-on-surface">Dmitri
+                                            K.</span>
+                                        <span class="font-label-sm text-label-sm text-on-surface-variant/60">10:18
+                                            AM</span>
+                                    </div>
+                                    <div
+                                        class="p-space-sm rounded-lg bg-surface-container-high text-on-surface font-body-sm text-body-sm">
+                                        Thanks Facie. What about luggage space for all 5 of us in the Vito minivan? We
+                                        all have 1 check-in bag.
+                                    </div>
+                                </div>
+                                <!-- AI Response -->
+                                <div class="flex flex-col gap-1">
+                                    <div class="flex items-center gap-1">
+                                        <span class="font-label-sm text-label-sm font-semibold text-primary">Facie
+                                            AI</span>
+                                        <span class="font-label-sm text-label-sm text-on-surface-variant/60">10:19
+                                            AM</span>
+                                    </div>
+                                    <div
+                                        class="p-space-sm rounded-lg bg-secondary-container/40 text-on-surface font-body-sm text-body-sm">
+                                        The Long-wheelbase Vito configuration accommodates up to 6 large 28" suitcases
+                                        plus daypacks behind row 3. You will have surplus room without obstructing rear
+                                        visibility.
+                                    </div>
+                                </div>
+                                <!-- Member Message: Elena -->
+                                <div class="flex flex-col gap-1">
+                                    <div class="flex items-center gap-1">
+                                        <span class="font-label-sm text-label-sm font-semibold text-on-surface">Elena
+                                            R.</span>
+                                        <span class="font-label-sm text-label-sm text-on-surface-variant/60">11:02
+                                            AM</span>
+                                    </div>
+                                    <div
+                                        class="p-space-sm rounded-lg bg-surface-container-high text-on-surface font-body-sm text-body-sm">
+                                        Saved my boarding pass to Apple Wallet already! 🍋
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Chat Input Field -->
+                            <div class="pt-space-xs">
+                                <form class="relative flex items-center"
+                                    onsubmit="event.preventDefault(); const inp = this.querySelector('input'); if(inp.value.trim()){ const stream = document.getElementById('chat-stream'); const div = document.createElement('div'); div.className = 'flex flex-col gap-1'; div.innerHTML = `&lt;div class='flex items-center gap-1'&gt;&lt;span class='font-label-sm text-label-sm font-semibold text-on-surface'&gt;You&lt;/span&gt;&lt;span class='font-label-sm text-label-sm text-on-surface-variant/60'&gt;Just now&lt;/span&gt;&lt;/div&gt;&lt;div class='p-space-sm rounded-lg bg-primary-container text-on-primary font-body-sm text-body-sm'&gt;${inp.value}&lt;/div&gt;`; stream.appendChild(div); inp.value=''; stream.scrollTop = stream.scrollHeight; }">
+                                    <input
+                                        class="w-full pl-3 pr-10 py-space-sm rounded-lg bg-surface-container-low text-on-surface placeholder:text-on-surface-variant font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary-container"
+                                        placeholder="Ask Facie AI about transfers or message group..." type="text" />
+                                    <button
+                                        class="absolute right-2 text-primary hover:text-primary-container p-1 flex items-center justify-center"
+                                        type="submit">
+                                        <span class="material-symbols-outlined text-[18px]">send</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+
+</html>

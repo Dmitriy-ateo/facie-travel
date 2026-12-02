@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta content="web_standard" name="shell-type" />
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <style>
+        @layer base {
+
+            html,
+            body {
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                overscroll-behavior: none;
+            }
+
+            main>:first-child {
+                margin-top: 0 !important;
+            }
+
+            main>:last-child {
+                margin-bottom: 0 !important;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script
+        id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "surface-sandstone": "#EFE9DD", "on-primary-fixed-variant": "#822712", "secondary": "#006b5d", "surface-container-low": "#eef5f4", "primary": "#a13e27", "on-primary": "#ffffff", "surface-container": "#e8efef", "tertiary": "#006a61", "border-stone": "#DFD8CA", "secondary-container": "#8ef2dd", "outline-variant": "#ddc0b9", "on-secondary-fixed": "#00201b", "on-tertiary-container": "#00312c", "inverse-on-surface": "#ebf2f2", "on-primary-container": "#580e00", "on-surface": "#161d1d", "surface-variant": "#dde4e3", "surface-container-lowest": "#ffffff", "warning-ochre": "#C87D28", "inverse-surface": "#2b3232", "inverse-primary": "#ffb4a3", "on-secondary-fixed-variant": "#005046", "surface": "#f4fbfa", "error-container": "#ffdad6", "secondary-fixed-dim": "#74d8c4", "on-tertiary-fixed-variant": "#005049", "primary-fixed-dim": "#ffb4a3", "surface-container-highest": "#dde4e3", "primary-fixed": "#ffdad2", "canvas-ivory": "#F7F3EC", "tertiary-fixed": "#7cf7e6", "error": "#ba1a1a", "on-primary-fixed": "#3d0700", "tertiary-container": "#00a496", "primary-container": "#e47054", "surface-dim": "#d4dbdb", "on-background": "#161d1d", "surface-tint": "#a13e27", "on-secondary-container": "#006f61", "surface-bright": "#f4fbfa", "on-tertiary-fixed": "#00201c", "tertiary-fixed-dim": "#5ddaca", "on-tertiary": "#ffffff", "on-secondary": "#ffffff", "background": "#f4fbfa", "on-error-container": "#93000a", "outline": "#8a726c", "on-error": "#ffffff", "on-surface-variant": "#57423d", "secondary-fixed": "#90f4e0", "surface-container-high": "#e2eae9" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "gutter": "1.25rem", "space-sm": "0.5rem", "space-lg": "1.5rem", "space-xl": "2rem", "space-md": "1rem", "margin": "1.5rem", "space-xs": "0.25rem" }, "fontFamily": { "display-lg": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"], "headline-md": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "body-sm": ["Inter"], "label-sm": ["Inter"], "body-md": ["Inter"], "body-lg": ["Inter"], "label-md": ["Inter"], "display-lg-mobile": ["Plus Jakarta Sans"], "label-lg": ["Inter"] }, "fontSize": { "display-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }], "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "headline-sm": ["15px", { "lineHeight": "22px", "fontWeight": "600" }], "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" }], "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }], "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }], "display-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "label-lg": ["13px", { "lineHeight": "18px", "fontWeight": "600" }] } } } };</script>
+</head>
+
+<body
+    class="bg-surface text-on-surface font-body-md antialiased min-h-screen flex flex-col selection:bg-primary-container selection:text-on-primary-container">
+    <header class="fixed top-0 w-full z-50 bg-surface/90 backdrop-blur-md border-b border-border-stone/60">
+        <div class="h-16 max-w-6xl mx-auto px-margin flex items-center justify-between">
+            <a class="flex items-center gap-space-sm group" data-path="main" href="#">
+                <div
+                    class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-white font-headline-md font-bold shadow-sm transition-transform group-hover:scale-105">
+                    F
+                </div>
+                <span class="font-headline-md text-headline-md font-bold text-on-surface tracking-tight">Facie</span>
+                <span
+                    class="hidden sm:inline-block ml-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-surface-sandstone text-secondary uppercase tracking-wider">Onboarding</span>
+            </a>
+            <nav class="flex items-center gap-space-md sm:gap-space-lg text-body-sm">
+                <a class="text-on-surface-variant hover:text-on-surface transition-colors hidden sm:block"
+                    href="#about">About</a>
+                <a class="text-on-surface-variant hover:text-on-surface transition-colors hidden sm:block"
+                    href="#how-it-works">How it works</a>
+                <a class="text-on-surface font-medium hover:text-primary transition-colors" href="#login">Login</a>
+                <div
+                    class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container/50 border border-secondary/20 text-on-secondary-container text-label-sm font-medium">
+                    <span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
+                    <span>Offline ready</span>
+                </div>
+                <button aria-label="Organizer profile"
+                    class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors"
+                    type="button">
+                    <span class="material-symbols-outlined text-[18px]">account_circle</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+    <main class="w-full flex-1 pt-16 flex flex-col items-center bg-surface">
+        <!-- Hero Intro Section: Dmitri invite & alignment -->
+        <section class="w-full max-w-4xl mx-auto px-margin pt-10 pb-6 text-center">
+            <div
+                class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-fixed/60 border border-primary-container/30 text-on-primary-fixed text-label-sm mb-4">
+                <span class="material-symbols-outlined text-[15px] text-primary"
+                    style="font-variation-settings: 'FILL' 1;">flight_takeoff</span>
+                <span>60-Second Group Alignment</span>
+            </div>
+            <h1 class="font-display-lg text-3xl sm:text-display-lg text-on-surface font-bold tracking-tight">
+                Dmitri invited you to join the trip
+            </h1>
+            <p class="mt-2 text-on-surface-variant text-body-md sm:text-body-lg max-w-2xl mx-auto">
+                Sicily &amp; Southern Europe 2026 · Oct 10–19 · Answer 4 quick questions in under a minute so Facie AI
+                can align the group dates, destinations, and a fair budget.
+            </p>
+            <!-- Personalized Invite Box -->
+            <div
+                class="mt-6 max-w-2xl mx-auto bg-surface-container-lowest rounded-2xl p-4 sm:p-5 border border-border-stone shadow-sm text-left relative overflow-hidden">
+                <div class="flex items-start gap-3">
+                    <div
+                        class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-headline-sm font-bold shrink-0 shadow-sm">
+                        D
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-headline-sm text-headline-sm text-on-surface font-semibold">Dmitri (Trip
+                                Organizer)</span>
+                            <span
+                                class="text-[11px] font-semibold text-secondary px-2 py-0.5 rounded-full bg-secondary-container/60">Host
+                                Note</span>
+                        </div>
+                        <p class="text-body-md text-on-surface-variant mt-1.5 italic">
+                            "Hey! Planning an October escape for 5 of us. Tap your dates and budget preferences below so
+                            we lock in flights before fares jump!"
+                        </p>
+                    </div>
+                </div>
+                <div
+                    class="mt-3 pt-3 border-t border-surface-container flex items-center justify-between flex-wrap gap-2 text-label-sm text-on-surface-variant">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center gap-1 text-secondary font-semibold">
+                            <span class="material-symbols-outlined text-[16px]">group</span>
+                            4/5 friends already onboarded
+                        </span>
+                        <span class="text-on-surface-variant/50">•</span>
+                        <span>Marco, Sofia, Liam, Dmitri</span>
+                    </div>
+                    <span
+                        class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-[11px] font-bold uppercase tracking-wider">You
+                        are the final piece</span>
+                </div>
+            </div>
+        </section>
+        <!-- Conversational Stream Card Container -->
+        <section class="w-full max-w-3xl mx-auto px-margin pb-20 flex-1 flex flex-col">
+            <div
+                class="bg-surface-container-lowest/80 backdrop-blur-sm border border-border-stone rounded-2xl shadow-sm overflow-hidden flex flex-col flex-1 divide-y divide-surface-container">
+                <!-- Stream Header -->
+                <div class="px-5 py-3.5 bg-surface-sandstone/40 flex items-center justify-between flex-wrap gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-secondary animate-pulse"></span>
+                        <span class="font-headline-sm text-headline-sm text-on-surface">60-Second Onboarding
+                            Session</span>
+                        <span
+                            class="px-2 py-0.5 rounded text-[10px] font-semibold bg-secondary-container text-on-secondary-container">5
+                            Steps Synced</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-label-sm text-on-surface-variant">
+                        <span class="material-symbols-outlined text-[16px]">lock</span>
+                        <span>End-to-end encrypted private voter</span>
+                    </div>
+                </div>
+                <!-- Conversation Flow -->
+                <div class="p-4 sm:p-6 flex flex-col gap-6" id="chat-stream">
+                    <!-- Turn 1: Friend Introduction -->
+                    <div class="flex justify-end">
+                        <div
+                            class="max-w-md sm:max-w-lg bg-surface-sandstone/80 text-on-surface rounded-2xl rounded-tr-sm px-4 py-3 shadow-xs border border-border-stone/60">
+                            <div
+                                class="text-[11px] font-semibold text-on-surface-variant mb-0.5 flex items-center gap-1.5 justify-end">
+                                <span>Elena Martinez (elena@example.com)</span>
+                                <span class="material-symbols-outlined text-[14px] text-secondary">check_circle</span>
+                            </div>
+                            <p class="font-body-md text-on-surface">
+                                "Hi Dmitri! Excited for this. Joining from Milan (CET). Let's pick dates and Lock
+                                Sicily!"
+                            </p>
+                        </div>
+                    </div>
+                    <!-- Turn 2: Availability Picker (October 2026 CET) -->
+                    <div class="flex items-start gap-3">
+                        <div
+                            class="w-8 h-8 rounded-xl bg-primary-container text-white shrink-0 flex items-center justify-center font-bold text-xs shadow-sm">
+                            F
+                        </div>
+                        <div
+                            class="flex-1 bg-surface-bright rounded-2xl rounded-tl-sm p-4 sm:p-5 border border-border-stone/70 shadow-xs">
+                            <div class="flex items-center justify-between mb-2">
+                                <span
+                                    class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-1.5">
+                                    <span>Facie Copilot</span>
+                                    <span class="material-symbols-outlined text-[15px] text-secondary"
+                                        style="font-variation-settings: 'FILL' 1;">verified</span>
+                                </span>
+                                <span class="text-label-sm text-on-surface-variant">Turn 2 · Dates (CET)</span>
+                            </div>
+                            <p class="text-body-md text-on-surface mb-3">
+                                Awesome, Elena! Dmitri proposed two candidate travel windows. Tap the dates you can fly
+                                out or join the group.
+                            </p>
+                            <!-- Interactive Calendar Component -->
+                            <div class="bg-surface-container-lowest rounded-xl p-3.5 border border-border-stone/80">
+                                <div
+                                    class="flex items-center justify-between pb-2 mb-2 border-b border-surface-container">
+                                    <div class="flex items-center gap-2">
+                                        <span
+                                            class="material-symbols-outlined text-secondary text-[18px]">calendar_month</span>
+                                        <span class="font-label-lg text-on-surface">October 2026 (CET local time)</span>
+                                    </div>
+                                    <span class="text-label-sm text-secondary font-medium">Oct 14–18 Selected (5
+                                        days)</span>
+                                </div>
+                                <div
+                                    class="grid grid-cols-7 gap-1 text-center text-label-sm mb-2 text-on-surface-variant">
+                                    <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+                                </div>
+                                <div class="grid grid-cols-7 gap-1.5 text-center text-label-md">
+                                    <div class="p-1.5 rounded text-on-surface-variant/40">1</div>
+                                    <div class="p-1.5 rounded text-on-surface-variant/40">2</div>
+                                    <div class="p-1.5 rounded text-on-surface-variant/40">3</div>
+                                    <div class="p-1.5 rounded text-on-surface-variant/40">4</div>
+                                    <div class="p-1.5 rounded text-on-surface">5</div>
+                                    <div class="p-1.5 rounded text-on-surface">6</div>
+                                    <div class="p-1.5 rounded text-on-surface">7</div>
+                                    <div class="p-1.5 rounded text-on-surface">8</div>
+                                    <div class="p-1.5 rounded text-on-surface">9</div>
+                                    <div class="p-1.5 bg-secondary/30 text-on-surface font-medium rounded-l-lg">10</div>
+                                    <div class="p-1.5 bg-secondary/30 text-on-surface font-medium">11</div>
+                                    <div class="p-1.5 bg-secondary/30 text-on-surface font-medium">12</div>
+                                    <div class="p-1.5 bg-secondary/30 text-on-surface font-medium">13</div>
+                                    <div
+                                        class="p-1.5 bg-secondary text-white font-bold rounded-l-lg ring-2 ring-secondary/50">
+                                        14</div>
+                                    <div class="p-1.5 bg-secondary text-white font-bold">15</div>
+                                    <div class="p-1.5 bg-secondary text-white font-bold">16</div>
+                                    <div class="p-1.5 bg-secondary text-white font-bold">17</div>
+                                    <div
+                                        class="p-1.5 bg-secondary text-white font-bold rounded-r-lg ring-2 ring-secondary/50">
+                                        18</div>
+                                    <div class="p-1.5 bg-secondary/30 text-on-surface font-medium rounded-r-lg">19</div>
+                                    <div class="p-1.5 bg-primary-fixed/50 text-on-primary-fixed">20</div>
+                                    <div class="p-1.5 bg-primary-fixed/50 text-on-primary-fixed">21</div>
+                                    <div class="p-1.5 bg-primary-fixed/50 text-on-primary-fixed">22</div>
+                                    <div class="p-1.5 bg-primary-fixed/50 text-on-primary-fixed">23</div>
+                                    <div class="p-1.5 bg-primary-fixed/50 text-on-primary-fixed">24</div>
+                                    <div class="p-1.5 bg-primary-fixed/50 text-on-primary-fixed">25</div>
+                                    <div class="p-1.5 bg-primary-fixed/50 text-on-primary-fixed rounded-r-lg">26</div>
+                                    <div class="p-1.5 rounded text-on-surface">27</div>
+                                    <div class="p-1.5 rounded text-on-surface">28</div>
+                                    <div class="p-1.5 rounded text-on-surface">29</div>
+                                    <div class="p-1.5 rounded text-on-surface">30</div>
+                                    <div class="p-1.5 rounded text-on-surface">31</div>
+                                </div>
+                                <div
+                                    class="mt-3 pt-2.5 border-t border-surface-container flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span
+                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-secondary text-white text-label-sm font-semibold">
+                                            <span class="material-symbols-outlined text-[14px]">check</span>
+                                            Window 1: Oct 10–19 (Active choice)
+                                        </span>
+                                        <span
+                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-sandstone text-on-surface-variant text-label-sm font-medium hover:bg-primary-fixed/50 cursor-pointer">
+                                            Window 2: Oct 17–26
+                                        </span>
+                                    </div>
+                                    <span class="text-label-sm text-secondary font-semibold flex items-center gap-1">
+                                        <span class="material-symbols-outlined text-[16px]">groups</span> Perfect match
+                                        with 4 friends!
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Turn 3: Curated Destination Voting -->
+                    <div class="flex items-start gap-3">
+                        <div
+                            class="w-8 h-8 rounded-xl bg-primary-container text-white shrink-0 flex items-center justify-center font-bold text-xs shadow-sm">
+                            F
+                        </div>
+                        <div
+                            class="flex-1 bg-surface-bright rounded-2xl rounded-tl-sm p-4 sm:p-5 border border-border-stone/70 shadow-xs">
+                            <div class="flex items-center justify-between mb-2">
+                                <span
+                                    class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-1.5">
+                                    <span>Facie Copilot</span>
+                                    <span class="material-symbols-outlined text-[15px] text-secondary"
+                                        style="font-variation-settings: 'FILL' 1;">verified</span>
+                                </span>
+                                <span class="text-label-sm text-on-surface-variant">Turn 3 · Destination Voting</span>
+                            </div>
+                            <p class="text-body-md text-on-surface mb-3">
+                                Here are the 3 destinations shortlisted by Dmitri. Upvote your favorites or write in a
+                                wildcard:
+                            </p>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                                <!-- Card 1: Sicily -->
+                                <div
+                                    class="group relative bg-surface-container-lowest rounded-xl p-3 border-2 border-secondary hover:border-primary/50 transition-all flex flex-col justify-between shadow-xs">
+                                    <div>
+                                        <div class="flex items-start justify-between">
+                                            <span
+                                                class="font-headline-sm text-[14px] text-on-surface font-semibold">Sicily,
+                                                Italy</span>
+                                            <span
+                                                class="inline-flex items-center gap-0.5 text-xs text-secondary font-bold bg-secondary-container px-1.5 py-0.5 rounded-full">
+                                                <span class="material-symbols-outlined text-[12px]">thumb_up</span> 4
+                                                votes
+                                            </span>
+                                        </div>
+                                        <p class="text-label-sm text-on-surface-variant mt-0.5">Palermo &amp; Scopello
+                                        </p>
+                                        <div class="mt-2 text-[11px] text-on-surface leading-tight space-y-1">
+                                            <div class="flex items-center gap-1 text-secondary font-medium">
+                                                <span class="material-symbols-outlined text-[14px]">sunny</span> 23°C
+                                                avg sea temp
+                                            </div>
+                                            <div class="text-on-surface-variant">Market street food + coastal trails
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div
+                                        class="mt-3 pt-2 border-t border-surface-container flex items-center justify-between">
+                                        <span class="text-label-sm font-semibold text-primary">~€1,100 / pp</span>
+                                        <button
+                                            class="px-2 py-1 rounded-md bg-secondary text-white font-label-sm text-xs flex items-center gap-1 font-semibold"
+                                            type="button">
+                                            <span class="material-symbols-outlined text-[14px]">thumb_up</span> Upvoted
+                                        </button>
+                                    </div>
+                                </div>
+                                <!-- Card 2: Crete -->
+                                <div
+                                    class="group relative bg-surface-container-lowest rounded-xl p-3 border-2 border-secondary/50 hover:border-primary/50 transition-all flex flex-col justify-between shadow-xs">
+                                    <div>
+                                        <div class="flex items-start justify-between">
+                                            <span
+                                                class="font-headline-sm text-[14px] text-on-surface font-semibold">Crete,
+                                                Greece</span>
+                                            <span
+                                                class="inline-flex items-center gap-0.5 text-xs text-secondary font-medium bg-secondary-container/50 px-1.5 py-0.5 rounded-full">
+                                                <span class="material-symbols-outlined text-[12px]">thumb_up</span> 2
+                                                votes
+                                            </span>
+                                        </div>
+                                        <p class="text-label-sm text-on-surface-variant mt-0.5">Chania &amp; Samaria</p>
+                                        <div class="mt-2 text-[11px] text-on-surface leading-tight space-y-1">
+                                            <div class="flex items-center gap-1 text-secondary font-medium">
+                                                <span class="material-symbols-outlined text-[14px]">restaurant</span>
+                                                Cretan farm tavernas
+                                            </div>
+                                            <div class="text-on-surface-variant">Gorge hiking + crystal coves</div>
+                                        </div>
+                                    </div>
+                                    <div
+                                        class="mt-3 pt-2 border-t border-surface-container flex items-center justify-between">
+                                        <span class="text-label-sm font-semibold text-primary">~€1,050 / pp</span>
+                                        <button
+                                            class="px-2 py-1 rounded-md bg-secondary text-white font-label-sm text-xs flex items-center gap-1 font-semibold"
+                                            type="button">
+                                            <span class="material-symbols-outlined text-[14px]">thumb_up</span> Upvoted
+                                        </button>
+                                    </div>
+                                </div>
+                                <!-- Card 3: Mallorca -->
+                                <div
+                                    class="group relative bg-surface-container-lowest rounded-xl p-3 border border-border-stone/90 hover:border-primary/50 transition-all flex flex-col justify-between shadow-xs">
+                                    <div>
+                                        <div class="flex items-start justify-between">
+                                            <span
+                                                class="font-headline-sm text-[14px] text-on-surface font-semibold">Mallorca,
+                                                Spain</span>
+                                            <span class="text-[11px] text-on-surface-variant">1 vote</span>
+                                        </div>
+                                        <p class="text-label-sm text-on-surface-variant mt-0.5">Deià &amp; Sóller</p>
+                                        <div class="mt-2 text-[11px] text-on-surface leading-tight space-y-1">
+                                            <div class="flex items-center gap-1 text-secondary">
+                                                <span class="material-symbols-outlined text-[14px]">hiking</span>
+                                                Tramuntana ridge walks
+                                            </div>
+                                            <div class="text-on-surface-variant">Boutique fincas + calas</div>
+                                        </div>
+                                    </div>
+                                    <div
+                                        class="mt-3 pt-2 border-t border-surface-container flex items-center justify-between">
+                                        <span class="text-label-sm font-semibold text-primary">~€1,280 / pp</span>
+                                        <button
+                                            class="px-2 py-1 rounded-md bg-surface-sandstone text-on-surface-variant font-label-sm text-xs hover:bg-secondary hover:text-white transition-colors flex items-center gap-1"
+                                            type="button">
+                                            <span class="material-symbols-outlined text-[14px]">thumb_up</span> Vote
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div
+                                class="pt-2 border-t border-surface-container flex items-center justify-between flex-wrap gap-2">
+                                <button
+                                    class="inline-flex items-center gap-1.5 text-label-sm text-secondary font-semibold hover:underline"
+                                    type="button">
+                                    <span class="material-symbols-outlined text-[16px]">add_circle</span>
+                                    <span>+ Suggest alternative (e.g. Puglia)</span>
+                                </button>
+                                <span class="text-label-sm text-on-surface-variant">Sicily leads with 4 total
+                                    votes</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Turn 4: Confidential Budget Ceiling -->
+                    <div class="flex items-start gap-3">
+                        <div
+                            class="w-8 h-8 rounded-xl bg-primary-container text-white shrink-0 flex items-center justify-center font-bold text-xs shadow-sm">
+                            F
+                        </div>
+                        <div
+                            class="flex-1 bg-surface-bright rounded-2xl rounded-tl-sm p-4 sm:p-5 border border-border-stone/70 shadow-xs">
+                            <div class="flex items-center justify-between mb-2">
+                                <span
+                                    class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-1.5">
+                                    <span>Facie Copilot</span>
+                                    <span class="material-symbols-outlined text-[15px] text-secondary"
+                                        style="font-variation-settings: 'FILL' 1;">verified</span>
+                                </span>
+                                <span class="text-label-sm text-on-surface-variant">Turn 4 · Budget Ceiling</span>
+                            </div>
+                            <p class="text-body-md text-on-surface mb-3">
+                                What is your comfortable maximum budget for flights + stays? We lock everyone to the
+                                lowest comfortable threshold.
+                            </p>
+                            <div class="bg-surface-container-lowest rounded-xl p-4 border border-border-stone">
+                                <div
+                                    class="flex items-start gap-2.5 p-3 rounded-lg bg-secondary-container/40 border border-secondary/20 mb-3">
+                                    <span class="material-symbols-outlined text-secondary text-[20px] mt-0.5"
+                                        style="font-variation-settings: 'FILL' 1;">lock</span>
+                                    <p class="text-label-sm text-on-secondary-container leading-relaxed">
+                                        <strong>100% Private (Self + AI only).</strong> Your number is NEVER shown to
+                                        friends or raw in chat. It is only used by Facie to ensure no one is priced out.
+                                    </p>
+                                </div>
+                                <div class="bg-surface-container-low rounded-lg p-3.5">
+                                    <div class="flex items-baseline justify-between mb-2">
+                                        <span class="font-label-md text-on-surface-variant">Your comfortable max
+                                            ceiling</span>
+                                        <span
+                                            class="font-headline-lg text-headline-lg text-primary font-bold tabular-nums">€1,150
+                                            <span class="text-label-md text-on-surface-variant font-normal">/
+                                                person</span></span>
+                                    </div>
+                                    <input class="w-full accent-primary cursor-pointer" max="2000" min="400" step="50"
+                                        type="range" value="1150" />
+                                    <div
+                                        class="flex justify-between mt-1 text-label-sm text-on-surface-variant tabular-nums">
+                                        <span>€400</span>
+                                        <span class="text-secondary font-semibold">Group target: €1,100–€1,250</span>
+                                        <span>€2,000</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Turn 5: Vibe & Constraints -->
+                    <div class="flex items-start gap-3">
+                        <div
+                            class="w-8 h-8 rounded-xl bg-primary-container text-white shrink-0 flex items-center justify-center font-bold text-xs shadow-sm">
+                            F
+                        </div>
+                        <div
+                            class="flex-1 bg-surface-bright rounded-2xl rounded-tl-sm p-4 sm:p-5 border border-border-stone/70 shadow-xs">
+                            <div class="flex items-center justify-between mb-2">
+                                <span
+                                    class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-1.5">
+                                    <span>Facie Copilot</span>
+                                    <span class="material-symbols-outlined text-[15px] text-secondary"
+                                        style="font-variation-settings: 'FILL' 1;">verified</span>
+                                </span>
+                                <span class="text-label-sm text-on-surface-variant">Turn 5 · Vibe &amp; Dietary</span>
+                            </div>
+                            <p class="text-body-md text-on-surface mb-3">
+                                Quick vibe check &amp; dietary needs for dinner reservations:
+                            </p>
+                            <div class="flex flex-wrap gap-2">
+                                <button
+                                    class="px-3 py-1.5 rounded-full bg-secondary text-white font-label-md text-label-sm flex items-center gap-1 shadow-xs"
+                                    type="button">
+                                    <span class="material-symbols-outlined text-[16px]">water</span> Relax &amp; Coastal
+                                    🌊
+                                </button>
+                                <button
+                                    class="px-3 py-1.5 rounded-full bg-secondary text-white font-label-md text-label-sm flex items-center gap-1 shadow-xs"
+                                    type="button">
+                                    <span class="material-symbols-outlined text-[16px]">balance</span> Balanced Pace
+                                </button>
+                                <button
+                                    class="px-3 py-1.5 rounded-full bg-secondary text-white font-label-md text-label-sm flex items-center gap-1 shadow-xs"
+                                    type="button">
+                                    <span class="material-symbols-outlined text-[16px]">eco</span> Vegetarian 🌱
+                                </button>
+                                <button
+                                    class="px-3 py-1.5 rounded-full bg-secondary text-white font-label-md text-label-sm flex items-center gap-1 shadow-xs"
+                                    type="button">
+                                    <span class="material-symbols-outlined text-[16px]">wine_bar</span> Wine &amp;
+                                    Foodie 🍷
+                                </button>
+                                <button
+                                    class="px-3 py-1.5 rounded-full bg-surface-sandstone text-on-surface-variant font-label-md text-label-sm hover:bg-surface-container-high transition-colors"
+                                    type="button">
+                                    + Add restriction
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Final Completion Card: You are all set! -->
+                    <div class="flex items-start gap-3">
+                        <div
+                            class="w-8 h-8 rounded-xl bg-primary text-white shrink-0 flex items-center justify-center font-bold text-xs shadow-md">
+                            F
+                        </div>
+                        <div
+                            class="flex-1 bg-surface-container-lowest rounded-2xl rounded-tl-sm p-4 sm:p-6 border-2 border-secondary-container shadow-md">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-2">
+                                    <span class="material-symbols-outlined text-secondary text-[22px]"
+                                        style="font-variation-settings: 'FILL' 1;">celebration</span>
+                                    <span
+                                        class="font-headline-md text-headline-sm sm:text-headline-md text-on-surface font-bold">You
+                                        are all set! Welcome to the trip room</span>
+                                </div>
+                                <span
+                                    class="px-2.5 py-0.5 rounded-full text-label-sm font-semibold bg-secondary-container text-on-secondary-container">Consensus
+                                    Updated · 5/5 Onboarded!</span>
+                            </div>
+                            <p class="text-body-md text-on-surface-variant mb-4">
+                                Your preferences have aligned with the group. Elena, you unlocked consensus on dates and
+                                locked Sicily as the top contender.
+                            </p>
+                            <!-- Summary Card -->
+                            <div class="bg-surface-sandstone/60 rounded-xl p-4 border border-border-stone mb-4">
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-left mb-3">
+                                    <div>
+                                        <span class="text-[11px] text-on-surface-variant uppercase font-semibold">Your
+                                            Dates</span>
+                                        <div class="text-label-md font-semibold text-secondary mt-0.5">Oct 14–18 (100%
+                                            Match)</div>
+                                    </div>
+                                    <div>
+                                        <span class="text-[11px] text-on-surface-variant uppercase font-semibold">Your
+                                            Pick</span>
+                                        <div class="text-label-md font-semibold text-on-surface mt-0.5">Sicily (+ Crete)
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <span class="text-[11px] text-on-surface-variant uppercase font-semibold">Budget
+                                            Vault</span>
+                                        <div
+                                            class="text-label-md font-semibold text-on-surface mt-0.5 flex items-center gap-1">
+                                            <span
+                                                class="material-symbols-outlined text-[14px] text-secondary">lock</span>
+                                            Encrypted
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <span
+                                            class="text-[11px] text-on-surface-variant uppercase font-semibold">Dietary</span>
+                                        <div class="text-label-md font-semibold text-on-surface mt-0.5">Vegetarian</div>
+                                    </div>
+                                </div>
+                                <!-- Preview of Shared Group Intro Card -->
+                                <div
+                                    class="p-3 bg-surface-container-lowest rounded-lg border border-border-stone/70 flex items-center gap-3">
+                                    <div
+                                        class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-white font-semibold text-xs shrink-0">
+                                        EM
+                                    </div>
+                                    <div class="flex-1 text-xs text-on-surface leading-tight">
+                                        <div class="font-semibold text-on-surface">Elena Martinez joined the trip room!
+                                        </div>
+                                        <div class="text-on-surface-variant mt-0.5">Available Oct 14–18 · Voted Sicily ·
+                                            Coastal &amp; foodie vibe</div>
+                                    </div>
+                                    <span
+                                        class="text-[10px] text-secondary font-semibold bg-secondary-container/50 px-2 py-1 rounded">Group-Visible</span>
+                                </div>
+                            </div>
+                            <!-- Action CTA Buttons -->
+                            <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                                <button
+                                    class="text-label-md font-semibold text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1.5"
+                                    type="button">
+                                    <span class="material-symbols-outlined text-[16px]">content_copy</span>
+                                    <span>Copy My Invite Summary</span>
+                                </button>
+                                <a class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white font-label-lg text-label-md shadow hover:bg-on-primary-fixed-variant transition-all hover:scale-[1.01] active:scale-95"
+                                    data-path="dashboard" href="#">
+                                    <span>Go to Trip Workspace &amp; Live Dashboard</span>
+                                    <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Persistent Bottom Interactive Chat Bar -->
+                <div class="p-3 sm:p-4 bg-surface-sandstone/30 border-t border-surface-container">
+                    <form class="relative flex items-center gap-2" id="refine-form">
+                        <span
+                            class="material-symbols-outlined absolute left-3.5 text-on-surface-variant text-[18px]">auto_awesome</span>
+                        <input
+                            class="w-full pl-10 pr-24 py-2.5 bg-surface-container-lowest rounded-xl border border-border-stone text-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all"
+                            id="refine-input"
+                            placeholder="Need to tweak your answers? Ask Facie to update availability or budget..."
+                            type="text" />
+                        <button
+                            class="absolute right-1.5 px-3 py-1.5 rounded-lg bg-secondary text-white font-label-md text-label-sm hover:bg-on-secondary-container transition-colors flex items-center gap-1"
+                            type="submit">
+                            <span>Send</span>
+                            <span class="material-symbols-outlined text-[14px]">send</span>
+                        </button>
+                    </form>
+                    <div class="mt-2 px-1 flex items-center justify-between text-[11px] text-on-surface-variant">
+                        <span>Facie instantly re-syncs consensus with Dmitri and the 4 group members.</span>
+                        <span class="text-secondary font-medium">Auto-syncs to room link</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <footer class="w-full bg-surface-container-low border-t border-border-stone/60 py-space-md">
+        <div
+            class="max-w-6xl mx-auto px-margin flex flex-col sm:flex-row items-center justify-between gap-space-sm text-on-surface-variant font-body-sm text-[12px]">
+            <div class="flex items-center gap-space-md flex-wrap">
+                <span>© 2025 Facie (app.facie.name)</span>
+                <span class="text-border-stone">|</span>
+                <span>AI-first group travel companion</span>
+                <span class="text-border-stone hidden sm:inline">|</span>
+                <span class="hidden sm:inline">Non-custodial: member funds and private budgets remain strictly your
+                    own</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <a class="hover:text-on-surface transition-colors" href="#">Privacy</a>
+                <a class="hover:text-on-surface transition-colors" href="#">Terms</a>
+                <a class="hover:text-on-surface transition-colors" href="#">FTC Disclosure</a>
+                <span class="text-secondary font-medium">PWA Ready</span>
+            </div>
+        </div>
+    </footer>
+</body>
+
+</html>

@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta content="web_dashboard" name="shell-type" />
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <style>
+        @layer base {
+
+            html,
+            body {
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                overscroll-behavior: none;
+            }
+
+            main>:first-child {
+                margin-top: 0 !important;
+            }
+
+            main>:last-child {
+                margin-bottom: 0 !important;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-tertiary-fixed": "#00201c",
+                        "surface-variant": "#dde4e3",
+                        "primary-fixed-dim": "#ffb4a3",
+                        "tertiary-container": "#00a496",
+                        "on-surface-variant": "#57423d",
+                        "tertiary": "#006a61",
+                        "primary": "#a13e27",
+                        "secondary-container": "#8ef2dd",
+                        "on-surface": "#161d1d",
+                        "secondary-fixed-dim": "#74d8c4",
+                        "canvas-ivory": "#F7F3EC",
+                        "inverse-on-surface": "#ebf2f2",
+                        "error-container": "#ffdad6",
+                        "surface-container-high": "#e2eae9",
+                        "on-secondary-container": "#006f61",
+                        "on-tertiary-fixed-variant": "#005049",
+                        "surface-sandstone": "#EFE9DD",
+                        "inverse-primary": "#ffb4a3",
+                        "secondary": "#006b5d",
+                        "on-secondary-fixed-variant": "#005046",
+                        "on-error": "#ffffff",
+                        "on-tertiary-container": "#00312c",
+                        "outline": "#8a726c",
+                        "on-primary": "#ffffff",
+                        "surface-container-low": "#eef5f4",
+                        "outline-variant": "#ddc0b9",
+                        "on-error-container": "#93000a",
+                        "on-background": "#161d1d",
+                        "error": "#ba1a1a",
+                        "surface": "#f4fbfa",
+                        "surface-container": "#e8efef",
+                        "on-tertiary": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "tertiary-fixed": "#7cf7e6",
+                        "on-primary-fixed": "#3d0700",
+                        "inverse-surface": "#2b3232",
+                        "background": "#f4fbfa",
+                        "surface-bright": "#f4fbfa",
+                        "on-primary-fixed-variant": "#822712",
+                        "border-stone": "#DFD8CA",
+                        "surface-container-highest": "#dde4e3",
+                        "secondary-fixed": "#90f4e0",
+                        "surface-tint": "#a13e27",
+                        "surface-dim": "#d4dbdb",
+                        "primary-fixed": "#ffdad2",
+                        "on-secondary-fixed": "#00201b",
+                        "tertiary-fixed-dim": "#5ddaca",
+                        "on-primary-container": "#580e00",
+                        "primary-container": "#e47054",
+                        "surface-container-lowest": "#ffffff",
+                        "warning-ochre": "#C87D28"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "space-sm": "0.5rem",
+                        "space-lg": "1.5rem",
+                        "gutter": "1.25rem",
+                        "space-md": "1rem",
+                        "margin": "1.5rem",
+                        "space-xl": "2rem",
+                        "space-xs": "0.25rem"
+                    },
+                    "fontFamily": {
+                        "label-sm": ["Inter"],
+                        "label-lg": ["Inter"],
+                        "label-md": ["Inter"],
+                        "display-lg": ["Plus Jakarta Sans"],
+                        "body-md": ["Inter"],
+                        "headline-md": ["Plus Jakarta Sans"],
+                        "display-lg-mobile": ["Plus Jakarta Sans"],
+                        "headline-sm": ["Plus Jakarta Sans"],
+                        "body-lg": ["Inter"],
+                        "headline-lg": ["Plus Jakarta Sans"],
+                        "body-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+                        "label-lg": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+                        "display-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "display-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-sm": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+                        "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+                        "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        };</script>
+</head>
+
+<body class="bg-background font-body-md text-on-surface antialiased">
+    <aside
+        class="fixed left-0 top-0 h-screen w-64 bg-surface-container-low z-50 flex flex-col justify-between p-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+        <div class="flex flex-col gap-space-lg">
+            <div class="flex items-center justify-between px-space-xs">
+                <div class="flex items-center gap-space-sm">
+                    <div class="w-9 h-9 rounded-xl bg-primary-container flex items-center justify-center"><span
+                            class="material-symbols-outlined text-on-primary text-[20px]">explore</span></div><span
+                        class="font-headline-md text-headline-md text-on-surface">Facie</span>
+                </div><span
+                    class="px-space-sm py-space-xs rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">AI
+                    Travel</span>
+            </div>
+            <nav class="flex flex-col gap-space-xs"
+                data-active-classes="bg-surface-sandstone text-on-surface font-semibold shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+                <a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+                    data-path="trips" href="#"><span class="font-headline-sm text-headline-sm">Trips</span></a><a
+                    class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+                    data-path="contacts" href="#"><span class="font-headline-sm text-headline-sm">Contacts</span></a><a
+                    class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+                    data-path="messages" href="#"><span class="font-headline-sm text-headline-sm">Messages</span></a><a
+                    class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+                    data-path="settings" href="#"><span class="font-headline-sm text-headline-sm">Settings</span></a>
+            </nav>
+        </div>
+        <div class="flex flex-col gap-space-sm pt-space-md bg-surface-container-low">
+            <div class="flex items-center justify-between px-space-sm py-space-xs rounded-lg bg-surface-container">
+                <div class="flex items-center gap-space-xs"><span
+                        class="w-2 h-2 rounded-full bg-tertiary-container"></span><span
+                        class="font-label-sm text-label-sm text-on-surface-variant">PWA Ready</span></div><span
+                    class="font-label-sm text-label-sm text-tertiary">Offline Sync</span>
+            </div>
+            <div class="flex items-center gap-space-sm p-space-sm rounded-xl bg-surface-sandstone">
+                <div class="relative">
+                    <div class="w-9 h-9 rounded-full bg-primary flex items-center justify-center"><span
+                            class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><span
+                        class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-tertiary-container ring-2 ring-surface-sandstone"></span>
+                </div>
+                <div class="flex flex-col min-w-0 flex-1"><span
+                        class="font-headline-sm text-headline-sm text-on-surface truncate">Dmitri K.</span><span
+                        class="font-label-sm text-label-sm text-on-surface-variant">Trip Host</span></div><span
+                    class="material-symbols-outlined text-on-surface-variant text-[18px]">unfold_more</span>
+            </div>
+        </div>
+    </aside>
+    <div class="pl-64 min-h-screen flex flex-col bg-background">
+        <header
+            class="fixed top-0 left-64 right-0 z-40 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+            <div class="h-28 w-full px-space-xl flex flex-col justify-between pt-space-sm">
+                <div class="flex items-center justify-between gap-space-lg">
+                    <div class="flex items-center gap-space-md flex-1">
+                        <div class="relative max-w-md w-full"><span
+                                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span><input
+                                class="w-full pl-10 pr-space-md py-space-sm rounded-lg bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary-container"
+                                placeholder="Search trips, itineraries, flights..." type="text" /></div>
+                    </div>
+                    <div class="flex items-center gap-space-md"><button
+                            class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary font-headline-sm text-headline-sm hover:bg-primary transition-colors"
+                            type="button"><span class="material-symbols-outlined text-[18px]">add</span><span>New
+                                trip</span></button><button
+                            class="relative w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+                            type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span
+                                class="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary-container"></span></button>
+                        <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span
+                                class="material-symbols-outlined text-on-primary text-[18px]">person</span></div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between border-b border-border-stone">
+                    <nav class="flex items-center gap-space-sm"
+                        data-active-classes="text-primary-container border-b-2 border-primary-container font-semibold">
+                        <a class="pb-space-sm px-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors inline-block whitespace-nowrap"
+                            data-path="overview" href="#">Overview</a><a
+                            class="pb-space-sm px-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors inline-block whitespace-nowrap"
+                            data-path="participants" href="#">Participants</a><a
+                            class="pb-space-sm px-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors inline-block whitespace-nowrap"
+                            data-path="transport" href="#">Transport</a><a aria-current="page"
+                            class="pb-space-sm px-space-sm transition-colors inline-block whitespace-nowrap text-primary-container border-b-2 border-primary-container font-semibold"
+                            data-path="schedule" href="#">Schedule</a><a
+                            class="pb-space-sm px-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors inline-block whitespace-nowrap"
+                            data-path="bookings" href="#">Bookings</a></nav>
+                    <div class="flex items-center gap-space-xs pb-space-sm"><span
+                            class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse"></span><span
+                            class="font-label-sm text-label-sm text-tertiary font-semibold">Facie AI Co-organizer
+                            Active</span></div>
+                </div>
+            </div>
+        </header>
+        <main class="w-full pt-28 px-space-xl pb-space-xl bg-background flex-1">
+            <div class="flex flex-col w-full">
+                <!-- Trip Overview Header -->
+                <div class="w-full bg-surface-sandstone rounded-2xl p-space-lg mb-space-lg shadow-sm">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+                        <div class="flex items-start gap-space-md min-w-0">
+                            <div class="w-16 h-16 rounded-xl overflow-hidden shrink-0 shadow-sm relative">
+                                <img class="w-full h-full object-cover"
+                                    data-alt="Warm Mediterranean architectural facade with terracotta roof tiles, sunlit lemon trees, and rustic stone walls overlooking the glistening azure Tyrrhenian Sea in Sicily, editorial travel photograph in warm earthy hues."
+                                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuBp0Jv0P5rwFGF-xHLMd5Ekqu19PrRTTKQpuNjrG6pHkYxSoQvyJvy5swCilfnI8UZOvIIyHFv7jf75brgNHUizJTIUUw-_f8GV1i09zPjYse7gmODE1HUn1OS3CREWFR4WzU_ni3LVkpK5_owL9aQPz7U-WB55W5AZDDi7vBDdeQbUNBMDuDlBTDMLxKOo3SOkWhwY4B1Ia2Fi6p7rmOTFbTcVL9E7Nbnnh_4Dn3xV" />
+                            </div>
+                            <div class="flex flex-col min-w-0">
+                                <div class="flex items-center gap-space-xs flex-wrap">
+                                    <span
+                                        class="px-space-sm py-space-xs rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">Confirmed
+                                        Trip</span>
+                                    <span
+                                        class="px-space-sm py-space-xs rounded-full bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm flex items-center gap-1">
+                                        <span
+                                            class="material-symbols-outlined text-[14px] text-tertiary">offline_pin</span>
+                                        Offline Cached for PWA Ready
+                                    </span>
+                                    <span class="text-on-surface-variant font-label-sm text-label-sm">Trip ID:
+                                        #SC-26-88</span>
+                                </div>
+                                <h1
+                                    class="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1 truncate">
+                                    Sicily &amp; Southern Europe 2026</h1>
+                                <p
+                                    class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-space-xs mt-0.5">
+                                    <span class="material-symbols-outlined text-[16px]">calendar_today</span>
+                                    Oct 12 – Oct 19, 2026 (7 Days)
+                                    <span class="mx-1">•</span>
+                                    <span class="material-symbols-outlined text-[16px]">group</span>
+                                    6 Travelers
+                                    <span class="mx-1">•</span>
+                                    <span class="material-symbols-outlined text-[16px]">villa</span>
+                                    Scopello Base Villa
+                                </p>
+                            </div>
+                        </div>
+                        <!-- Action Strip -->
+                        <div class="flex items-center gap-space-sm flex-wrap shrink-0">
+                            <div
+                                class="flex items-center gap-space-xs px-space-md py-space-sm rounded-xl bg-surface-container-lowest shadow-sm">
+                                <span class="material-symbols-outlined text-tertiary text-[20px]"
+                                    style="font-variation-settings: 'FILL' 1;">verified</span>
+                                <div class="flex flex-col">
+                                    <span class="font-label-lg text-label-lg text-on-surface">7 of 7 Days
+                                        Confirmed</span>
+                                    <span class="font-label-sm text-label-sm text-on-surface-variant">Hours &amp;
+                                        tickets re-verified 2h ago</span>
+                                </div>
+                            </div>
+                            <button
+                                class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container-high transition-colors shadow-sm font-label-lg text-label-lg"
+                                id="syncCalBtn" type="button">
+                                <span class="material-symbols-outlined text-[18px] text-primary">event_available</span>
+                                <span>Sync Cal</span>
+                            </button>
+                            <button
+                                class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors shadow-sm font-label-lg text-label-lg"
+                                id="exportPdfBtn" type="button">
+                                <span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
+                                <span>Export Itinerary</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <!-- Main Multi-Column Workspace -->
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-space-lg w-full items-start">
+                    <!-- Center Column: Schedule Itinerary & Interactive Map (Cols 1-8) -->
+                    <div class="xl:col-span-8 flex flex-col gap-space-lg">
+                        <!-- Day-by-Day Accordion / Timeline Header -->
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-space-sm">
+                                <span
+                                    class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                                    <span class="material-symbols-outlined text-[20px]">view_timeline</span>
+                                </span>
+                                <div>
+                                    <h2 class="font-headline-md text-headline-md text-on-surface">Day-by-Day Curated
+                                        Flow</h2>
+                                    <p class="font-body-sm text-body-sm text-on-surface-variant">Optimized for route
+                                        efficiency, sun exposure, and dining reservations.</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-space-xs">
+                                <button
+                                    class="text-on-surface-variant hover:text-on-surface font-label-md text-label-md px-space-sm py-space-xs rounded-md bg-surface-container-low transition-colors"
+                                    id="collapseAllBtn">Expand All</button>
+                            </div>
+                        </div>
+                        <!-- Itinerary List -->
+                        <div class="flex flex-col gap-space-md">
+                            <!-- Day 1 Card -->
+                            <div
+                                class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm transition-all hover:shadow-md">
+                                <div
+                                    class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-sm pb-space-sm border-b border-surface-container">
+                                    <div class="flex items-center gap-space-sm">
+                                        <span
+                                            class="px-space-sm py-1 rounded-md bg-primary-container text-on-primary font-headline-sm text-headline-sm tracking-wide">DAY
+                                            1</span>
+                                        <div>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Mon, Oct
+                                                12, 2026</span>
+                                            <h3 class="font-headline-sm text-headline-sm text-on-surface">Palermo
+                                                Arrival &amp; Ballarò Market Street Food Walk</h3>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-space-xs shrink-0">
+                                        <span
+                                            class="px-space-sm py-space-xs rounded-full bg-secondary-container/50 text-on-secondary-container font-label-md text-label-md flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-[14px]">lock</span>
+                                            Locked
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md pt-space-sm items-start">
+                                    <div class="md:col-span-2 flex flex-col gap-space-sm">
+                                        <div class="flex items-start gap-space-sm">
+                                            <span
+                                                class="material-symbols-outlined text-primary text-[18px] mt-0.5">airport_shuttle</span>
+                                            <div class="flex-1">
+                                                <p class="font-body-sm text-body-sm text-on-surface font-medium">13:45 –
+                                                    Falcone Borsellino (PMO)</p>
+                                                <p class="font-body-sm text-body-sm text-on-surface-variant">Pick up
+                                                    9-seater Mercedes Vito Van at SicilyByCar Desk. Booking #PMO-8820
+                                                    (Driver: Dmitri).</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-start gap-space-sm">
+                                            <span
+                                                class="material-symbols-outlined text-warning-ochre text-[18px] mt-0.5">restaurant</span>
+                                            <div class="flex-1">
+                                                <p class="font-body-sm text-body-sm text-on-surface font-medium">15:00 –
+                                                    Mercato di Ballarò Gastronomy Tour</p>
+                                                <p class="font-body-sm text-body-sm text-on-surface-variant">Street food
+                                                    tasting: warm Arancine al ragù, crisp Panelle, freshly squeezed
+                                                    blood orange granita.</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-start gap-space-sm">
+                                            <span
+                                                class="material-symbols-outlined text-tertiary text-[18px] mt-0.5">key</span>
+                                            <div class="flex-1">
+                                                <p class="font-body-sm text-body-sm text-on-surface font-medium">17:00 –
+                                                    45m Scenic Coastal Drive to Scopello</p>
+                                                <p class="font-body-sm text-body-sm text-on-surface-variant">Villa
+                                                    Check-in at Villa Faraglioni di Scopello. Keycode shared in Facie
+                                                    group.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="h-32 rounded-lg overflow-hidden relative shadow-sm">
+                                        <img class="w-full h-full object-cover"
+                                            data-alt="Atmospheric Italian open-air street food stall at Ballaro market in Palermo, featuring golden fried arancini, panelle, citrus crates, and historical stone alleyways under golden afternoon sun."
+                                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuBc9tz9VFAaPBwvxLaz-tbnp7_EXrmGnPmfz53Sn7DMBtveG8ul7lJs87Dk9xReu8R5OtOOTbCNp840L25WJcyVjjyJ2SiB5qktrYLtJWE-kFFS_QU6rAlj9XT3z4Q6sUBI_2ozvD1lPY6cUxg2tcwizckmtrM-8iYVu4hYoDvItviXzxqMNGLt5l4_JYtqisCRIU_8ipwvoJ7Qay9vkRmmc2rH6ZxGu5WliYG50cY0" />
+                                        <div
+                                            class="absolute bottom-1 right-1 bg-inverse-surface/80 text-inverse-on-surface font-label-sm text-label-sm px-1.5 py-0.5 rounded">
+                                            PMO → Scopello</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Day 2 Card -->
+                            <div
+                                class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm transition-all hover:shadow-md">
+                                <div
+                                    class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-sm pb-space-sm border-b border-surface-container">
+                                    <div class="flex items-center gap-space-sm">
+                                        <span
+                                            class="px-space-sm py-1 rounded-md bg-secondary text-on-secondary font-headline-sm text-headline-sm tracking-wide">DAY
+                                            2</span>
+                                        <div>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Tue, Oct
+                                                13, 2026</span>
+                                            <h3 class="font-headline-sm text-headline-sm text-on-surface">Zingaro Nature
+                                                Reserve Coastal Hike &amp; Coves</h3>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-space-xs shrink-0">
+                                        <span
+                                            class="px-space-sm py-space-xs rounded-full bg-secondary-container/50 text-on-secondary-container font-label-md text-label-md flex items-center gap-1">
+                                            <span
+                                                class="material-symbols-outlined text-[14px]">confirmation_number</span>
+                                            Tickets held (6)
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md pt-space-sm items-start">
+                                    <div class="md:col-span-2 flex flex-col gap-space-sm">
+                                        <div class="flex items-start gap-space-sm">
+                                            <span
+                                                class="material-symbols-outlined text-tertiary text-[18px] mt-0.5">hiking</span>
+                                            <div class="flex-1">
+                                                <p class="font-body-sm text-body-sm text-on-surface font-medium">08:30 –
+                                                    South Gate Entry to Riserva dello Zingaro</p>
+                                                <p class="font-body-sm text-body-sm text-on-surface-variant">Morning
+                                                    trek through coastal macchia to Cala dell'Uzzo. Bring water shoes
+                                                    &amp; snorkel masks.</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-start gap-space-sm">
+                                            <span
+                                                class="material-symbols-outlined text-secondary text-[18px] mt-0.5">pool</span>
+                                            <div class="flex-1">
+                                                <p class="font-body-sm text-body-sm text-on-surface font-medium">12:30 –
+                                                    Crystal Turquoise Cove Swim</p>
+                                                <p class="font-body-sm text-body-sm text-on-surface-variant">Pack picnic
+                                                    lunch under carob trees at Cala Marinella.</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-start gap-space-sm">
+                                            <span
+                                                class="material-symbols-outlined text-primary text-[18px] mt-0.5">dining</span>
+                                            <div class="flex-1">
+                                                <p class="font-body-sm text-body-sm text-on-surface font-medium">19:30 –
+                                                    Sunset Dinner at Castellammare del Golfo</p>
+                                                <p class="font-body-sm text-body-sm text-on-surface-variant">Harborside
+                                                    table at Ristorante Marina Grande. Reserved for 6. Fresh red prawns
+                                                    &amp; swordfish carpaccio.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="h-32 rounded-lg overflow-hidden relative shadow-sm">
+                                        <img class="w-full h-full object-cover"
+                                            data-alt="High angle view of turquoise crystal cove in Zingaro Natural Reserve Sicily, limestone cliffs, pristine pebble beach, secluded Mediterranean nature with lush dwarf palms and deep emerald waters."
+                                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuAD4KyuKIovum0sRtJpsQI3L-PnkZfbgla617u7oSRcH0OlvrIrFb83J9pSxkYAedVXsv88WESanQvmHkngF64aS3NCVQjm8P7vMrG7uFIr944GA9Z_hnxs00KyxWeYSLRcVN_CAghChsJd45dLmvFHOsDesAJymoz5TQvA-NQEoUrkFJzCw8JoX20G4qtN1sMjvVi1ODBqz6KboK9-NcqD6p_ui6iLZ-ChmUpC3UAd" />
+                                        <div
+                                            class="absolute bottom-1 right-1 bg-inverse-surface/80 text-inverse-on-surface font-label-sm text-label-sm px-1.5 py-0.5 rounded">
+                                            Zingaro Reserve</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Day 3 Card -->
+                            <div
+                                class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm transition-all hover:shadow-md">
+                                <div
+                                    class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-sm pb-space-sm border-b border-surface-container">
+                                    <div class="flex items-center gap-space-sm">
+                                        <span
+                                            class="px-space-sm py-1 rounded-md bg-primary-container text-on-primary font-headline-sm text-headline-sm tracking-wide">DAY
+                                            3</span>
+                                        <div>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Wed, Oct
+                                                14, 2026</span>
+                                            <h3 class="font-headline-sm text-headline-sm text-on-surface">San Vito Lo
+                                                Capo Beach Chill &amp; Couscous Tasting</h3>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-space-xs shrink-0">
+                                        <span
+                                            class="px-space-sm py-space-xs rounded-full bg-secondary-container/50 text-on-secondary-container font-label-md text-label-md flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-[14px]">lock</span>
+                                            Locked
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md pt-space-sm items-start">
+                                    <div class="md:col-span-2 flex flex-col gap-space-sm">
+                                        <div class="flex items-start gap-space-sm">
+                                            <span
+                                                class="material-symbols-outlined text-warning-ochre text-[18px] mt-0.5">beach_access</span>
+                                            <div class="flex-1">
+                                                <p class="font-body-sm text-body-sm text-on-surface font-medium">10:00 –
+                                                    Spiaggia di San Vito Lo Capo</p>
+                                                <p class="font-body-sm text-body-sm text-on-surface-variant">Reserved
+                                                    sunbed cluster under Mount Monaco. Optional morning paddleboard
+                                                    rental.</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-start gap-space-sm">
+                                            <span
+                                                class="material-symbols-outlined text-primary text-[18px] mt-0.5">set_meal</span>
+                                            <div class="flex-1">
+                                                <p class="font-body-sm text-body-sm text-on-surface font-medium">14:00 –
+                                                    Traditional Trapanese Fish Couscous</p>
+                                                <p class="font-body-sm text-body-sm text-on-surface-variant">Lunch at
+                                                    Osteria dei Vespri. Deposit verified €60. Authentic spiced fish
+                                                    broth pairing.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="h-32 rounded-lg overflow-hidden relative shadow-sm">
+                                        <img class="w-full h-full object-cover"
+                                            data-alt="Expansive golden sandy beach of San Vito Lo Capo with Mount Monaco rising dramatically in the backdrop, turquoise waters, gentle sea breeze under brilliant warm Mediterranean sky."
+                                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuBAwLwnWbTXs5H0bobG_lj4A5xlMK3THk15rLojgV1C-T0MUHwMvLvytBK7Ddnc_WikOrAT1g80eZhxcCaPcvGE07Xr0iN_R9qsaEzTr49dr5EBVo2zkSwh29OJfpoVqH6juW8KoAvWyKznXojZ6-fymlddcYGLh9nurtJWowIvyh2uYBwmUg8gapdFjNsu9Pf41OZh8AZqqfF1kuMzRrM3PYKA6VxASmteXKcaPGTi" />
+                                        <div
+                                            class="absolute bottom-1 right-1 bg-inverse-surface/80 text-inverse-on-surface font-label-sm text-label-sm px-1.5 py-0.5 rounded">
+                                            San Vito</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Day 4 Card (Interactive Voting / Pending state) -->
+                            <div
+                                class="bg-surface-sandstone/70 rounded-xl p-space-md shadow-sm transition-all hover:shadow-md border-l-4 border-warning-ochre">
+                                <div
+                                    class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-sm pb-space-sm border-b border-surface-container-high">
+                                    <div class="flex items-center gap-space-sm">
+                                        <span
+                                            class="px-space-sm py-1 rounded-md bg-warning-ochre text-on-primary font-headline-sm text-headline-sm tracking-wide">DAY
+                                            4</span>
+                                        <div>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Thu, Oct
+                                                15, 2026</span>
+                                            <h3 class="font-headline-sm text-headline-sm text-on-surface">Cefalù Norman
+                                                Cathedral &amp; Cliffside Walk</h3>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-space-xs shrink-0">
+                                        <span
+                                            class="px-space-sm py-space-xs rounded-full bg-warning-ochre/20 text-warning-ochre font-label-md text-label-md flex items-center gap-1 font-semibold">
+                                            <span class="material-symbols-outlined text-[14px]">how_to_vote</span>
+                                            Vote in chat for afternoon excursion
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md pt-space-sm items-start">
+                                    <div class="md:col-span-2 flex flex-col gap-space-sm">
+                                        <div class="flex items-start gap-space-sm">
+                                            <span
+                                                class="material-symbols-outlined text-tertiary text-[18px] mt-0.5">church</span>
+                                            <div class="flex-1">
+                                                <p class="font-body-sm text-body-sm text-on-surface font-medium">10:30 –
+                                                    Duomo di Cefalù (UNESCO Byzantine Mosaics)</p>
+                                                <p class="font-body-sm text-body-sm text-on-surface-variant">Self-guided
+                                                    audio tour of Christ Pantokrator mosaics &amp; medieval cloister
+                                                    gardens.</p>
+                                            </div>
+                                        </div>
+                                        <div
+                                            class="flex items-start gap-space-sm bg-surface-container-lowest/80 p-space-xs rounded-lg">
+                                            <span
+                                                class="material-symbols-outlined text-warning-ochre text-[18px] mt-0.5">pending_actions</span>
+                                            <div class="flex-1">
+                                                <p class="font-body-sm text-body-sm text-on-surface font-semibold">15:00
+                                                    Excursion Poll Underway:</p>
+                                                <p class="font-body-sm text-body-sm text-on-surface-variant">Option A:
+                                                    Hike up La Rocca fortress ruins vs. Option B: Sunset catamaran
+                                                    spritz cruise. (See right chat pane).</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="h-32 rounded-lg overflow-hidden relative shadow-sm">
+                                        <img class="w-full h-full object-cover"
+                                            data-alt="Idyllic coastal view of Cefalu Sicily with towering rock La Rocca behind medieval stone buildings kissing the crystal clear Mediterranean waves, warm sunset glow and vibrant rooftop terraces."
+                                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuA9ikOfjghaQGbpZGtUU9SqnXtQLYbW7Ao28HdL9DHh50v0dsoHCPP-2d0F56HHoadj_fjSP9bkvxPwKNA-nTR5DmfQsVkm909-bQ7EUSw87RCZ_rBeDKourhC_NIJTeEf-Kp36WxnKAriw8MAZTU-aFoORG2dU0xM7KgEoLmXp0CuPG20HB1bWJRQoXctElRvQwTNK8y4zqNj6NJKwbBtxw7jPLAd_cUfoPGNj0WUp" />
+                                        <div
+                                            class="absolute bottom-1 right-1 bg-inverse-surface/80 text-inverse-on-surface font-label-sm text-label-sm px-1.5 py-0.5 rounded">
+                                            Cefalù Coast</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Day 5 Card -->
+                            <div
+                                class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm transition-all hover:shadow-md">
+                                <div
+                                    class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-sm pb-space-sm border-b border-surface-container">
+                                    <div class="flex items-center gap-space-sm">
+                                        <span
+                                            class="px-space-sm py-1 rounded-md bg-primary-container text-on-primary font-headline-sm text-headline-sm tracking-wide">DAY
+                                            5</span>
+                                        <div>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Fri, Oct
+                                                16, 2026</span>
+                                            <h3 class="font-headline-sm text-headline-sm text-on-surface">Erice Medieval
+                                                Hilltop &amp; Trapani Salt Pans</h3>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-space-xs shrink-0">
+                                        <span
+                                            class="px-space-sm py-space-xs rounded-full bg-secondary-container/50 text-on-secondary-container font-label-md text-label-md flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-[14px]">lock</span>
+                                            Locked
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md pt-space-sm items-start">
+                                    <div class="md:col-span-2 flex flex-col gap-space-sm">
+                                        <div class="flex items-start gap-space-sm">
+                                            <span
+                                                class="material-symbols-outlined text-tertiary text-[18px] mt-0.5">cable_car</span>
+                                            <div class="flex-1">
+                                                <p class="font-body-sm text-body-sm text-on-surface font-medium">10:00 –
+                                                    Funivia Cable Car to Erice</p>
+                                                <p class="font-body-sm text-body-sm text-on-surface-variant">Glide up
+                                                    750m above sea level. Visit Castello di Venere and Maria Grammatico
+                                                    for Genovesi pastries.</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-start gap-space-sm">
+                                            <span
+                                                class="material-symbols-outlined text-warning-ochre text-[18px] mt-0.5">wb_twilight</span>
+                                            <div class="flex-1">
+                                                <p class="font-body-sm text-body-sm text-on-surface font-medium">17:15 –
+                                                    Windmills &amp; Sunset over Saline di Trapani</p>
+                                                <p class="font-body-sm text-body-sm text-on-surface-variant">Golden hour
+                                                    photography among historic salt pyramids. Aperitivo at Mamma Caura.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="h-32 rounded-lg overflow-hidden relative shadow-sm">
+                                        <img class="w-full h-full object-cover"
+                                            data-alt="Scenic sunset over Saline di Trapani salt pans with traditional Dutch-style windmill silhouette against a fiery pink and orange horizon, reflecting pools mirroring the dramatic Sicilian sky."
+                                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuC40jP19lCl0JUQSmXPpdfXFEvYfgdgC6fO9KyyM4BitbRMDvP9BaPaO5mvEI6EPOSkplQe16RkxbLwAzRU5AukEYlTAls1yamqCMLmOwIMUaUq2Y0OH1Ov1ZaNUaepeqogJBcXQFTci8vIymt5POozjqm0kfgOBMYfXKClY-1R81sxiGTizcDrFkfbAFC9t_wcltMS2t2c0aztIqL8PX9yaviaHXXrARJDDHULYFSS" />
+                                        <div
+                                            class="absolute bottom-1 right-1 bg-inverse-surface/80 text-inverse-on-surface font-label-sm text-label-sm px-1.5 py-0.5 rounded">
+                                            Trapani Saline</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Day 6 Card -->
+                            <div
+                                class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm transition-all hover:shadow-md">
+                                <div
+                                    class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-sm pb-space-sm border-b border-surface-container">
+                                    <div class="flex items-center gap-space-sm">
+                                        <span
+                                            class="px-space-sm py-1 rounded-md bg-primary-container text-on-primary font-headline-sm text-headline-sm tracking-wide">DAY
+                                            6</span>
+                                        <div>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Sat, Oct
+                                                17, 2026</span>
+                                            <h3 class="font-headline-sm text-headline-sm text-on-surface">Scopello Villa
+                                                Farewell BBQ &amp; Coastal Sunset</h3>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-space-xs shrink-0">
+                                        <span
+                                            class="px-space-sm py-space-xs rounded-full bg-secondary-container/50 text-on-secondary-container font-label-md text-label-md flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-[14px]">lock</span>
+                                            Locked
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md pt-space-sm items-start">
+                                    <div class="md:col-span-2 flex flex-col gap-space-sm">
+                                        <div class="flex items-start gap-space-sm">
+                                            <span
+                                                class="material-symbols-outlined text-secondary text-[18px] mt-0.5">waves</span>
+                                            <div class="flex-1">
+                                                <p class="font-body-sm text-body-sm text-on-surface font-medium">10:30 –
+                                                    Guidaloca Pebble Cove Morning Swim</p>
+                                                <p class="font-body-sm text-body-sm text-on-surface-variant">Gentle swim
+                                                    &amp; paddle in calm bay right below villa.</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-start gap-space-sm">
+                                            <span
+                                                class="material-symbols-outlined text-primary text-[18px] mt-0.5">local_pizza</span>
+                                            <div class="flex-1">
+                                                <p class="font-body-sm text-body-sm text-on-surface font-medium">18:00 –
+                                                    Wood-Fire Oven Pizza Night &amp; Local Grillo Wine</p>
+                                                <p class="font-body-sm text-body-sm text-on-surface-variant">Private
+                                                    pizzaiolo workshop at the villa terrace. Group photo at sunset.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="h-32 rounded-lg overflow-hidden relative shadow-sm">
+                                        <img class="w-full h-full object-cover"
+                                            data-alt="Rustic outdoor stone terrace of a Sicilian villa overlooking cliffs, wood-fired pizza oven emitting gentle smoke, rustic wooden table laid with fresh tomatoes, basil, wine glasses in late afternoon light."
+                                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuCYol7E6GmjAVS1ebX5WpxsyUHo_bjDPIUPEVdjJI2qUVfkChdofDhoom4BpQPLxoy1_w_32Vwm61kNYJEx8wKn5oGxWEdbRO2dE8NLeG-JrlWWfaO03B-ohMoss0k0k7YAEiHh4iHhqTMqtL4mIOtPsG_9d7UJHsitzQo6lnaZHh_QOdkwNF4Ob4gDAJZLNqzoFG0KUAmzTz-mY6W5MnBHodfmRncLNqxBLcAUlgGr" />
+                                        <div
+                                            class="absolute bottom-1 right-1 bg-inverse-surface/80 text-inverse-on-surface font-label-sm text-label-sm px-1.5 py-0.5 rounded">
+                                            Villa Scopello</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Day 7 Card -->
+                            <div
+                                class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm transition-all hover:shadow-md">
+                                <div
+                                    class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-sm pb-space-sm border-b border-surface-container">
+                                    <div class="flex items-center gap-space-sm">
+                                        <span
+                                            class="px-space-sm py-1 rounded-md bg-secondary text-on-secondary font-headline-sm text-headline-sm tracking-wide">DAY
+                                            7</span>
+                                        <div>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Sun, Oct
+                                                18 – Mon Oct 19, 2026</span>
+                                            <h3 class="font-headline-sm text-headline-sm text-on-surface">Souvenir
+                                                Shopping &amp; Departure PMO → LHR</h3>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-space-xs shrink-0">
+                                        <span
+                                            class="px-space-sm py-space-xs rounded-full bg-secondary-container/50 text-on-secondary-container font-label-md text-label-md flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-[14px]">lock</span>
+                                            Locked
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md pt-space-sm items-start">
+                                    <div class="md:col-span-2 flex flex-col gap-space-sm">
+                                        <div class="flex items-start gap-space-sm">
+                                            <span
+                                                class="material-symbols-outlined text-warning-ochre text-[18px] mt-0.5">shopping_bag</span>
+                                            <div class="flex-1">
+                                                <p class="font-body-sm text-body-sm text-on-surface font-medium">10:00 –
+                                                    Terrasini Artisanal Ceramics &amp; Olive Oil</p>
+                                                <p class="font-body-sm text-body-sm text-on-surface-variant">Last-minute
+                                                    shopping stop 10 min from airport for pistachio cream &amp; Modica
+                                                    chocolate.</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-start gap-space-sm">
+                                            <span
+                                                class="material-symbols-outlined text-primary text-[18px] mt-0.5">flight_takeoff</span>
+                                            <div class="flex-1">
+                                                <p class="font-body-sm text-body-sm text-on-surface font-medium">14:15 –
+                                                    British Airways Flight BA2611 to London (LHR)</p>
+                                                <p class="font-body-sm text-body-sm text-on-surface-variant">Vehicle
+                                                    return by 12:00. FastTrack boarding passes already synced in Facie
+                                                    wallet.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="h-32 rounded-lg overflow-hidden relative shadow-sm">
+                                        <img class="w-full h-full object-cover"
+                                            data-alt="Charming Italian coastal village shop display with handcrafted painted Sicilian ceramic plates, bottles of green extra virgin olive oil, and jars of pistachio paste against sunlit stone."
+                                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuBhSY3_VxiWb9MplwsE6ux0MS8zB15nU9TLV9B7rbm-OfYdiEkqb0MeccpK__FkMPTo9h32m4mg8B8b0jjKiBewYMncX85xWGndN-5w7yv4YW6RwaTY7NTlVz-vSyWDajZ_n7sHfsgf8DJxeZHEwvvKfPCgN1kSabtDCHdT-tqteNgk2dmYMH1Dtfw6UXgo_U2yplavZ6-b_6wdDnuvlDV61wToT3rPwskjScVrS3Nm" />
+                                        <div
+                                            class="absolute bottom-1 right-1 bg-inverse-surface/80 text-inverse-on-surface font-label-sm text-label-sm px-1.5 py-0.5 rounded">
+                                            Terrasini</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Route Map Section (Western Sicily Corridor) -->
+                        <div class="bg-surface-container-lowest rounded-2xl p-space-md shadow-sm">
+                            <div class="flex items-center justify-between mb-space-sm">
+                                <div class="flex items-center gap-space-sm">
+                                    <div
+                                        class="w-8 h-8 rounded-lg bg-tertiary-container/20 text-tertiary flex items-center justify-center">
+                                        <span class="material-symbols-outlined text-[20px]">map</span>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-headline-md text-headline-md text-on-surface">Western Sicily
+                                            Corridor Route</h3>
+                                        <p class="font-body-sm text-body-sm text-on-surface-variant">Interactive driving
+                                            trails, waypoint coordinates &amp; terrain offline cache</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-space-xs">
+                                    <span
+                                        class="px-space-sm py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm flex items-center gap-1">
+                                        <span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
+                                        Offline Vector Map Saved (34 MB)
+                                    </span>
+                                </div>
+                            </div>
+                            <!-- Google Maps Integration Element -->
+                            <div class="relative w-full h-96 rounded-xl overflow-hidden shadow-inner"
+                                data-location="Castellammare del Golfo, Sicily, Italy" style="">
+                                <div class="w-full h-full bg-cover bg-center"
+                                    data-alt="High-resolution aerial satellite styled route view of Western Sicily coastline including Palermo, Scopello, Zingaro Reserve, and San Vito lo Capo with clear turquoise coastal waters and majestic mountains."
+                                    style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCkqdewV5pR-T3IiU94cWPeXxVUQB5ZDesUVj3a-P5_eD5cdXSXPlYda2OjeNPp5zee0EepQ9lU0L9dUn1E0YcSAchd2AARHd-JHpQYistWEvUtHj_w8sT15mwhZuD6_wr6SxPtGfyfZo6_UHPrqDqm32ldvyWGjIGlSWR62VAIHUe1X0FYzclnt5HeE80QQS_yOIlo2CRfuxy5-7tjb1VBc0F_UrUOSNINmQoaMtvb')">
+                                    <!-- Simulated Map HUD Overlay -->
+                                    <div
+                                        class="absolute inset-0 bg-gradient-to-t from-on-surface/40 via-transparent to-transparent pointer-events-none">
+                                    </div>
+                                    <!-- Interactive Route Pins / Badges -->
+                                    <div
+                                        class="absolute top-8 left-1/4 transform -translate-x-1/2 flex items-center gap-1.5 bg-surface-container-lowest/95 backdrop-blur-md px-2.5 py-1.5 rounded-lg shadow-md cursor-pointer hover:scale-105 transition-transform">
+                                        <span
+                                            class="material-symbols-outlined text-primary text-[16px]">location_on</span>
+                                        <span class="font-label-sm text-label-sm text-on-surface font-semibold">Palermo
+                                            (PMO) • Day 1</span>
+                                    </div>
+                                    <div
+                                        class="absolute top-28 left-1/3 transform -translate-x-1/2 flex items-center gap-1.5 bg-primary-container text-on-primary px-3 py-1.5 rounded-lg shadow-lg cursor-pointer scale-105">
+                                        <span class="material-symbols-outlined text-[16px]">villa</span>
+                                        <span class="font-label-sm text-label-sm font-bold">Scopello Villa (Base)</span>
+                                    </div>
+                                    <div
+                                        class="absolute top-20 left-1/2 transform -translate-x-1/2 flex items-center gap-1.5 bg-surface-container-lowest/95 backdrop-blur-md px-2.5 py-1.5 rounded-lg shadow-md cursor-pointer hover:scale-105 transition-transform">
+                                        <span
+                                            class="material-symbols-outlined text-tertiary text-[16px]">nature_people</span>
+                                        <span class="font-label-sm text-label-sm text-on-surface font-semibold">Zingaro
+                                            Reserve • Day 2</span>
+                                    </div>
+                                    <div
+                                        class="absolute top-12 left-2/3 transform -translate-x-1/2 flex items-center gap-1.5 bg-surface-container-lowest/95 backdrop-blur-md px-2.5 py-1.5 rounded-lg shadow-md cursor-pointer hover:scale-105 transition-transform">
+                                        <span
+                                            class="material-symbols-outlined text-warning-ochre text-[16px]">beach_access</span>
+                                        <span class="font-label-sm text-label-sm text-on-surface font-semibold">San Vito
+                                            Lo Capo • Day 3</span>
+                                    </div>
+                                    <div
+                                        class="absolute bottom-24 right-1/4 flex items-center gap-1.5 bg-surface-container-lowest/95 backdrop-blur-md px-2.5 py-1.5 rounded-lg shadow-md cursor-pointer hover:scale-105 transition-transform">
+                                        <span class="material-symbols-outlined text-primary text-[16px]">castle</span>
+                                        <span class="font-label-sm text-label-sm text-on-surface font-semibold">Cefalù •
+                                            Day 4</span>
+                                    </div>
+                                    <div
+                                        class="absolute bottom-16 left-1/4 flex items-center gap-1.5 bg-surface-container-lowest/95 backdrop-blur-md px-2.5 py-1.5 rounded-lg shadow-md cursor-pointer hover:scale-105 transition-transform">
+                                        <span
+                                            class="material-symbols-outlined text-secondary text-[16px]">wb_twilight</span>
+                                        <span class="font-label-sm text-label-sm text-on-surface font-semibold">Erice
+                                            &amp; Trapani • Day 5</span>
+                                    </div>
+                                    <!-- Route Stats Float Bar -->
+                                    <div
+                                        class="absolute bottom-4 left-4 right-4 bg-surface-sandstone/95 backdrop-blur-md rounded-xl p-space-sm flex items-center justify-between flex-wrap gap-space-sm shadow-md">
+                                        <div class="flex items-center gap-space-md">
+                                            <div>
+                                                <span
+                                                    class="font-label-sm text-label-sm text-on-surface-variant block">Total
+                                                    Drive Time</span>
+                                                <span
+                                                    class="font-headline-sm text-headline-sm text-on-surface font-semibold">6h
+                                                    15m over 7 days</span>
+                                            </div>
+                                            <div class="w-px h-6 bg-border-stone"></div>
+                                            <div>
+                                                <span
+                                                    class="font-label-sm text-label-sm text-on-surface-variant block">Total
+                                                    Distance</span>
+                                                <span
+                                                    class="font-headline-sm text-headline-sm text-on-surface font-semibold">394
+                                                    km (Avg 56km/day)</span>
+                                            </div>
+                                            <div class="w-px h-6 bg-border-stone"></div>
+                                            <div>
+                                                <span
+                                                    class="font-label-sm text-label-sm text-on-surface-variant block">Fuel
+                                                    Stop Strategy</span>
+                                                <span
+                                                    class="font-headline-sm text-headline-sm text-tertiary font-semibold">ENI
+                                                    Alcamo (verified low cost)</span>
+                                            </div>
+                                        </div>
+                                        <button
+                                            class="px-space-md py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md shadow-sm flex items-center gap-1 transition-colors">
+                                            <span class="material-symbols-outlined text-[16px]">navigation</span>
+                                            Launch GPX Navigator
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Right Column: Facie AI Stream & Active Consensus Chat (Cols 9-12) -->
+                    <div class="xl:col-span-4 flex flex-col gap-space-md sticky top-32">
+                        <!-- Chat & AI Assistant Container -->
+                        <div
+                            class="bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden flex flex-col h-[740px]">
+                            <!-- Header -->
+                            <div
+                                class="p-space-md bg-surface-sandstone/80 border-b border-border-stone/40 flex items-center justify-between">
+                                <div class="flex items-center gap-space-sm">
+                                    <div
+                                        class="w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center font-bold">
+                                        <span class="material-symbols-outlined text-[18px]">neurology</span>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-headline-sm text-headline-sm text-on-surface">Facie Trip Stream
+                                        </h3>
+                                        <p class="font-label-sm text-label-sm text-tertiary flex items-center gap-1">
+                                            <span
+                                                class="w-1.5 h-1.5 rounded-full bg-tertiary-container animate-pulse"></span>
+                                            6 members • Co-organizer Active
+                                        </p>
+                                    </div>
+                                </div>
+                                <button
+                                    class="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors">
+                                    <span class="material-symbols-outlined text-[20px]">more_vert</span>
+                                </button>
+                            </div>
+                            <!-- Chat Stream Body -->
+                            <div
+                                class="flex-1 overflow-y-auto p-space-md flex flex-col gap-space-md text-body-sm font-body-sm">
+                                <!-- System Welcome Message -->
+                                <div class="flex flex-col items-center my-space-xs">
+                                    <span
+                                        class="px-space-sm py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+                                        Schedule locked for 6 of 7 days
+                                    </span>
+                                </div>
+                                <!-- User Message: Dmitri -->
+                                <div class="flex items-start gap-space-xs">
+                                    <div
+                                        class="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-[11px] shrink-0">
+                                        DK
+                                    </div>
+                                    <div class="flex flex-col max-w-[85%]">
+                                        <div class="flex items-center gap-space-xs">
+                                            <span
+                                                class="font-label-md text-label-md text-on-surface font-semibold">Dmitri
+                                                K. (Host)</span>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">10:14
+                                                AM</span>
+                                        </div>
+                                        <div
+                                            class="bg-surface-container-low rounded-xl rounded-tl-none p-space-sm mt-1 text-on-surface">
+                                            Hey crew! The Villa host in Scopello just reconfirmed the keys for Monday
+                                            17:00. Van reservation is set.
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- User Message: Elena -->
+                                <div class="flex items-start gap-space-xs">
+                                    <div
+                                        class="w-7 h-7 rounded-full bg-tertiary text-on-tertiary flex items-center justify-center font-bold text-[11px] shrink-0">
+                                        ES
+                                    </div>
+                                    <div class="flex flex-col max-w-[85%]">
+                                        <div class="flex items-center gap-space-xs">
+                                            <span
+                                                class="font-label-md text-label-md text-on-surface font-semibold">Elena
+                                                S.</span>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">10:16
+                                                AM</span>
+                                        </div>
+                                        <div
+                                            class="bg-surface-container-low rounded-xl rounded-tl-none p-space-sm mt-1 text-on-surface">
+                                            Awesome! What about Day 4 afternoon in Cefalù? Some of us wanted to hike the
+                                            Rocca and others wanted the boat.
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- AI Assistant Message: Facilitated Poll Card -->
+                                <div class="flex items-start gap-space-xs">
+                                    <div
+                                        class="w-7 h-7 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0">
+                                        <span class="material-symbols-outlined text-[15px]">neurology</span>
+                                    </div>
+                                    <div class="flex flex-col w-full max-w-[92%]">
+                                        <div class="flex items-center gap-space-xs">
+                                            <span class="font-label-md text-label-md text-primary font-bold">Facie AI
+                                                Co-organizer</span>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">10:18
+                                                AM</span>
+                                        </div>
+                                        <!-- Poll Consensus Card Component -->
+                                        <div
+                                            class="bg-surface-sandstone rounded-xl p-space-sm mt-1 border-stone shadow-sm flex flex-col gap-space-xs">
+                                            <div class="flex items-center justify-between">
+                                                <span
+                                                    class="font-headline-sm text-headline-sm text-on-surface font-bold">Consensus
+                                                    Poll: Day 4 Afternoon</span>
+                                                <span
+                                                    class="font-label-sm text-label-sm text-warning-ochre font-semibold">Closing
+                                                    today</span>
+                                            </div>
+                                            <p class="font-body-sm text-body-sm text-on-surface-variant">Weather for Oct
+                                                15 in Cefalù is forecast at 23°C with light offshore breeze (0.4m
+                                                waves).</p>
+                                            <!-- Poll Option 1 -->
+                                            <div
+                                                class="flex flex-col gap-1 bg-surface-container-lowest p-space-xs rounded-lg cursor-pointer hover:bg-surface-container transition-colors group">
+                                                <div class="flex items-center justify-between">
+                                                    <div class="flex items-center gap-2">
+                                                        <input checked=""
+                                                            class="text-tertiary focus:ring-primary-container rounded"
+                                                            id="opt1" name="day4_poll" type="radio" />
+                                                        <label
+                                                            class="font-label-md text-label-md text-on-surface font-semibold cursor-pointer"
+                                                            for="opt1">Catamaran Spritz Cruise (2 hrs)</label>
+                                                    </div>
+                                                    <span class="font-label-sm text-label-sm text-tertiary font-bold">4
+                                                        of 6 votes</span>
+                                                </div>
+                                                <div
+                                                    class="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
+                                                    <div class="bg-tertiary h-full rounded-full" style="width: 66%;">
+                                                    </div>
+                                                </div>
+                                                <span class="text-[11px] text-on-surface-variant pl-6">Voted: Elena,
+                                                    Marco, Dmitri, Sarah</span>
+                                            </div>
+                                            <!-- Poll Option 2 -->
+                                            <div
+                                                class="flex flex-col gap-1 bg-surface-container-lowest p-space-xs rounded-lg cursor-pointer hover:bg-surface-container transition-colors group">
+                                                <div class="flex items-center justify-between">
+                                                    <div class="flex items-center gap-2">
+                                                        <input
+                                                            class="text-tertiary focus:ring-primary-container rounded"
+                                                            id="opt2" name="day4_poll" type="radio" />
+                                                        <label
+                                                            class="font-label-md text-label-md text-on-surface font-semibold cursor-pointer"
+                                                            for="opt2">La Rocca Summit Hike &amp; Castle Ruins</label>
+                                                    </div>
+                                                    <span
+                                                        class="font-label-sm text-label-sm text-on-surface-variant font-medium">2
+                                                        of 6 votes</span>
+                                                </div>
+                                                <div
+                                                    class="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
+                                                    <div class="bg-outline-variant h-full rounded-full"
+                                                        style="width: 33%;"></div>
+                                                </div>
+                                                <span class="text-[11px] text-on-surface-variant pl-6">Voted: Julian,
+                                                    Maya</span>
+                                            </div>
+                                            <div class="flex items-center justify-between pt-1">
+                                                <span
+                                                    class="font-label-sm text-label-sm text-tertiary font-semibold flex items-center gap-1">
+                                                    <span
+                                                        class="material-symbols-outlined text-[14px]">auto_awesome</span>
+                                                    Catamaran recommended by Facie
+                                                </span>
+                                                <button
+                                                    class="px-space-sm py-1 rounded bg-tertiary text-on-tertiary font-label-sm text-label-sm hover:bg-tertiary-container transition-colors shadow-sm"
+                                                    id="lockActivityBtn">
+                                                    Lock Winner
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Price Drop Ledger Alert from AI -->
+                                <div class="bg-primary/5 rounded-xl p-space-sm flex flex-col gap-1.5 shadow-sm">
+                                    <div class="flex items-center justify-between">
+                                        <span
+                                            class="font-label-md text-label-md text-primary font-bold flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-[16px]">price_check</span>
+                                            Price Drop Alert • Castellammare Seafood
+                                        </span>
+                                        <span class="text-primary font-label-sm text-label-sm line-through">€310</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-body-sm text-body-sm text-on-surface">Group set menu locked at
+                                            special rate</span>
+                                        <span class="font-headline-sm text-headline-sm text-primary font-bold">€260
+                                            total</span>
+                                    </div>
+                                    <p class="font-label-sm text-label-sm text-on-surface-variant">Saves €8.33 per
+                                        traveler. Automatically updated in trip split ledger.</p>
+                                </div>
+                            </div>
+                            <!-- Chat Input Field -->
+                            <div class="p-space-sm bg-surface-container-lowest border-t border-border-stone/40">
+                                <form class="flex items-center gap-space-xs" id="chatForm"
+                                    onsubmit="event.preventDefault();">
+                                    <button
+                                        class="p-2 text-on-surface-variant hover:text-on-surface rounded-lg hover:bg-surface-container transition-colors"
+                                        type="button">
+                                        <span class="material-symbols-outlined text-[20px]">add_circle</span>
+                                    </button>
+                                    <div class="relative flex-1">
+                                        <input
+                                            class="w-full pl-3 pr-8 py-2 rounded-lg bg-surface-container-low text-on-surface placeholder:text-on-surface-variant font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary-container"
+                                            id="chatInput"
+                                            placeholder="Ask Facie to reschedule, poll group, or split bills..."
+                                            type="text" />
+                                        <button
+                                            class="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+                                            type="button">
+                                            <span class="material-symbols-outlined text-[18px]">mic</span>
+                                        </button>
+                                    </div>
+                                    <button
+                                        class="p-2 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors shadow-sm flex items-center justify-center"
+                                        type="submit">
+                                        <span class="material-symbols-outlined text-[18px]">send</span>
+                                    </button>
+                                </form>
+                                <div
+                                    class="flex items-center justify-between px-space-xs pt-1.5 text-on-surface-variant font-label-sm text-label-sm">
+                                    <span>Offline changes queued to sync</span>
+                                    <span class="text-tertiary font-medium">Encryption Active</span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Quick Ledger Summary Card -->
+                        <div
+                            class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="font-headline-sm text-headline-sm text-on-surface font-semibold">Shared
+                                    Itinerary Ledger</span>
+                                <span class="font-label-sm text-label-sm text-tertiary font-bold">€2,410 / €3,000</span>
+                            </div>
+                            <!-- Progress bar -->
+                            <div class="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
+                                <div class="bg-tertiary-container h-full rounded-full" style="width: 80%;"></div>
+                            </div>
+                            <div
+                                class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm pt-1">
+                                <span>Deposit Paid: €1,850</span>
+                                <span>Pending on arrival: €560</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Notification Toast Container -->
+                <div class="fixed bottom-6 right-6 bg-inverse-surface text-inverse-on-surface px-space-md py-space-sm rounded-xl shadow-2xl flex items-center gap-space-sm transition-all duration-300 opacity-0 translate-y-4 pointer-events-none z-50"
+                    id="toastNotification">
+                    <span class="material-symbols-outlined text-secondary-fixed text-[20px]">check_circle</span>
+                    <span class="font-label-lg text-label-lg" id="toastMsg">Action performed successfully</span>
+                </div>
+            </div>
+            <script>
+                // Micro-interactions and Toast Handling
+                (function () {
+                    const toast = document.getElementById('toastNotification');
+                    const toastMsg = document.getElementById('toastMsg');
+
+                    function showToast(msg) {
+                        if (!toast || !toastMsg) return;
+                        toastMsg.textContent = msg;
+                        toast.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+                        toast.classList.add('opacity-100', 'translate-y-0');
+                        setTimeout(() => {
+                            toast.classList.remove('opacity-100', 'translate-y-0');
+                            toast.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+                        }, 3000);
+                    }
+
+                    const syncBtn = document.getElementById('syncCalBtn');
+                    if (syncBtn) {
+                        syncBtn.addEventListener('click', () => {
+                            showToast('Synchronized 7 days of events to your default Calendar (iCal/Google)!');
+                        });
+                    }
+
+                    const exportBtn = document.getElementById('exportPdfBtn');
+                    if (exportBtn) {
+                        exportBtn.addEventListener('click', () => {
+                            showToast('Generating high-res printable PDF itinerary with offline maps...');
+                        });
+                    }
+
+                    const lockBtn = document.getElementById('lockActivityBtn');
+                    if (lockBtn) {
+                        lockBtn.addEventListener('click', () => {
+                            lockBtn.textContent = 'Locked!';
+                            lockBtn.classList.remove('bg-tertiary');
+                            lockBtn.classList.add('bg-secondary-container', 'text-on-secondary-container');
+                            showToast('Catamaran Spritz Cruise locked into Day 4 schedule!');
+                        });
+                    }
+
+                    const chatForm = document.getElementById('chatForm');
+                    const chatInput = document.getElementById('chatInput');
+                    if (chatForm && chatInput) {
+                        chatForm.addEventListener('submit', () => {
+                            const text = chatInput.value.trim();
+                            if (text) {
+                                showToast(`Facie received: "${text.substring(0, 30)}..."`);
+                                chatInput.value = '';
+                            }
+                        });
+                    }
+
+                    const collapseBtn = document.getElementById('collapseAllBtn');
+                    let expanded = true;
+                    if (collapseBtn) {
+                        collapseBtn.addEventListener('click', () => {
+                            expanded = !expanded;
+                            collapseBtn.textContent = expanded ? 'Collapse All' : 'Expand All';
+                            showToast(expanded ? 'Itinerary days expanded' : 'Itinerary days collapsed for overview');
+                        });
+                    }
+                })();
+            </script>
+        </main>
+    </div>
+</body>
+
+</html>

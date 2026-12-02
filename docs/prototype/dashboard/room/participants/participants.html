@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta content="web_dashboard" name="shell-type" />
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <style>
+        @layer base {
+
+            html,
+            body {
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                overscroll-behavior: none;
+            }
+
+            main>:first-child {
+                margin-top: 0 !important;
+            }
+
+            main>:last-child {
+                margin-bottom: 0 !important;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-tertiary-fixed": "#00201c",
+                        "surface-variant": "#dde4e3",
+                        "primary-fixed-dim": "#ffb4a3",
+                        "tertiary-container": "#00a496",
+                        "on-surface-variant": "#57423d",
+                        "tertiary": "#006a61",
+                        "primary": "#a13e27",
+                        "secondary-container": "#8ef2dd",
+                        "on-surface": "#161d1d",
+                        "secondary-fixed-dim": "#74d8c4",
+                        "canvas-ivory": "#F7F3EC",
+                        "inverse-on-surface": "#ebf2f2",
+                        "error-container": "#ffdad6",
+                        "surface-container-high": "#e2eae9",
+                        "on-secondary-container": "#006f61",
+                        "on-tertiary-fixed-variant": "#005049",
+                        "surface-sandstone": "#EFE9DD",
+                        "inverse-primary": "#ffb4a3",
+                        "secondary": "#006b5d",
+                        "on-secondary-fixed-variant": "#005046",
+                        "on-error": "#ffffff",
+                        "on-tertiary-container": "#00312c",
+                        "outline": "#8a726c",
+                        "on-primary": "#ffffff",
+                        "surface-container-low": "#eef5f4",
+                        "outline-variant": "#ddc0b9",
+                        "on-error-container": "#93000a",
+                        "on-background": "#161d1d",
+                        "error": "#ba1a1a",
+                        "surface": "#f4fbfa",
+                        "surface-container": "#e8efef",
+                        "on-tertiary": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "tertiary-fixed": "#7cf7e6",
+                        "on-primary-fixed": "#3d0700",
+                        "inverse-surface": "#2b3232",
+                        "background": "#f4fbfa",
+                        "surface-bright": "#f4fbfa",
+                        "on-primary-fixed-variant": "#822712",
+                        "border-stone": "#DFD8CA",
+                        "surface-container-highest": "#dde4e3",
+                        "secondary-fixed": "#90f4e0",
+                        "surface-tint": "#a13e27",
+                        "surface-dim": "#d4dbdb",
+                        "primary-fixed": "#ffdad2",
+                        "on-secondary-fixed": "#00201b",
+                        "tertiary-fixed-dim": "#5ddaca",
+                        "on-primary-container": "#580e00",
+                        "primary-container": "#e47054",
+                        "surface-container-lowest": "#ffffff",
+                        "warning-ochre": "#C87D28"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "space-sm": "0.5rem",
+                        "space-lg": "1.5rem",
+                        "gutter": "1.25rem",
+                        "space-md": "1rem",
+                        "margin": "1.5rem",
+                        "space-xl": "2rem",
+                        "space-xs": "0.25rem"
+                    },
+                    "fontFamily": {
+                        "label-sm": ["Inter"],
+                        "label-lg": ["Inter"],
+                        "label-md": ["Inter"],
+                        "display-lg": ["Plus Jakarta Sans"],
+                        "body-md": ["Inter"],
+                        "headline-md": ["Plus Jakarta Sans"],
+                        "display-lg-mobile": ["Plus Jakarta Sans"],
+                        "headline-sm": ["Plus Jakarta Sans"],
+                        "body-lg": ["Inter"],
+                        "headline-lg": ["Plus Jakarta Sans"],
+                        "body-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+                        "label-lg": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+                        "display-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "display-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-sm": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+                        "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+                        "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        };</script>
+</head>
+
+<body class="bg-background font-body-md text-on-surface antialiased">
+    <aside
+        class="fixed left-0 top-0 h-screen w-64 bg-surface-container-low z-50 flex flex-col justify-between p-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+        <div class="flex flex-col gap-space-lg">
+            <div class="flex items-center justify-between px-space-xs">
+                <div class="flex items-center gap-space-sm">
+                    <div class="w-9 h-9 rounded-xl bg-primary-container flex items-center justify-center"><span
+                            class="material-symbols-outlined text-on-primary text-[20px]">explore</span></div><span
+                        class="font-headline-md text-headline-md text-on-surface">Facie</span>
+                </div><span
+                    class="px-space-sm py-space-xs rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">AI
+                    Travel</span>
+            </div>
+            <nav class="flex flex-col gap-space-xs"
+                data-active-classes="bg-surface-sandstone text-on-surface font-semibold shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+                <a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+                    data-path="trips" href="#"><span class="font-headline-sm text-headline-sm">Trips</span></a><a
+                    class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+                    data-path="contacts" href="#"><span class="font-headline-sm text-headline-sm">Contacts</span></a><a
+                    class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+                    data-path="messages" href="#"><span class="font-headline-sm text-headline-sm">Messages</span></a><a
+                    class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+                    data-path="settings" href="#"><span class="font-headline-sm text-headline-sm">Settings</span></a>
+            </nav>
+        </div>
+        <div class="flex flex-col gap-space-sm pt-space-md bg-surface-container-low">
+            <div class="flex items-center justify-between px-space-sm py-space-xs rounded-lg bg-surface-container">
+                <div class="flex items-center gap-space-xs"><span
+                        class="w-2 h-2 rounded-full bg-tertiary-container"></span><span
+                        class="font-label-sm text-label-sm text-on-surface-variant">PWA Ready</span></div><span
+                    class="font-label-sm text-label-sm text-tertiary">Offline Sync</span>
+            </div>
+            <div class="flex items-center gap-space-sm p-space-sm rounded-xl bg-surface-sandstone">
+                <div class="relative">
+                    <div class="w-9 h-9 rounded-full bg-primary flex items-center justify-center"><span
+                            class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><span
+                        class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-tertiary-container ring-2 ring-surface-sandstone"></span>
+                </div>
+                <div class="flex flex-col min-w-0 flex-1"><span
+                        class="font-headline-sm text-headline-sm text-on-surface truncate">Dmitri K.</span><span
+                        class="font-label-sm text-label-sm text-on-surface-variant">Trip Host</span></div><span
+                    class="material-symbols-outlined text-on-surface-variant text-[18px]">unfold_more</span>
+            </div>
+        </div>
+    </aside>
+    <div class="pl-64 min-h-screen flex flex-col bg-background">
+        <header
+            class="fixed top-0 left-64 right-0 z-40 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+            <div class="h-28 w-full px-space-xl flex flex-col justify-between pt-space-sm">
+                <div class="flex items-center justify-between gap-space-lg">
+                    <div class="flex items-center gap-space-md flex-1">
+                        <div class="relative max-w-md w-full"><span
+                                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span><input
+                                class="w-full pl-10 pr-space-md py-space-sm rounded-lg bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary-container"
+                                placeholder="Search trips, itineraries, flights..." type="text" /></div>
+                    </div>
+                    <div class="flex items-center gap-space-md"><button
+                            class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary font-headline-sm text-headline-sm hover:bg-primary transition-colors"
+                            type="button"><span class="material-symbols-outlined text-[18px]">add</span><span>New
+                                trip</span></button><button
+                            class="relative w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+                            type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span
+                                class="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary-container"></span></button>
+                        <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span
+                                class="material-symbols-outlined text-on-primary text-[18px]">person</span></div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between border-b border-border-stone">
+                    <nav class="flex items-center gap-space-sm"
+                        data-active-classes="text-primary-container border-b-2 border-primary-container font-semibold">
+                        <a class="pb-space-sm px-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors inline-block whitespace-nowrap"
+                            data-path="overview" href="#">Overview</a><a aria-current="page"
+                            class="pb-space-sm px-space-sm transition-colors inline-block whitespace-nowrap text-primary-container border-b-2 border-primary-container font-semibold"
+                            data-path="participants" href="#">Participants</a><a
+                            class="pb-space-sm px-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors inline-block whitespace-nowrap"
+                            data-path="transport" href="#">Transport</a><a
+                            class="pb-space-sm px-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors inline-block whitespace-nowrap"
+                            data-path="schedule" href="#">Schedule</a><a
+                            class="pb-space-sm px-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors inline-block whitespace-nowrap"
+                            data-path="bookings" href="#">Bookings</a></nav>
+                    <div class="flex items-center gap-space-xs pb-space-sm"><span
+                            class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse"></span><span
+                            class="font-label-sm text-label-sm text-tertiary font-semibold">Facie AI Co-organizer
+                            Active</span></div>
+                </div>
+            </div>
+        </header>
+        <main class="w-full pt-28 px-space-xl pb-space-xl bg-background flex-1">
+            <div class="flex flex-col w-full">
+                <!-- Top Breadcrumb & Executive Status Strip -->
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md mb-space-lg">
+                    <div class="flex flex-col gap-space-xs">
+                        <div class="flex items-center gap-space-xs text-on-surface-variant font-label-md text-label-md">
+                            <span>Trips</span>
+                            <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+                            <span>Europe 2026</span>
+                            <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+                            <span class="text-on-surface font-semibold">Sicily &amp; Southern Europe 2026</span>
+                        </div>
+                        <div class="flex items-center gap-space-md flex-wrap mt-space-xs">
+                            <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Expedition
+                                Roster &amp; Consensus</h1>
+                            <div
+                                class="flex items-center gap-space-xs px-space-sm py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">
+                                <span class="material-symbols-outlined text-[15px]"
+                                    style="font-variation-settings: 'FILL' 1;">verified</span>
+                                <span>5 / 5 Locked</span>
+                            </div>
+                            <div
+                                class="flex items-center gap-1.5 px-space-sm py-0.5 rounded-full bg-surface-sandstone text-on-surface-variant font-label-sm text-label-sm">
+                                <span class="material-symbols-outlined text-[15px]">calendar_today</span>
+                                <span>Oct 12 – 19, 2026 (7 Nights)</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Quick Actions & Readiness Pill -->
+                    <div class="flex items-center gap-space-sm self-start lg:self-auto">
+                        <button
+                            class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-sandstone transition-colors font-headline-sm text-headline-sm"
+                            type="button">
+                            <span class="material-symbols-outlined text-[18px]">share</span>
+                            <span>Invite Guest</span>
+                        </button>
+                        <button
+                            class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-headline-sm text-headline-sm shadow-sm"
+                            type="button">
+                            <span class="material-symbols-outlined text-[18px]">sync_saved_locally</span>
+                            <span>Export Roster Manifest</span>
+                        </button>
+                    </div>
+                </div>
+                <!-- Main Dual Workspace: Center Analysis & Right Co-Organizer Stream -->
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-space-lg items-start">
+                    <!-- Left & Center Column: Consensus Engine, Participants, Preference Matrix (8 cols) -->
+                    <div class="xl:col-span-8 flex flex-col gap-space-lg">
+                        <!-- Group Consensus & Readiness Metric Ribbon -->
+                        <div class="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+                            <div
+                                class="flex flex-col md:flex-row md:items-center justify-between gap-space-md mb-space-md">
+                                <div class="flex items-center gap-space-sm">
+                                    <div
+                                        class="w-10 h-10 rounded-xl bg-secondary-container flex items-center justify-center text-on-secondary-container">
+                                        <span class="material-symbols-outlined text-[24px]">task_alt</span>
+                                    </div>
+                                    <div class="flex flex-col">
+                                        <div class="flex items-center gap-space-xs">
+                                            <span class="font-headline-md text-headline-md text-on-surface">Group
+                                                Readiness Score</span>
+                                            <span class="font-headline-md text-headline-md text-tertiary">100% Fully
+                                                Aligned</span>
+                                        </div>
+                                        <span class="font-body-sm text-body-sm text-on-surface-variant">Autonomous
+                                            consensus validated across flights, accommodations, and road transit.</span>
+                                    </div>
+                                </div>
+                                <div
+                                    class="flex items-center gap-space-xs bg-surface-container-low px-space-md py-space-xs rounded-lg">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-tertiary"></span>
+                                    <span class="font-label-sm text-label-sm text-on-surface font-semibold">Consensus
+                                        Lock Active</span>
+                                </div>
+                            </div>
+                            <!-- 3-Segment Progress Visual Breakdown -->
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md pt-space-xs">
+                                <!-- Metric 1: Dates -->
+                                <div class="p-space-md rounded-lg bg-surface-sandstone flex flex-col justify-between">
+                                    <div
+                                        class="flex items-center justify-between text-on-surface-variant font-label-md text-label-md mb-space-xs">
+                                        <span class="flex items-center gap-1">
+                                            <span
+                                                class="material-symbols-outlined text-[16px] text-tertiary">event_available</span>
+                                            Date Overlap
+                                        </span>
+                                        <span class="text-tertiary font-semibold">100%</span>
+                                    </div>
+                                    <div
+                                        class="w-full bg-surface-container h-2 rounded-full overflow-hidden my-space-xs">
+                                        <div class="bg-tertiary h-full rounded-full w-full"></div>
+                                    </div>
+                                    <span class="font-body-sm text-body-sm text-on-surface font-medium">Oct 12 – 19 •
+                                        5/5 Available</span>
+                                </div>
+                                <!-- Metric 2: Destination -->
+                                <div class="p-space-md rounded-lg bg-surface-sandstone flex flex-col justify-between">
+                                    <div
+                                        class="flex items-center justify-between text-on-surface-variant font-label-md text-label-md mb-space-xs">
+                                        <span class="flex items-center gap-1">
+                                            <span
+                                                class="material-symbols-outlined text-[16px] text-tertiary">location_on</span>
+                                            Destination Agreement
+                                        </span>
+                                        <span class="text-tertiary font-semibold">100%</span>
+                                    </div>
+                                    <div
+                                        class="w-full bg-surface-container h-2 rounded-full overflow-hidden my-space-xs">
+                                        <div class="bg-tertiary h-full rounded-full w-full"></div>
+                                    </div>
+                                    <span class="font-body-sm text-body-sm text-on-surface font-medium">Palermo, Cefalù
+                                        &amp; Taormina</span>
+                                </div>
+                                <!-- Metric 3: Budget Compliance -->
+                                <div class="p-space-md rounded-lg bg-surface-sandstone flex flex-col justify-between">
+                                    <div
+                                        class="flex items-center justify-between text-on-surface-variant font-label-md text-label-md mb-space-xs">
+                                        <span class="flex items-center gap-1">
+                                            <span
+                                                class="material-symbols-outlined text-[16px] text-warning-ochre">payments</span>
+                                            Floor-Bound Budget Cap
+                                        </span>
+                                        <span class="text-warning-ochre font-semibold">Compliant</span>
+                                    </div>
+                                    <div
+                                        class="w-full bg-surface-container h-2 rounded-full overflow-hidden my-space-xs">
+                                        <div class="bg-warning-ochre h-full rounded-full w-[98%]"></div>
+                                    </div>
+                                    <span class="font-body-sm text-body-sm text-on-surface font-medium">Target €1,180 /
+                                        Floor Cap €1,180</span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Section Title & Filter Tabs -->
+                        <div class="flex items-center justify-between pt-space-xs">
+                            <div class="flex items-center gap-space-sm">
+                                <h2 class="font-headline-md text-headline-md text-on-surface">Confirmed Roster (5)</h2>
+                                <span
+                                    class="px-space-sm py-0.5 rounded-full bg-surface-sandstone text-on-surface font-label-sm text-label-sm">Deposit:
+                                    €2,825 pooled</span>
+                            </div>
+                            <div
+                                class="flex items-center gap-space-xs text-on-surface-variant font-label-md text-label-md">
+                                <span class="flex items-center gap-1">
+                                    <span class="w-2 h-2 rounded-full bg-tertiary"></span> 5 Paid
+                                </span>
+                                <span class="mx-1">•</span>
+                                <span class="flex items-center gap-1">
+                                    <span class="w-2 h-2 rounded-full bg-secondary-container"></span> 2 Drivers
+                                </span>
+                            </div>
+                        </div>
+                        <!-- Participant Cards List (5 Members) -->
+                        <div class="flex flex-col gap-space-md">
+                            <!-- Card 1: Dmitri K. -->
+                            <div
+                                class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm transition hover:shadow-md">
+                                <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+                                    <!-- Left Info -->
+                                    <div class="flex items-start gap-space-md min-w-0">
+                                        <div class="relative flex-shrink-0">
+                                            <img class="w-14 h-14 rounded-xl object-cover"
+                                                data-alt="Portrait photo of Dmitri, an organized male trip host in his early 30s with modern glasses and a linen button-up shirt smiling softly in sunlit outdoor light with subtle warm shadows."
+                                                src="https://lh3.googleusercontent.com/aida-public/AB6AXuCDpU-vB6mpLs1XQ9nHsqoVzVubAHRL-McJhxxSHlrq099F5YI5sIEq0uVGPfEMhUW5blMHjS_U4cbwGffuA8W47yS08ct3K724HMyiNMSPZ0jdq7oJfceeHB0Yi8AG9QnFqEBCWsYUXGVAv8ttk7tPdtwgMg_dyFrTJjLLyhRP9y3UFEQFn4U6tORT9KQVOBzFHvMbVZGjuSmfsgzTLYGAGTHwPFyDRhlzpmq2Z-Oy" />
+                                            <span
+                                                class="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-full bg-primary-container text-on-primary font-label-sm text-[10px] leading-tight font-bold">HOST</span>
+                                        </div>
+                                        <div class="flex flex-col min-w-0">
+                                            <div class="flex items-center gap-space-xs flex-wrap">
+                                                <span
+                                                    class="font-headline-sm text-headline-sm text-on-surface font-bold">Dmitri
+                                                    K.</span>
+                                                <span
+                                                    class="px-space-xs py-0.5 rounded bg-surface-sandstone text-on-surface-variant font-label-sm text-label-sm">Primary
+                                                    Organizer</span>
+                                                <span
+                                                    class="flex items-center gap-0.5 text-tertiary font-label-sm text-label-sm">
+                                                    <span
+                                                        class="material-symbols-outlined text-[14px]">check_circle</span>
+                                                    Flight Confirmed
+                                                </span>
+                                            </div>
+                                            <div
+                                                class="flex items-center gap-space-sm text-on-surface-variant font-body-sm text-body-sm mt-1 flex-wrap">
+                                                <span class="flex items-center gap-1 text-on-surface">
+                                                    <span
+                                                        class="material-symbols-outlined text-[16px] text-primary">directions_car</span>
+                                                    Primary 9-seater Van Driver
+                                                </span>
+                                                <span>•</span>
+                                                <span>BA 2590 (LHR ➔ PMO arr 12:45)</span>
+                                                <span>•</span>
+                                                <span>Diet: <span class="text-on-surface font-medium">None</span></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Right Financial & Action Pill -->
+                                    <div
+                                        class="flex items-center md:flex-col md:items-end justify-between gap-space-xs pt-space-xs md:pt-0">
+                                        <div class="flex items-center gap-space-xs">
+                                            <span
+                                                class="px-space-sm py-1 rounded-md bg-secondary-container/30 text-on-secondary-container font-label-md text-label-md">
+                                                Deposit €565 Paid
+                                            </span>
+                                        </div>
+                                        <div
+                                            class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm">
+                                            <span>Budget Cap:</span>
+                                            <span class="font-semibold text-on-surface">€1,500</span>
+                                            <span class="material-symbols-outlined text-[14px] text-tertiary"
+                                                title="Convex Auth Encrypted">lock</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Card 2: Marco B. -->
+                            <div
+                                class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm transition hover:shadow-md">
+                                <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+                                    <!-- Left Info -->
+                                    <div class="flex items-start gap-space-md min-w-0">
+                                        <div class="relative flex-shrink-0">
+                                            <img class="w-14 h-14 rounded-xl object-cover"
+                                                data-alt="Portrait shot of Marco, a friendly Italian-heritage traveler in his late 20s wearing a casual navy jacket outside in natural bright daylight with crisp modern editorial styling."
+                                                src="https://lh3.googleusercontent.com/aida-public/AB6AXuCq3-xQg7xVAc17H0iwijvn9OHJzvdlyZHgCkAduFZJSFhByFFdNzkjMgoQDJmOLfAvFGuslhhBVtY8mR6If7HLRdzoM5ntH8BfWZu3Pgyb4RO1brsNMR6fNMv1-MyhF6J28C32px3m-WYRGTKjgnxsA06O_GDBM3Nt4xj7ADS_xDnvdguGW85FCcE5WpLqsKtIWCQHIvSfo8E_bPlR7PVc8kKojJrNXRAdIARXIAeV" />
+                                            <span
+                                                class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-secondary-container ring-2 ring-surface-container-lowest flex items-center justify-center">
+                                                <span
+                                                    class="material-symbols-outlined text-[10px] text-on-secondary-container">directions_car</span>
+                                            </span>
+                                        </div>
+                                        <div class="flex flex-col min-w-0">
+                                            <div class="flex items-center gap-space-xs flex-wrap">
+                                                <span
+                                                    class="font-headline-sm text-headline-sm text-on-surface font-bold">Marco
+                                                    B.</span>
+                                                <span
+                                                    class="px-space-xs py-0.5 rounded bg-surface-sandstone text-on-surface-variant font-label-sm text-label-sm">Co-Driver
+                                                    (Van)</span>
+                                                <span
+                                                    class="flex items-center gap-0.5 text-tertiary font-label-sm text-label-sm">
+                                                    <span
+                                                        class="material-symbols-outlined text-[14px]">check_circle</span>
+                                                    Flight Confirmed
+                                                </span>
+                                            </div>
+                                            <div
+                                                class="flex items-center gap-space-sm text-on-surface-variant font-body-sm text-body-sm mt-1 flex-wrap">
+                                                <span>AZ 1782 (FCO ➔ PMO arr 12:10)</span>
+                                                <span>•</span>
+                                                <span class="flex items-center gap-1 text-on-surface">
+                                                    <span
+                                                        class="material-symbols-outlined text-[15px] text-tertiary">restaurant</span>
+                                                    Seafood Enthusiast
+                                                </span>
+                                                <span>•</span>
+                                                <span class="text-tertiary font-medium">Licensed EU Driver</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Right Financial -->
+                                    <div
+                                        class="flex items-center md:flex-col md:items-end justify-between gap-space-xs pt-space-xs md:pt-0">
+                                        <span
+                                            class="px-space-sm py-1 rounded-md bg-secondary-container/30 text-on-secondary-container font-label-md text-label-md">
+                                            Deposit €565 Paid
+                                        </span>
+                                        <div
+                                            class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm">
+                                            <span>Budget Cap:</span>
+                                            <span class="font-semibold text-on-surface">€1,200</span>
+                                            <span class="material-symbols-outlined text-[14px] text-tertiary"
+                                                title="Convex Auth Encrypted">lock</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Card 3: Sofia R. (Floor-Bound Setter) -->
+                            <div
+                                class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm transition hover:shadow-md border-l-4 border-l-warning-ochre">
+                                <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+                                    <!-- Left Info -->
+                                    <div class="flex items-start gap-space-md min-w-0">
+                                        <div class="relative flex-shrink-0">
+                                            <img class="w-14 h-14 rounded-xl object-cover"
+                                                data-alt="Portrait photo of Sofia, an adventurous young woman in neutral linen attire outdoors against a terracotta warm plaster wall, warm natural ambient lighting."
+                                                src="https://lh3.googleusercontent.com/aida-public/AB6AXuAnFVuL6OmWAg-9WrMxdtn9wkCepHVcvmSRzWUkMkegRd5pPraML1eDCEzWZArNzgbIA5iSbNrVrtdGf2Z_kPoSDIdG7aA87UKvpn1HFqZiCOB3_nXCnEqleXR69Hg48TYOBLyMQmRNQzZikEdEjVhvyDPZoINh26Gln_TFJxTeqX56ArnfHtjIM6BBDGerD0Mjh4SIGBHAmt3zWisQjBQ4VcfcczHFhXMY-jYzITFg" />
+                                        </div>
+                                        <div class="flex flex-col min-w-0">
+                                            <div class="flex items-center gap-space-xs flex-wrap">
+                                                <span
+                                                    class="font-headline-sm text-headline-sm text-on-surface font-bold">Sofia
+                                                    R.</span>
+                                                <span
+                                                    class="px-space-xs py-0.5 rounded bg-warning-ochre/15 text-warning-ochre font-label-sm text-label-sm font-semibold">Budget
+                                                    Floor Benchmark</span>
+                                                <span
+                                                    class="flex items-center gap-0.5 text-tertiary font-label-sm text-label-sm">
+                                                    <span
+                                                        class="material-symbols-outlined text-[14px]">check_circle</span>
+                                                    Flight Confirmed
+                                                </span>
+                                            </div>
+                                            <div
+                                                class="flex items-center gap-space-sm text-on-surface-variant font-body-sm text-body-sm mt-1 flex-wrap">
+                                                <span>AF 1428 (CDG ➔ PMO arr 13:05)</span>
+                                                <span>•</span>
+                                                <span class="flex items-center gap-1 text-on-surface">
+                                                    <span
+                                                        class="material-symbols-outlined text-[15px] text-warning-ochre">eco</span>
+                                                    Vegetarian options requested
+                                                </span>
+                                                <span>•</span>
+                                                <span class="text-on-surface-variant">Logged group dinner receipt
+                                                    (€112)</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Right Financial -->
+                                    <div
+                                        class="flex items-center md:flex-col md:items-end justify-between gap-space-xs pt-space-xs md:pt-0">
+                                        <span
+                                            class="px-space-sm py-1 rounded-md bg-secondary-container/30 text-on-secondary-container font-label-md text-label-md">
+                                            Deposit €565 Paid
+                                        </span>
+                                        <div
+                                            class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm">
+                                            <span>Budget Floor:</span>
+                                            <span class="font-bold text-warning-ochre">€1,180 max</span>
+                                            <span class="material-symbols-outlined text-[14px] text-tertiary"
+                                                title="Active Ceiling Anchor">anchor</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Card 4: Liam T. -->
+                            <div
+                                class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm transition hover:shadow-md">
+                                <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+                                    <!-- Left Info -->
+                                    <div class="flex items-start gap-space-md min-w-0">
+                                        <div class="relative flex-shrink-0">
+                                            <img class="w-14 h-14 rounded-xl object-cover"
+                                                data-alt="Portrait photo of Liam, a stylish young creative traveler in his early 30s with a dark green sweater in an architectural studio setting with warm directional light."
+                                                src="https://lh3.googleusercontent.com/aida-public/AB6AXuCsr75f9wENS3p63js__g8rYIZ2E1RS2iOZnZvu_bNg30fXhptc2B0j7QPi5H5V3dCnsFrcUAqQ49IIsOdpfj6r-hBWvkxDQJEm8xqBJMKvIwIf34xmbz3rRYagKxKasaxJCQ0pmkAX1BE72dpheF8dTi1LddcPN2ZdZdGlspDkGr-5fxDlwVwzoyEe8O1pYEcyUbhcVTdZzZJXFl-JujAvVuuvxYHPyatLCu6y7jss" />
+                                        </div>
+                                        <div class="flex flex-col min-w-0">
+                                            <div class="flex items-center gap-space-xs flex-wrap">
+                                                <span
+                                                    class="font-headline-sm text-headline-sm text-on-surface font-bold">Liam
+                                                    T.</span>
+                                                <span
+                                                    class="px-space-xs py-0.5 rounded bg-surface-sandstone text-on-surface-variant font-label-sm text-label-sm">Confirmed
+                                                    Member</span>
+                                                <span
+                                                    class="flex items-center gap-0.5 text-tertiary font-label-sm text-label-sm">
+                                                    <span class="material-symbols-outlined text-[14px]">sync</span>
+                                                    Flight Synced (PWA)
+                                                </span>
+                                            </div>
+                                            <div
+                                                class="flex items-center gap-space-sm text-on-surface-variant font-body-sm text-body-sm mt-1 flex-wrap">
+                                                <span>LH 310 (MUC ➔ PMO arr 12:55)</span>
+                                                <span>•</span>
+                                                <span class="flex items-center gap-1 text-on-surface">
+                                                    <span
+                                                        class="material-symbols-outlined text-[15px] text-warning-ochre">no_food</span>
+                                                    Gluten-sensitive
+                                                </span>
+                                                <span>•</span>
+                                                <span>Prefers window seat in van</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Right Financial -->
+                                    <div
+                                        class="flex items-center md:flex-col md:items-end justify-between gap-space-xs pt-space-xs md:pt-0">
+                                        <span
+                                            class="px-space-sm py-1 rounded-md bg-secondary-container/30 text-on-secondary-container font-label-md text-label-md">
+                                            Deposit €565 Paid
+                                        </span>
+                                        <div
+                                            class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm">
+                                            <span>Budget Cap:</span>
+                                            <span class="font-semibold text-on-surface">€1,300</span>
+                                            <span class="material-symbols-outlined text-[14px] text-tertiary"
+                                                title="Convex Auth Encrypted">lock</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Card 5: Elena M. -->
+                            <div
+                                class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm transition hover:shadow-md">
+                                <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+                                    <!-- Left Info -->
+                                    <div class="flex items-start gap-space-md min-w-0">
+                                        <div class="relative flex-shrink-0">
+                                            <img class="w-14 h-14 rounded-xl object-cover"
+                                                data-alt="Portrait photograph of Elena, a young professional female traveler wearing a sandstone beige trench coat with warm smile in an airy terminal cafe with soft atmospheric bokeh."
+                                                src="https://lh3.googleusercontent.com/aida-public/AB6AXuDoPXgo7qu5kZmzhvFFF0VYsOGNnDitIJrJj2m1QXEtSiMRoTYCTPNT4drjCaL48qBu-DD6OG_ZAmzGKU0ybuw_5aozCPTFBh6I7TTWw8Qaz9wtT5xjeSnxqQimu-kfFJPHErpm6D8JEdrM_BRQDPzryb2pFh5nWIALr7zAIznM3zsn4zaytlsVcxG--YhR2FskCqeaz52kRPS-tk5e_pVN_9vhrhkp7-uKgHnspG2N" />
+                                        </div>
+                                        <div class="flex flex-col min-w-0">
+                                            <div class="flex items-center gap-space-xs flex-wrap">
+                                                <span
+                                                    class="font-headline-sm text-headline-sm text-on-surface font-bold">Elena
+                                                    M.</span>
+                                                <span
+                                                    class="px-space-xs py-0.5 rounded bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Early
+                                                    Arrival Lead</span>
+                                                <span
+                                                    class="flex items-center gap-0.5 text-tertiary font-label-sm text-label-sm">
+                                                    <span
+                                                        class="material-symbols-outlined text-[14px]">check_circle</span>
+                                                    Flight Confirmed
+                                                </span>
+                                            </div>
+                                            <div
+                                                class="flex items-center gap-space-sm text-on-surface-variant font-body-sm text-body-sm mt-1 flex-wrap">
+                                                <span>IB 3680 (MAD ➔ PMO arr 11:30)</span>
+                                                <span>•</span>
+                                                <span class="text-primary font-medium">Arriving 1h 40m early (Van pickup
+                                                    lead)</span>
+                                                <span>•</span>
+                                                <span>Diet: <span class="text-on-surface font-medium">None</span></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Right Financial -->
+                                    <div
+                                        class="flex items-center md:flex-col md:items-end justify-between gap-space-xs pt-space-xs md:pt-0">
+                                        <span
+                                            class="px-space-sm py-1 rounded-md bg-secondary-container/30 text-on-secondary-container font-label-md text-label-md">
+                                            Deposit €565 Paid
+                                        </span>
+                                        <div
+                                            class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm">
+                                            <span>Budget Cap:</span>
+                                            <span class="font-semibold text-on-surface">€1,250</span>
+                                            <span class="material-symbols-outlined text-[14px] text-tertiary"
+                                                title="Convex Auth Encrypted">lock</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Group Preferences & Constraint Matrix Bento -->
+                        <div
+                            class="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm flex flex-col gap-space-md">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-space-xs">
+                                    <span class="material-symbols-outlined text-[20px] text-tertiary">tune</span>
+                                    <h3 class="font-headline-md text-headline-md text-on-surface">Preferences &amp;
+                                        Constraint Matrix</h3>
+                                </div>
+                                <span class="font-label-sm text-label-sm text-on-surface-variant">Synthesized by Facie
+                                    Engine</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+                                <!-- Constraint 1: Travel Pace -->
+                                <div class="rounded-lg bg-surface-sandstone p-space-md flex flex-col justify-between">
+                                    <div class="flex flex-col gap-space-xs">
+                                        <div
+                                            class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+                                            <span>CONSENSUS PACE</span>
+                                            <span class="font-bold text-on-surface">4.2 / 5.0</span>
+                                        </div>
+                                        <span class="font-headline-sm text-headline-sm text-on-surface">Relaxed Coastal
+                                            Arc</span>
+                                        <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                                            Max 1 major archeological site per day. Afternoons reserved for Tyrrhenian
+                                            swimming and seaside dinners.
+                                        </p>
+                                    </div>
+                                    <!-- Interactive Visual Gauge -->
+                                    <div class="mt-space-md pt-space-sm flex items-center gap-1.5">
+                                        <div class="h-2 flex-1 rounded-full bg-tertiary"></div>
+                                        <div class="h-2 flex-1 rounded-full bg-tertiary"></div>
+                                        <div class="h-2 flex-1 rounded-full bg-tertiary"></div>
+                                        <div class="h-2 flex-1 rounded-full bg-tertiary"></div>
+                                        <div class="h-2 flex-1 rounded-full bg-surface-container"></div>
+                                    </div>
+                                </div>
+                                <!-- Constraint 2: Dietary Distribution -->
+                                <div class="rounded-lg bg-surface-sandstone p-space-md flex flex-col justify-between">
+                                    <div class="flex flex-col gap-space-xs">
+                                        <div
+                                            class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+                                            <span>DIETARY AGGREGATION</span>
+                                            <span class="font-bold text-tertiary">3 Safe Tags</span>
+                                        </div>
+                                        <span class="font-headline-sm text-headline-sm text-on-surface">1 Veg / 1 Gluten
+                                            / 3 Omni</span>
+                                        <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                                            Facie auto-flags trattorias lacking verified gluten-free pasta and genuine
+                                            vegetarian Sicilian caponata.
+                                        </p>
+                                    </div>
+                                    <!-- Visual Chips -->
+                                    <div class="flex items-center gap-space-xs flex-wrap mt-space-md pt-space-sm">
+                                        <span
+                                            class="px-2 py-0.5 rounded-full bg-surface-container-lowest text-on-surface font-label-sm text-label-sm font-semibold">Sofia:
+                                            Veg</span>
+                                        <span
+                                            class="px-2 py-0.5 rounded-full bg-surface-container-lowest text-on-surface font-label-sm text-label-sm font-semibold">Liam:
+                                            No Gluten</span>
+                                        <span
+                                            class="px-2 py-0.5 rounded-full bg-surface-container-lowest text-on-surface font-label-sm text-label-sm">3x
+                                            Unrestricted</span>
+                                    </div>
+                                </div>
+                                <!-- Constraint 3: Terminal Sync & Van Coordination -->
+                                <div class="rounded-lg bg-surface-sandstone p-space-md flex flex-col justify-between">
+                                    <div class="flex flex-col gap-space-xs">
+                                        <div
+                                            class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+                                            <span>ARRIVAL SYNC (PMO)</span>
+                                            <span class="font-bold text-primary">100 min window</span>
+                                        </div>
+                                        <span class="font-headline-sm text-headline-sm text-on-surface">Oct 12 • 11:30 –
+                                            13:10</span>
+                                        <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                                            Elena handles Hertz 9-seater keys at Terminal 1. Dmitri &amp; Marco take
+                                            over driving at 13:30 rendezvous.
+                                        </p>
+                                    </div>
+                                    <div
+                                        class="mt-space-md pt-space-sm flex items-center justify-between text-on-surface font-label-sm text-label-sm">
+                                        <span class="text-tertiary font-semibold flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-[14px]">local_cafe</span> Elena
+                                            Coffee Base
+                                        </span>
+                                        <span class="font-semibold text-primary">Departs 13:45</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Privacy Callout with Convex Auth Badge -->
+                            <div
+                                class="flex items-start gap-space-sm p-space-md rounded-lg bg-surface-container-low text-on-surface-variant">
+                                <span
+                                    class="material-symbols-outlined text-[20px] text-tertiary flex-shrink-0 mt-0.5">shield</span>
+                                <div class="flex flex-col gap-0.5">
+                                    <div class="flex items-center gap-space-xs">
+                                        <span class="font-headline-sm text-headline-sm text-on-surface">Budget
+                                            Discretion &amp; Encryption Standard</span>
+                                        <span
+                                            class="px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-sm text-[10px] uppercase font-bold tracking-wider">Convex
+                                            Secure</span>
+                                    </div>
+                                    <span class="font-body-sm text-body-sm">
+                                        Individual budget ceilings are protected under role-based encryption.
+                                        Participants only see the combined group budget floor (€1,180) to prevent
+                                        awkward negotiations while enabling optimal villa and experience suggestions.
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Right Column: Facie AI Co-organizer Chat & Operational Ledger (4 cols) -->
+                    <div class="xl:col-span-4 flex flex-col gap-space-lg">
+                        <!-- Ledger Summary Mini-Widget -->
+                        <div class="rounded-xl bg-surface-sandstone p-space-md shadow-sm">
+                            <div class="flex items-center justify-between mb-space-sm">
+                                <div class="flex items-center gap-space-xs text-on-surface">
+                                    <span
+                                        class="material-symbols-outlined text-[18px] text-tertiary">account_balance_wallet</span>
+                                    <span class="font-headline-sm text-headline-sm font-bold">Trip Ledger Status</span>
+                                </div>
+                                <span class="font-label-sm text-label-sm text-tertiary font-semibold">5 / 5 Paid</span>
+                            </div>
+                            <div class="flex items-baseline justify-between py-space-xs">
+                                <span class="font-body-sm text-body-sm text-on-surface-variant">Collected Deposit</span>
+                                <span
+                                    class="font-headline-md text-headline-md text-on-surface font-bold">€2,825.00</span>
+                            </div>
+                            <div
+                                class="flex items-baseline justify-between py-space-xs text-on-surface-variant font-body-sm text-body-sm">
+                                <span>Current Allocated Pool</span>
+                                <span>€2,490.00 (Villa + Van)</span>
+                            </div>
+                            <div
+                                class="flex items-baseline justify-between py-space-xs text-on-surface-variant font-body-sm text-body-sm">
+                                <span>Remaining Buffer</span>
+                                <span class="text-tertiary font-semibold">€335.00</span>
+                            </div>
+                            <div class="mt-space-sm pt-space-sm flex items-center justify-between">
+                                <button
+                                    class="w-full py-1.5 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container font-label-md text-label-md font-semibold transition-colors flex items-center justify-center gap-1">
+                                    <span class="material-symbols-outlined text-[16px]">receipt_long</span>
+                                    <span>View Shared Ledger</span>
+                                </button>
+                            </div>
+                        </div>
+                        <!-- Real-time Collaborative Chat & AI Feed -->
+                        <div class="rounded-xl bg-surface-container-lowest shadow-sm flex flex-col h-[680px]">
+                            <!-- Stream Header -->
+                            <div
+                                class="p-space-md flex items-center justify-between bg-surface-container-low rounded-t-xl">
+                                <div class="flex items-center gap-space-sm">
+                                    <div class="relative">
+                                        <div
+                                            class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-on-primary">
+                                            <span class="material-symbols-outlined text-[18px]">smart_toy</span>
+                                        </div>
+                                        <span
+                                            class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-tertiary ring-2 ring-surface-container-low"></span>
+                                    </div>
+                                    <div class="flex flex-col">
+                                        <span
+                                            class="font-headline-sm text-headline-sm text-on-surface font-semibold">Facie
+                                            Co-Organizer</span>
+                                        <span class="font-label-sm text-label-sm text-tertiary">Real-time Group
+                                            Consensus Feed</span>
+                                    </div>
+                                </div>
+                                <button
+                                    class="w-7 h-7 rounded-md hover:bg-surface-container flex items-center justify-center text-on-surface-variant">
+                                    <span class="material-symbols-outlined text-[18px]">more_vert</span>
+                                </button>
+                            </div>
+                            <!-- Chat Stream Body -->
+                            <div class="flex-1 overflow-y-auto p-space-md flex flex-col gap-space-md">
+                                <!-- AI Message: Flight Reconciliation -->
+                                <div class="flex gap-space-xs items-start">
+                                    <div
+                                        class="w-6 h-6 rounded-md bg-primary-container flex items-center justify-center text-on-primary flex-shrink-0 mt-0.5">
+                                        <span class="material-symbols-outlined text-[13px]">bolt</span>
+                                    </div>
+                                    <div class="flex flex-col gap-space-xs max-w-[90%]">
+                                        <div
+                                            class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-[11px]">
+                                            <span class="font-semibold text-on-surface">Facie AI</span>
+                                            <span>• 10:14 AM</span>
+                                        </div>
+                                        <div
+                                            class="p-space-sm rounded-lg bg-surface-sandstone text-on-surface font-body-sm text-body-sm">
+                                            I've indexed all 5 inbound flights. Arrival window is locked between 11:30
+                                            and 13:05 at PMO. Rental van pickup is scheduled at Terminal 1 for 13:30.
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Sofia Message -->
+                                <div class="flex gap-space-xs items-start">
+                                    <img class="w-6 h-6 rounded-md object-cover flex-shrink-0 mt-0.5"
+                                        data-alt="Small thumbnail avatar of Sofia in natural lighting smiling."
+                                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuD5afPUv3tc9a-laAvlj9BBzk9j8iNp4rZnF1-04Xj8WqNnNfe3WN7hv-6izDJ737cfQYcIhupn5O0caNP3KDbjFawDnf1CdBX7jv4xejUTzFqgytWGV41hWAMCd5N80Ke04x8rw8IRE5ULcnXEGWj3sKMm_D16j3W8UrkcuSyP-48nb4nAvZ6eObfECNDyrGXmm-Tx9ECGLCdTZ_EUzCZYgdmSj4fUKzVxWShX1exD" />
+                                    <div class="flex flex-col gap-space-xs max-w-[90%]">
+                                        <div
+                                            class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-[11px]">
+                                            <span class="font-semibold text-on-surface">Sofia R.</span>
+                                            <span>• 10:28 AM</span>
+                                        </div>
+                                        <div
+                                            class="p-space-sm rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm">
+                                            Can we verify the Cefalù boat charter fits within our €1,180 ceiling? I want
+                                            to make sure we don't blow the food budget!
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Active AI Interactive Polling Card -->
+                                <div class="p-space-md rounded-xl bg-surface-sandstone flex flex-col gap-space-sm">
+                                    <div class="flex items-center justify-between">
+                                        <span
+                                            class="px-space-xs py-0.5 rounded bg-tertiary text-on-tertiary font-label-sm text-[10px] uppercase font-bold tracking-wider">Active
+                                            Group Consensus</span>
+                                        <span class="text-tertiary font-label-sm text-label-sm font-semibold">4 / 5
+                                            Voted</span>
+                                    </div>
+                                    <span class="font-headline-sm text-headline-sm text-on-surface font-bold">Cefalù
+                                        Sunset Catamaran (+€48/pp)</span>
+                                    <p class="font-body-sm text-body-sm text-on-surface-variant">
+                                        Within budget floor constraint. Leaves €98 remaining headroom in Sofia's cap.
+                                    </p>
+                                    <div class="flex flex-col gap-1.5 mt-space-xs">
+                                        <button
+                                            class="w-full flex items-center justify-between p-space-sm rounded-lg bg-surface-container-lowest text-on-surface hover:bg-secondary-container/20 transition-colors font-body-sm text-body-sm"
+                                            type="button">
+                                            <span class="flex items-center gap-space-xs">
+                                                <span class="material-symbols-outlined text-[16px] text-tertiary"
+                                                    style="font-variation-settings: 'FILL' 1;">check_circle</span>
+                                                <span>Yes, lock it in</span>
+                                            </span>
+                                            <span class="font-label-sm text-label-sm text-tertiary font-bold">Dmitri,
+                                                Marco, Elena, Liam</span>
+                                        </button>
+                                        <button
+                                            class="w-full flex items-center justify-between p-space-sm rounded-lg bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container transition-colors font-body-sm text-body-sm"
+                                            type="button">
+                                            <span class="flex items-center gap-space-xs">
+                                                <span
+                                                    class="material-symbols-outlined text-[16px]">radio_button_unchecked</span>
+                                                <span>Skip, stay on land</span>
+                                            </span>
+                                            <span class="font-label-sm text-label-sm">Sofia (pending review)</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                <!-- Marco Message -->
+                                <div class="flex gap-space-xs items-start">
+                                    <img class="w-6 h-6 rounded-md object-cover flex-shrink-0 mt-0.5"
+                                        data-alt="Small thumbnail avatar of Marco smiling outdoors."
+                                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuABCoBqylh36X1nJgweGBHyLPZSUZiAEsWogmVP_2OqhoCdvX8-nRy4FZpeNs4y1BfDHMwARaR5rdN5ZlYk9WoTWJZm3CkwGmXhd3zcL9L9r0-hY7qv-rq0_mFV0NkePNCB4fZxhgv4sAA_5jew4t59AJolEbuTq0oNrPeuf4kBFI3nEFVvTu9NjwApyZFhRPV0B7FM-cnXg0N7Ng6FCQOrpVHMGOUDDrsDMn1c03rB" />
+                                    <div class="flex flex-col gap-space-xs max-w-[90%]">
+                                        <div
+                                            class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-[11px]">
+                                            <span class="font-semibold text-on-surface">Marco B.</span>
+                                            <span>• 10:42 AM</span>
+                                        </div>
+                                        <div
+                                            class="p-space-sm rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm">
+                                            I added my Italian driver’s permit to Dmitri’s van manifest. We are covered
+                                            for dual drivers without extra surcharges.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Chat Input Bar -->
+                            <div class="p-space-sm bg-surface-container-low rounded-b-xl">
+                                <form class="flex items-center gap-space-xs"
+                                    onsubmit="event.preventDefault(); const input = this.querySelector('input'); if(input.value.trim()){ alert('Facie query logged: ' + input.value); input.value = ''; }">
+                                    <div class="relative flex-1">
+                                        <input
+                                            class="w-full pl-3 pr-8 py-2 rounded-lg bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary-container"
+                                            placeholder="Ask Facie or coordinate with the group..." type="text" />
+                                        <button
+                                            class="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+                                            type="button">
+                                            <span class="material-symbols-outlined text-[18px]">attachment</span>
+                                        </button>
+                                    </div>
+                                    <button
+                                        class="w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center hover:bg-primary transition-colors flex-shrink-0"
+                                        type="submit">
+                                        <span class="material-symbols-outlined text-[18px]">send</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+
+</html>
