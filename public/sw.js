@@ -1,7 +1,5 @@
-const CACHE_NAME = "facie-pwa-v2";
+const CACHE_NAME = "facie-pwa-v3";
 const OFFLINE_ASSETS = [
-  "/",
-  "/dashboard",
   "/manifest.webmanifest",
   "/brand/facie_logo_hd_transparent.png",
   "/brand/facie_app_icon_512.png",
@@ -31,7 +29,38 @@ self.addEventListener("fetch", (event) => {
   // Never cache dynamic API endpoints, affiliate redirects (/api/go/), or payment links (/api/pay/)
   if (url.pathname.startsWith("/api/")) return;
 
-  // Stale-while-revalidate for pages & assets so itineraries remain readable offline
+  const isNavigation =
+    request.mode === "navigate" ||
+    request.headers.get("accept")?.includes("text/html") ||
+    request.headers.has("rsc");
+
+  // Network-first for HTML & Next.js RSC navigations so new deployments render immediately,
+  // falling back to cache only when offline.
+  if (isNavigation) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === "basic") {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return response;
+        })
+        .catch(() =>
+          caches.match(request).then(
+            (cached) =>
+              cached ||
+              new Response("You appear to be offline and this page is not cached yet.", {
+                status: 503,
+                headers: { "Content-Type": "text/plain; charset=utf-8" },
+              })
+          )
+        )
+    );
+    return;
+  }
+
+  // Stale-while-revalidate for static assets & images
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
@@ -45,7 +74,7 @@ self.addEventListener("fetch", (event) => {
         .catch(
           () =>
             cached ||
-            new Response("You appear to be offline and this page is not cached yet.", {
+            new Response("You appear to be offline and this asset is not cached yet.", {
               status: 503,
               headers: { "Content-Type": "text/plain; charset=utf-8" },
             })
