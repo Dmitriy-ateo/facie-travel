@@ -297,7 +297,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
           ...prev,
           name: cleanName,
           initials: computeInitials(cleanName),
-          paymentHandle: prefs.paymentHandle.trim() || prev.paymentHandle,
+          paymentHandle: prefs.paymentHandle.trim(),
           defaultCurrency: prefs.defaultCurrency || prev.defaultCurrency,
         };
         saveToStorage(USER_PREFS_KEY, {

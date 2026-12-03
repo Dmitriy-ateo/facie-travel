@@ -277,3 +277,18 @@ export function applyInviteeStepReply(
     agentNote: "Updated your private onboarding preferences and re-synced group consensus!",
   };
 }
+
+const PLACEHOLDER_HOST_NAMES = new Set(["trip organizer", "your friend", "organizer", ""]);
+
+export function formatHostDisplayName(rawName: string): string {
+  const clean = rawName.trim();
+  if (PLACEHOLDER_HOST_NAMES.has(clean.toLowerCase())) {
+    return "Your friend";
+  }
+  return clean;
+}
+
+export function formatHostFirstName(rawName: string): string {
+  const display = formatHostDisplayName(rawName);
+  return display === "Your friend" ? display : display.split(" ")[0];
+}

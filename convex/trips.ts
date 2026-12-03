@@ -5,6 +5,7 @@ import {
   assertOrganizerAccess,
   assertRoomAccess,
   maskParticipantBudgets,
+  redactCardPanStrings,
 } from "./auth";
 
 /**
@@ -144,6 +145,20 @@ export const getRoomSnapshot = appQuery({
   },
 });
 
+function sanitizeRoomCreateInputs(
+  rawOrganizerName: string | undefined,
+  identityName: string | undefined,
+  expectedGroupSize: number | undefined
+): { organizerName: string; expectedGroupSize: number | undefined } {
+  const raw = rawOrganizerName?.trim() || identityName || "Your friend";
+  const organizerName = redactCardPanStrings(raw).slice(0, 60) || "Your friend";
+  const safeGroupSize =
+    typeof expectedGroupSize === "number" && Number.isFinite(expectedGroupSize)
+      ? Math.min(12, Math.max(1, Math.round(expectedGroupSize)))
+      : undefined;
+  return { organizerName, expectedGroupSize: safeGroupSize };
+}
+
 /**
  * Creates a new trip room from organizer setup and registers the organizer as a participant.
  */
@@ -194,7 +209,8 @@ export const createRoom = appMutation({
     if (!cleanSlug) {
       throw new Error("Invite slug is required.");
     }
-    const cleanOrganizerName = args.organizerName?.trim() || identity.name || "Your friend";
+    const { organizerName: cleanOrganizerName, expectedGroupSize: safeGroupSize } =
+      sanitizeRoomCreateInputs(args.organizerName, identity.name, args.expectedGroupSize);
     const existingSlug = await ctx.db
       .query("trips")
       .withIndex("by_invite_slug", (q) => q.eq("inviteSlug", cleanSlug))
@@ -204,7 +220,7 @@ export const createRoom = appMutation({
         await ctx.db.patch(existingSlug._id, {
           title: args.title,
           organizerName: cleanOrganizerName,
-          expectedGroupSize: args.expectedGroupSize ?? existingSlug.expectedGroupSize,
+          expectedGroupSize: safeGroupSize ?? existingSlug.expectedGroupSize,
           tripBrief: {
             rawPrompt: args.rawPrompt,
             estimatedBudgetPerPerson: args.targetRangeMax,
@@ -242,7 +258,7 @@ export const createRoom = appMutation({
       title: args.title,
       organizerId: identity.subject,
       organizerName,
-      expectedGroupSize: args.expectedGroupSize ?? 5,
+      expectedGroupSize: safeGroupSize ?? 5,
       tripBrief: {
         rawPrompt: args.rawPrompt,
         estimatedBudgetPerPerson: args.targetRangeMax,

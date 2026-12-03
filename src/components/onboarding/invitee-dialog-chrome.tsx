@@ -2,7 +2,11 @@
 
 import type { FormEvent } from "react";
 import { ArrowRight, Lock, RotateCcw, Send, Sparkles, Users } from "lucide-react";
-import { INVITEE_STEP_ORDER, type InviteeStep } from "@/lib/invitee-agent";
+import {
+  formatHostDisplayName,
+  INVITEE_STEP_ORDER,
+  type InviteeStep,
+} from "@/lib/invitee-agent";
 import type { TripRoom } from "@/lib/types";
 
 const STEP_LABELS: Record<InviteeStep, string> = {
@@ -86,11 +90,8 @@ export function InviteeEntryCard({
   onGuestGreetingChange: (v: string) => void;
   onStart: (e: FormEvent) => void;
 }) {
-  const isPlaceholderHost =
-    !trip.organizerName.trim() ||
-    ["trip organizer", "your friend", "organizer"].includes(trip.organizerName.trim().toLowerCase());
-  const displayHost = isPlaceholderHost ? "Your friend" : trip.organizerName.trim();
-  const hostInitial = isPlaceholderHost ? "F" : displayHost[0]?.toUpperCase() || "F";
+  const displayHost = formatHostDisplayName(trip.organizerName);
+  const hostInitial = displayHost === "Your friend" ? "F" : displayHost[0]?.toUpperCase() || "F";
 
   return (
     <form onSubmit={onStart} className="p-4 sm:p-5 text-left space-y-4">

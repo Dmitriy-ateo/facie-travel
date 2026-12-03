@@ -8,25 +8,11 @@ import { PlaneTakeoff } from "lucide-react";
 import { PublicFooter, PublicHeader } from "@/components/layout/public-chrome";
 import { InviteeChatDialog } from "@/components/onboarding/invitee-chat-dialog";
 import { getInvitePreviewRef, type InvitePreviewPayload } from "@/lib/convex-sync";
+import { formatHostDisplayName, formatHostFirstName } from "@/lib/invitee-agent";
 import { useFacieStore } from "@/lib/store";
 import type { TripRoom } from "@/lib/types";
 
 const HAS_CONVEX = Boolean(process.env.NEXT_PUBLIC_CONVEX_URL);
-
-const PLACEHOLDER_HOST_NAMES = new Set(["trip organizer", "your friend", "organizer", ""]);
-
-function formatHostDisplayName(rawName: string): string {
-  const clean = rawName.trim();
-  if (PLACEHOLDER_HOST_NAMES.has(clean.toLowerCase())) {
-    return "Your friend";
-  }
-  return clean;
-}
-
-function formatHostFirstName(rawName: string): string {
-  const display = formatHostDisplayName(rawName);
-  return display === "Your friend" ? display : display.split(" ")[0];
-}
 
 function mapPreviewToTripRoom(preview: InvitePreviewPayload): TripRoom {
   const firstWindow = preview.candidateWindows[0];
