@@ -93,6 +93,12 @@ export const resolveDisputeRef = makeFunctionReference<
   void
 >("expenses:resolveDispute");
 
+export const askCoOrganizerRef = makeFunctionReference<
+  "action",
+  { tripId: string; prompt: string },
+  { reply: string; source: "gateway" | "fallback" }
+>("ai:askCoOrganizer");
+
 /**
  * Local seed/demo IDs start with prefixes like `trip_`, `poll_`, `exp_`.
  * Real Convex document IDs are opaque base32 strings without underscores.
@@ -217,5 +223,22 @@ export function syncDisputeToConvex(
     void client
       .mutation(resolveDisputeRef, { tripId: trip.convexId, expenseId })
       .catch(() => undefined);
+  }
+}
+
+export async function askCoOrganizerViaConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  prompt: string
+): Promise<string | null> {
+  if (!client || !isConvexDocumentId(trip?.convexId)) return null;
+  try {
+    const res = await client.action(askCoOrganizerRef, {
+      tripId: trip.convexId,
+      prompt,
+    });
+    return res?.reply || null;
+  } catch {
+    return null;
   }
 }

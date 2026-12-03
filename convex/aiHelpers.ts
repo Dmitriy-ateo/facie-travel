@@ -1,0 +1,109 @@
+import { internalMutationGeneric, internalQueryGeneric } from "convex/server";
+import { v } from "convex/values";
+import { assertRoomAccess, redactCardPanStrings, type AppQueryCtx } from "./auth";
+
+function computeAnonymizedFloorCap(caps: number[], fallbackMax: number): number {
+  const valid = caps.filter((c) => Number.isFinite(c) && c > 0).sort((a, b) => a - b);
+  if (valid.length === 0) return fallbackMax;
+  const minCap = valid[0];
+  const maxCap = valid[valid.length - 1];
+  if (valid.length <= 4 || maxCap > minCap * 1.45) {
+    return minCap;
+  }
+  const p25Index = Math.max(0, Math.floor(valid.length * 0.25));
+  return valid[p25Index];
+}
+
+/**
+ * Loads strictly anonymized room context for the Co-Organizer LLM action.
+ * Enforces room membership via `assertRoomAccess` and NEVER returns individual
+ * `budgetMaxPrivate` values, emails, or private notes.
+ */
+export const getAnonymizedRoomContext = internalQueryGeneric({
+  args: { tripId: v.id("trips") },
+  handler: async (ctx, args) => {
+    const typedCtx = ctx as unknown as AppQueryCtx;
+    await assertRoomAccess(typedCtx, args.tripId);
+
+    const trip = await typedCtx.db.get(args.tripId);
+    if (!trip) throw new Error("Trip room not found.");
+
+    const [participants, polls, messages] = await Promise.all([
+      typedCtx.db
+        .query("trip_participants")
+        .withIndex("by_trip", (q) => q.eq("tripId", args.tripId))
+        .collect(),
+      typedCtx.db
+        .query("polls")
+        .withIndex("by_trip", (q) => q.eq("tripId", args.tripId))
+        .collect(),
+      typedCtx.db
+        .query("messages")
+        .withIndex("by_trip_and_scope", (q) =>
+          q.eq("tripId", args.tripId).eq("scope", "room_chat")
+        )
+        .collect(),
+    ]);
+
+    const active = participants.filter((p) => p.leftAt === undefined);
+    const floorCap = computeAnonymizedFloorCap(
+      active.map((p) => p.budgetMaxPrivate),
+      trip.budgetRule.targetRangeMax
+    );
+    const dietaryTags = Array.from(new Set(active.flatMap((p) => p.dietaryTags)));
+    const vibeTags = Array.from(new Set(active.flatMap((p) => p.travelVibe))).slice(0, 6);
+
+    return {
+      title: trip.title,
+      currency: trip.budgetRule.currency,
+      floorCapPerPerson: floorCap,
+      targetRangeMin: trip.budgetRule.targetRangeMin,
+      targetRangeMax: trip.budgetRule.targetRangeMax,
+      activeMemberCount: active.length,
+      expectedGroupSize: trip.expectedGroupSize ?? active.length,
+      destinations: trip.destinationCandidates.map((d) => ({
+        name: d.name,
+        votes: d.votes,
+        estimatedCostPerPerson: d.estimatedCostPerPerson,
+      })),
+      windows: trip.candidateWindows.map((w) => ({
+        label: w.label,
+        locked: w.locked,
+      })),
+      dietaryTags,
+      vibeTags,
+      openPolls: polls
+        .filter((p) => p.status === "open")
+        .map((p) => ({
+          title: p.title,
+          options: p.options.map((o) => `${o.label} (${o.voterUserIds.length} votes)`),
+        })),
+      recentMessages: messages.slice(-8).map((m) => ({
+        sender: m.senderId === "ai_agent" ? "Facie AI" : m.senderName.split(" ")[0],
+        content: redactCardPanStrings(m.content),
+      })),
+    };
+  },
+});
+
+export const recordAiMessage = internalMutationGeneric({
+  args: {
+    tripId: v.id("trips"),
+    content: v.string(),
+    cardType: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const clean = redactCardPanStrings(args.content.trim());
+    if (!clean) return;
+    await ctx.db.insert("messages", {
+      tripId: args.tripId,
+      scope: "room_chat",
+      senderId: "ai_agent",
+      senderName: "Facie AI",
+      senderRole: "Co-organizer",
+      content: clean.slice(0, 1200),
+      cardType: args.cardType,
+      createdAt: Date.now(),
+    });
+  },
+});

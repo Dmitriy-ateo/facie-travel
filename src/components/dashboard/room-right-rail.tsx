@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { ArrowRight, Bot, Lock, Receipt, Send, Wallet } from "lucide-react";
+import { ArrowRight, Bot, Lock, Receipt, Send, Sparkles, Wallet } from "lucide-react";
 import { RoomPollCard } from "@/components/dashboard/room-poll-card";
 import { SettlementModal } from "@/components/dashboard/settlement-modal";
+import { shouldTriggerCoOrganizer } from "@/lib/co-organizer";
 import { useFacieStore } from "@/lib/store";
 import {
   computeMemberBalances,
@@ -145,12 +146,14 @@ export function RoomRightRail({ trip, variant = "overview" }: RoomRightRailProps
     voteOnPoll,
     lockPollWinner,
     addRoomMessage,
+    askCoOrganizer,
     updateSettlementStatus,
     flagExpenseDispute,
     resolveExpenseDispute,
   } = useFacieStore();
 
   const [chatInput, setChatInput] = useState("");
+  const [aiThinking, setAiThinking] = useState(false);
   const [settleModalOpen, setSettleModalOpen] = useState(false);
 
   const balances = useMemo(
@@ -178,11 +181,26 @@ export function RoomRightRail({ trip, variant = "overview" }: RoomRightRailProps
   const myBalance = balances.find((b) => b.userId === currentUser.userId);
   const isOrganizer = trip.organizerId === currentUser.userId;
 
+  const dispatchMessage = async (raw: string, forceAi = false) => {
+    const clean = raw.trim();
+    if (!clean) return;
+    addRoomMessage(trip.slug, clean);
+    if (forceAi || shouldTriggerCoOrganizer(clean)) {
+      setAiThinking(true);
+      try {
+        await askCoOrganizer(trip.slug, clean);
+      } finally {
+        setAiThinking(false);
+      }
+    }
+  };
+
   const handleChatSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!chatInput.trim()) return;
-    addRoomMessage(trip.slug, chatInput);
+    if (!chatInput.trim() || aiThinking) return;
+    const msg = chatInput;
     setChatInput("");
+    void dispatchMessage(msg);
   };
 
   return (
@@ -276,6 +294,25 @@ export function RoomRightRail({ trip, variant = "overview" }: RoomRightRailProps
         </div>
 
         <div className="p-3 bg-surface-container-lowest border-t border-border-stone/50">
+          {aiThinking && (
+            <div className="flex items-center gap-1.5 text-[11px] text-secondary font-semibold px-1 pb-1.5">
+              <Sparkles className="w-3.5 h-3.5 animate-pulse" />
+              <span>Facie Co-Organizer is thinking...</span>
+            </div>
+          )}
+          <div className="flex items-center gap-1.5 pb-2 overflow-x-auto">
+            {["Suggest dinner under floor cap", "Summarize consensus"].map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                disabled={aiThinking}
+                onClick={() => void dispatchMessage(chip, true)}
+                className="shrink-0 px-2.5 py-1 rounded-full bg-surface-sandstone/80 hover:bg-secondary-container/60 text-[10px] font-semibold text-on-surface transition-colors disabled:opacity-50"
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
           <form onSubmit={handleChatSubmit} className="flex items-center gap-1.5">
             <input
               type="text"

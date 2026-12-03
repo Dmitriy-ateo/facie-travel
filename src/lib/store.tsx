@@ -11,8 +11,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { buildLocalCoOrganizerReply } from "./co-organizer";
 import { mapConvexSnapshotToTripRoom } from "./convex-mapper";
 import {
+  askCoOrganizerViaConvex,
   listMyTripsRef,
   syncDisputeToConvex,
   syncExpenseToConvex,
@@ -71,6 +73,7 @@ interface FacieStoreValue {
   voteOnPoll: (slug: string, pollId: string, optionId: string) => void;
   lockPollWinner: (slug: string, pollId: string, optionId?: string) => void;
   addRoomMessage: (slug: string, content: string, asAi?: boolean) => void;
+  askCoOrganizer: (slug: string, prompt: string) => Promise<void>;
   addCustomBooking: (slug: string, booking: TripBooking, alsoLogExpense: boolean) => void;
   logExpense: (slug: string, expense: Omit<TripExpense, "id" | "incurredAt" | "status">) => void;
   flagExpenseDispute: (slug: string, expenseId: string, note: string) => void;
@@ -244,6 +247,18 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     [updateTrip, currentUser, findTrip]
   );
 
+  const askCoOrganizer = useCallback(
+    async (slug: string, prompt: string) => {
+      const trip = findTrip(slug);
+      if (!trip) return;
+      const remoteReply = await askCoOrganizerViaConvex(convexRef.current, trip, prompt);
+      if (remoteReply) return;
+      const localReply = buildLocalCoOrganizerReply(trip, prompt);
+      updateTrip(slug, (t) => applyRoomMessage(t, localReply, currentUser, true));
+    },
+    [findTrip, updateTrip, currentUser]
+  );
+
   const addCustomBooking = useCallback(
     (slug: string, booking: TripBooking, alsoLogExpense: boolean) => {
       updateTrip(slug, (trip) => applyBookingCreation(trip, booking, alsoLogExpense));
@@ -317,6 +332,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
       voteOnPoll,
       lockPollWinner,
       addRoomMessage,
+      askCoOrganizer,
       addCustomBooking,
       logExpense,
       flagExpenseDispute,
@@ -335,6 +351,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
       voteOnPoll,
       lockPollWinner,
       addRoomMessage,
+      askCoOrganizer,
       addCustomBooking,
       logExpense,
       flagExpenseDispute,

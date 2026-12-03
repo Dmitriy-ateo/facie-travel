@@ -6,6 +6,7 @@ import {
   redactCardPanStrings,
 } from "@/lib/consensus-math";
 import { computeMemberBalances, simplifyDebts } from "@/lib/debt-simplification";
+import { buildLocalCoOrganizerReply, shouldTriggerCoOrganizer } from "@/lib/co-organizer";
 import { mapConvexSnapshotToTripRoom } from "@/lib/convex-mapper";
 import { isConvexDocumentId } from "@/lib/convex-sync";
 import { generateTripIcs } from "@/lib/export-ics";
@@ -634,5 +635,26 @@ describe("Convex Client Snapshot Mapper & ID Guard", () => {
     expect(mapped.slug).toBe("sicily-live");
     expect(mapped.participants[0].budgetMaxPrivate).toBe(1200);
     expect(mapped.participants[1].budgetMaxPrivate).toBeUndefined();
+  });
+});
+
+describe("Co-Organizer AI Trigger & Privacy-Safe Fallback", () => {
+  it("ignores /paid commands, triggers on AI questions, and never reveals individual private budgets", () => {
+    expect(shouldTriggerCoOrganizer("/paid 90 gelato")).toBe(false);
+    expect(shouldTriggerCoOrganizer("/expense 45 taxi")).toBe(false);
+    expect(shouldTriggerCoOrganizer("Suggest dinner under floor cap")).toBe(true);
+    expect(shouldTriggerCoOrganizer("Where should we stay?")).toBe(true);
+
+    const trip = {
+      ...SEED_TRIPS[0],
+      participants: [
+        { ...SEED_TRIPS[0].participants[0], budgetMaxPrivate: 2450 },
+        { ...SEED_TRIPS[0].participants[1], budgetMaxPrivate: 980 },
+      ],
+    };
+    const reply = buildLocalCoOrganizerReply(trip, "Summarize budget and consensus");
+    expect(reply).toContain("980");
+    expect(reply).not.toContain("2450");
+    expect(reply).not.toContain("2,450");
   });
 });
