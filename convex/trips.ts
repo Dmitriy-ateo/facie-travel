@@ -181,6 +181,8 @@ export const createRoom = appMutation({
         proposedByUserId: v.optional(v.string()),
       })
     ),
+    organizerName: v.optional(v.string()),
+    expectedGroupSize: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -192,6 +194,7 @@ export const createRoom = appMutation({
     if (!cleanSlug) {
       throw new Error("Invite slug is required.");
     }
+    const cleanOrganizerName = args.organizerName?.trim() || identity.name || "Your friend";
     const existingSlug = await ctx.db
       .query("trips")
       .withIndex("by_invite_slug", (q) => q.eq("inviteSlug", cleanSlug))
@@ -200,6 +203,8 @@ export const createRoom = appMutation({
       if (existingSlug.organizerId === identity.subject) {
         await ctx.db.patch(existingSlug._id, {
           title: args.title,
+          organizerName: cleanOrganizerName,
+          expectedGroupSize: args.expectedGroupSize ?? existingSlug.expectedGroupSize,
           tripBrief: {
             rawPrompt: args.rawPrompt,
             estimatedBudgetPerPerson: args.targetRangeMax,
@@ -231,13 +236,13 @@ export const createRoom = appMutation({
     }
 
     const now = Date.now();
-    const organizerName = identity.name || "Trip Organizer";
+    const organizerName = cleanOrganizerName;
     const tripId = await ctx.db.insert("trips", {
       inviteSlug: cleanSlug,
       title: args.title,
       organizerId: identity.subject,
       organizerName,
-      expectedGroupSize: 5,
+      expectedGroupSize: args.expectedGroupSize ?? 5,
       tripBrief: {
         rawPrompt: args.rawPrompt,
         estimatedBudgetPerPerson: args.targetRangeMax,

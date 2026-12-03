@@ -71,6 +71,8 @@ export const createRoomRef = makeFunctionReference<
     allowDestinationWriteIns: boolean;
     candidateWindows: TravelWindow[];
     destinationCandidates: DestinationCandidate[];
+    organizerName?: string;
+    expectedGroupSize?: number;
   },
   string
 >("trips:createRoom");
@@ -168,6 +170,8 @@ export function syncRoomCreateToConvex(
       allowDestinationWriteIns: room.allowDestinationWriteIns,
       candidateWindows: room.candidateWindows,
       destinationCandidates: room.destinationCandidates,
+      organizerName: room.organizerName,
+      expectedGroupSize: room.expectedGroupSize,
     })
     .then(onCreated)
     .catch(() => undefined);

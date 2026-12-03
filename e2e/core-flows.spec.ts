@@ -160,6 +160,8 @@ test.describe("Facie Travel Core E2E Flows", () => {
 
     await page.goto("/join/med-escape-123");
 
+    await page.getByLabel("Your name").fill("Elena Martinez");
+    await page.getByLabel("Your email").fill("elena@facie.name");
     await page.getByRole("button", { name: /start 60s alignment/i }).click();
     await page.getByRole("button", { name: /confirm dates/i }).click();
     await page.getByRole("button", { name: /confirm destination picks/i }).click();

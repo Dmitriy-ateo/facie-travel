@@ -86,16 +86,23 @@ export function InviteeEntryCard({
   onGuestGreetingChange: (v: string) => void;
   onStart: (e: FormEvent) => void;
 }) {
+  const isPlaceholderHost =
+    !trip.organizerName.trim() ||
+    ["trip organizer", "your friend", "organizer"].includes(trip.organizerName.trim().toLowerCase());
+  const displayHost = isPlaceholderHost ? "Your friend" : trip.organizerName.trim();
+  const hostInitial = isPlaceholderHost ? "F" : displayHost[0]?.toUpperCase() || "F";
+
   return (
     <form onSubmit={onStart} className="p-4 sm:p-5 text-left space-y-4">
       <div className="flex items-start gap-3">
         <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-display font-bold shrink-0 shadow-sm">
-          {trip.organizerName[0] || "D"}
+          {hostInitial}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <span className="font-display text-[15px] font-semibold text-on-surface">
-              {trip.organizerName} (Trip Organizer)
+              {displayHost}
+              <span className="text-on-surface-variant font-normal"> · Host</span>
             </span>
             <span className="text-[11px] font-semibold text-secondary px-2 py-0.5 rounded-full bg-secondary-container/60">
               Host Note

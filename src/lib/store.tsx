@@ -65,7 +65,11 @@ interface FacieStoreValue {
   currentUser: UserProfile;
   trips: TripRoom[];
   getTripBySlug: (slug: string) => TripRoom | undefined;
-  updateUserPreferences: (prefs: { paymentHandle: string; defaultCurrency: string }) => void;
+  updateUserPreferences: (prefs: {
+    name?: string;
+    paymentHandle: string;
+    defaultCurrency: string;
+  }) => void;
   createRoomFromOrganizerSetup: (room: TripRoom) => void;
   updateTrip: (slug: string, updater: (trip: TripRoom) => TripRoom) => void;
   deleteTrip: (slug: string) => void;
@@ -93,8 +97,8 @@ interface FacieStoreValue {
 
 const DEFAULT_USER: UserProfile = {
   userId: "user_organizer",
-  name: "Trip Organizer",
-  initials: "TO",
+  name: "Your friend",
+  initials: "YF",
   email: "",
   roleLabel: "Organizer",
   paymentHandle: "",
@@ -129,19 +133,23 @@ function readInitialLocalState(): {
   }
 }
 
+function computeInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  return (words[0]?.slice(0, 2) || "YF").toUpperCase();
+}
+
 function deriveProfileFromEmail(prev: UserProfile, email: string | null): UserProfile {
   if (!email) return prev;
-  const localPart = email.split("@")[0] || "Traveler";
+  const hasCustomName = Boolean(prev.name && prev.name !== "Your friend" && prev.name !== "Trip Organizer");
+  if (hasCustomName) return { ...prev, email };
+  const localPart = email.split("@")[0] || "";
   const words = localPart
     .split(/[._-]+/)
     .filter(Boolean)
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1));
-  const name = words.join(" ") || "Traveler";
-  const initials =
-    words.length >= 2
-      ? `${words[0][0]}${words[1][0]}`.toUpperCase()
-      : name.slice(0, 2).toUpperCase();
-  return { ...prev, email, name, initials };
+  const name = words.join(" ") || "Your friend";
+  return { ...prev, email, name, initials: computeInitials(name) };
 }
 
 const HAS_CONVEX = Boolean(process.env.NEXT_PUBLIC_CONVEX_URL);
@@ -268,23 +276,32 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
       setTrips(storedTrips);
     }
     if (prefs) {
-      setCurrentUser((prev) => ({
-        ...prev,
-        paymentHandle: prefs.paymentHandle || prev.paymentHandle,
-        defaultCurrency: prefs.defaultCurrency || prev.defaultCurrency,
-      }));
+      setCurrentUser((prev) => {
+        const cleanName = prefs.name?.trim();
+        return {
+          ...prev,
+          name: cleanName || prev.name,
+          initials: cleanName ? computeInitials(cleanName) : prev.initials,
+          paymentHandle: prefs.paymentHandle || prev.paymentHandle,
+          defaultCurrency: prefs.defaultCurrency || prev.defaultCurrency,
+        };
+      });
     }
   }, []);
 
   const updateUserPreferences = useCallback(
-    (prefs: { paymentHandle: string; defaultCurrency: string }) => {
+    (prefs: { name?: string; paymentHandle: string; defaultCurrency: string }) => {
       setCurrentUser((prev) => {
+        const cleanName = prefs.name !== undefined ? prefs.name.trim() || "Your friend" : prev.name;
         const next = {
           ...prev,
+          name: cleanName,
+          initials: computeInitials(cleanName),
           paymentHandle: prefs.paymentHandle.trim() || prev.paymentHandle,
           defaultCurrency: prefs.defaultCurrency || prev.defaultCurrency,
         };
         saveToStorage(USER_PREFS_KEY, {
+          name: next.name,
           paymentHandle: next.paymentHandle,
           defaultCurrency: next.defaultCurrency,
         });

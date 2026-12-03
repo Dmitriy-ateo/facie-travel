@@ -35,15 +35,15 @@ const STEP_PLACEHOLDERS: Record<InviteeStep, string> = {
 
 function useInviteeSessionDraft(trip: TripRoom) {
   const [draft, setDraft] = useState<InviteeDraft>(() => ({
-    guestName: "Elena Martinez",
-    guestEmail: "elena@example.com",
-    guestCity: "Milan (CET)",
-    selectedDays: [14, 15, 16, 17, 18],
+    guestName: "",
+    guestEmail: "",
+    guestCity: "",
+    selectedDays: [],
     localDestinations: trip.destinationCandidates,
-    votedDestIds: trip.destinationCandidates[0] ? [trip.destinationCandidates[0].id] : [],
+    votedDestIds: [],
     customDestinations: [],
-    budgetMaxPrivate: 1150,
-    selectedVibes: ["Relax & Coastal", "Balanced Pace", "Vegetarian", "Wine & Foodie"],
+    budgetMaxPrivate: trip.budgetRule.targetRangeMax || 1000,
+    selectedVibes: [],
     customRestrictions: [],
   }));
   const draftKey = `facie_invite_draft_${trip.slug}`;

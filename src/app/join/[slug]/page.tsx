@@ -13,9 +13,25 @@ import type { TripRoom } from "@/lib/types";
 
 const HAS_CONVEX = Boolean(process.env.NEXT_PUBLIC_CONVEX_URL);
 
+const PLACEHOLDER_HOST_NAMES = new Set(["trip organizer", "your friend", "organizer", ""]);
+
+function formatHostDisplayName(rawName: string): string {
+  const clean = rawName.trim();
+  if (PLACEHOLDER_HOST_NAMES.has(clean.toLowerCase())) {
+    return "Your friend";
+  }
+  return clean;
+}
+
+function formatHostFirstName(rawName: string): string {
+  const display = formatHostDisplayName(rawName);
+  return display === "Your friend" ? display : display.split(" ")[0];
+}
+
 function mapPreviewToTripRoom(preview: InvitePreviewPayload): TripRoom {
   const firstWindow = preview.candidateWindows[0];
   const topDest = preview.destinationCandidates[0];
+  const hostDisplay = formatHostDisplayName(preview.organizerName);
   return {
     convexId: preview.tripId,
     slug: preview.inviteSlug,
@@ -27,8 +43,8 @@ function mapPreviewToTripRoom(preview: InvitePreviewPayload): TripRoom {
     synopsis: preview.hostNote || `Join ${preview.title} on Facie Travel.`,
     coverGradient: "from-[#1c5e56] via-[#006b5d] to-[#a13e27]",
     organizerId: "organizer",
-    organizerName: preview.organizerName,
-    hostNote: preview.hostNote || "",
+    organizerName: hostDisplay,
+    hostNote: preview.hostNote || `Welcome to ${preview.title}!`,
     expectedGroupSize: preview.expectedGroupSize,
     status: "onboarding",
     currency: preview.budgetRule.currency,
@@ -40,20 +56,24 @@ function mapPreviewToTripRoom(preview: InvitePreviewPayload): TripRoom {
       ...preview.budgetRule,
       floorCapComputed: preview.budgetRule.targetRangeMax,
     },
-    participants: preview.onboardedFirstNames.map((firstName, idx) => ({
-      userId: `preview_${idx}`,
-      name: firstName,
-      initials: firstName.slice(0, 2).toUpperCase(),
-      role: idx === 0 ? "organizer" : "member",
-      roleBadge: idx === 0 ? "Organizer" : "Member",
-      depositPaid: 0,
-      quizCompleted: true,
-      selectedWindowIds: [],
-      availability: [],
-      votedDestinationIds: [],
-      travelVibe: [],
-      dietaryTags: [],
-    })),
+    participants: preview.onboardedFirstNames.map((firstName, idx) => {
+      const safeFirst =
+        firstName.trim().toLowerCase() === "trip" && idx === 0 ? "Host" : firstName.trim() || "Guest";
+      return {
+        userId: `preview_${idx}`,
+        name: safeFirst,
+        initials: safeFirst.slice(0, 2).toUpperCase(),
+        role: idx === 0 ? "organizer" : "member",
+        roleBadge: idx === 0 ? "Organizer" : "Member",
+        depositPaid: 0,
+        quizCompleted: true,
+        selectedWindowIds: [],
+        availability: [],
+        votedDestinationIds: [],
+        travelVibe: [],
+        dietaryTags: [],
+      };
+    }),
     itinerary: [],
     bookings: [],
     transportLegs: [],
@@ -135,7 +155,7 @@ function InvitePageBody({
               started ? "text-xl sm:text-2xl" : "text-3xl sm:text-4xl"
             }`}
           >
-            {trip.organizerName.split(" ")[0]} invited you to {trip.title}
+            {formatHostFirstName(trip.organizerName)} invited you to {trip.title}
           </h1>
 
           {!started && (
