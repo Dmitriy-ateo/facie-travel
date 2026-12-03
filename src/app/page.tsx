@@ -18,7 +18,9 @@ export default function MainPage() {
             started ? "py-5 sm:py-7 gap-4" : "justify-center py-12 sm:py-16 gap-8"
           }`}
         >
-          {!started && (
+          {started ? (
+            <h1 className="sr-only">Facie Trip Setup</h1>
+          ) : (
             <div className="text-center space-y-3.5 max-w-2xl mx-auto">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-lowest/90 border border-border-stone/70 shadow-xs text-on-surface-variant text-xs font-semibold">
                 <Sparkles className="w-3.5 h-3.5 text-primary" />

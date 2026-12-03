@@ -150,7 +150,7 @@ export function DialogComposerForm({
             value={input}
             onChange={(e) => onInputChange(e.target.value)}
             onKeyDown={(e) => {
-              if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+              if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !loading && input.trim()) {
                 e.preventDefault();
                 onStartChip(input);
               }

@@ -510,7 +510,7 @@ export function OrganizerChatDialog({
       {started && <DialogProgressHeader activeIdx={activeIdx} onReset={handleReset} />}
 
       {started && (
-        <div className="flex-1 overflow-y-auto p-5 sm:p-7 flex flex-col gap-6 max-h-[calc(100dvh-14rem)]">
+        <div className="flex-1 overflow-y-auto p-5 sm:p-7 flex flex-col gap-6 sm:max-h-[calc(100dvh-13rem)]">
           {turns.map((turn) =>
             turn.role === "user" ? (
               <UserTurnBubble key={turn.id} label="You (Organizer)" content={turn.text} />

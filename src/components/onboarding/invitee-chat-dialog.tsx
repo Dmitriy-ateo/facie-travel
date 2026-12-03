@@ -327,7 +327,7 @@ export function InviteeChatDialog({
             }}
           />
 
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-5">
+          <div className="flex-1 overflow-y-auto p-5 sm:p-7 flex flex-col gap-6 sm:max-h-[calc(100dvh-13rem)]">
             {turns.map((turn) =>
               turn.role === "user" ? (
                 <UserTurnBubble

@@ -8,7 +8,6 @@ import { AuthHeaderControl } from "@/components/auth/auth-modal";
 
 interface PublicHeaderProps {
   badgeText?: string;
-  pwaLabel?: string;
   secondaryLink?: { label: string; href: string };
 }
 

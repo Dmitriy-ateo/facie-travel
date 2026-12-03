@@ -35,35 +35,30 @@ const CARD_ACCENTS = [
   "from-[#8f4c1c] via-[#b86d28] to-[#d99543]",
 ];
 
+const ICON_RULES: ReadonlyArray<{
+  pattern: RegExp;
+  render: () => React.ReactNode;
+}> = [
+  { pattern: /bath|thermal|spa|coast|sea|beach|island|water/, render: () => <Waves className="w-3.5 h-3.5 shrink-0" /> },
+  { pattern: /castle|palace|old town|historic|architecture|culture|museum|grandeur/, render: () => <Landmark className="w-3.5 h-3.5 shrink-0" /> },
+  { pattern: /market|christmas|winter|new year|magic|festival/, render: () => <Sparkles className="w-3.5 h-3.5 shrink-0" /> },
+  { pattern: /hike|trail|walk|mountain|alps|ski/, render: () => <Footprints className="w-3.5 h-3.5 shrink-0" /> },
+  { pattern: /wine|vineyard/, render: () => <Wine className="w-3.5 h-3.5 shrink-0" /> },
+];
+
+const FALLBACK_ICON_MAP: Record<DestinationCandidate["highlightIcon"], () => React.ReactNode> = {
+  restaurant: () => <Utensils className="w-3.5 h-3.5 shrink-0" />,
+  hiking: () => <Footprints className="w-3.5 h-3.5 shrink-0" />,
+  waves: () => <Waves className="w-3.5 h-3.5 shrink-0" />,
+  wine: () => <Wine className="w-3.5 h-3.5 shrink-0" />,
+  sunny: () => <Sun className="w-3.5 h-3.5 shrink-0" />,
+};
+
 function ContextualHighlightIcon({ dest }: { dest: DestinationCandidate }) {
   const hay = `${dest.highlightText} ${dest.summaryLine}`.toLowerCase();
-  if (/bath|thermal|spa|coast|sea|beach|island|water/.test(hay)) {
-    return <Waves className="w-3.5 h-3.5 shrink-0" />;
-  }
-  if (/castle|palace|old town|historic|architecture|culture|museum|grandeur/.test(hay)) {
-    return <Landmark className="w-3.5 h-3.5 shrink-0" />;
-  }
-  if (/market|christmas|winter|new year|magic|festival/.test(hay)) {
-    return <Sparkles className="w-3.5 h-3.5 shrink-0" />;
-  }
-  if (/hike|trail|walk|mountain|alps|ski/.test(hay)) {
-    return <Footprints className="w-3.5 h-3.5 shrink-0" />;
-  }
-  if (/wine|vineyard/.test(hay)) {
-    return <Wine className="w-3.5 h-3.5 shrink-0" />;
-  }
-  switch (dest.highlightIcon) {
-    case "restaurant":
-      return <Utensils className="w-3.5 h-3.5 shrink-0" />;
-    case "hiking":
-      return <Footprints className="w-3.5 h-3.5 shrink-0" />;
-    case "waves":
-      return <Waves className="w-3.5 h-3.5 shrink-0" />;
-    case "wine":
-      return <Wine className="w-3.5 h-3.5 shrink-0" />;
-    default:
-      return <Sun className="w-3.5 h-3.5 shrink-0" />;
-  }
+  const matched = ICON_RULES.find((rule) => rule.pattern.test(hay));
+  if (matched) return <>{matched.render()}</>;
+  return <>{(FALLBACK_ICON_MAP[dest.highlightIcon] ?? FALLBACK_ICON_MAP.sunny)()}</>;
 }
 
 export function DestinationCardGrid({
@@ -176,7 +171,7 @@ export function DestinationCardGrid({
                     </span>
                     <span className="font-display text-sm font-bold text-on-surface tabular-nums">
                       ~{currencySymbol}
-                      {dest.estimatedCostPerPerson.toLocaleString()}
+                      {dest.estimatedCostPerPerson.toLocaleString("en-US")}
                       <span className="text-[11px] font-normal text-on-surface-variant"> /pp</span>
                     </span>
                   </div>

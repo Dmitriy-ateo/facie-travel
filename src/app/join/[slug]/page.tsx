@@ -162,7 +162,6 @@ export default function InvitePage() {
     <>
       <PublicHeader
         badgeText="Onboarding"
-        pwaLabel="Offline ready"
         secondaryLink={{ label: "Create Trip", href: "/" }}
       />
 
