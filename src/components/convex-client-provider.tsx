@@ -9,7 +9,7 @@ const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
 
 export function ConvexClientProvider({ children }: { children: ReactNode }) {
   const client = useMemo(
-    () => (convexUrl ? new ConvexReactClient(convexUrl) : null),
+    () => (convexUrl ? new ConvexReactClient(convexUrl, { unsavedChangesWarning: false }) : null),
     []
   );
 
