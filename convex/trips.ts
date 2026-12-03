@@ -197,6 +197,27 @@ export const createRoom = appMutation({
       .withIndex("by_invite_slug", (q) => q.eq("inviteSlug", cleanSlug))
       .first();
     if (existingSlug) {
+      if (existingSlug.organizerId === identity.subject) {
+        await ctx.db.patch(existingSlug._id, {
+          title: args.title,
+          tripBrief: {
+            rawPrompt: args.rawPrompt,
+            estimatedBudgetPerPerson: args.targetRangeMax,
+            currency: args.currency,
+          },
+          candidateWindows: args.candidateWindows,
+          destinationCandidates: args.destinationCandidates,
+          allowDestinationWriteIns: args.allowDestinationWriteIns,
+          budgetRule: {
+            mode: "floor_bound",
+            currency: args.currency,
+            targetRangeMin: args.targetRangeMin,
+            targetRangeMax: args.targetRangeMax,
+            decisionWindowHours: existingSlug.budgetRule.decisionWindowHours,
+          },
+        });
+        return existingSlug._id;
+      }
       throw new Error("Invite slug already exists.");
     }
 

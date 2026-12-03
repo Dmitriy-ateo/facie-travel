@@ -24,6 +24,7 @@ export function EmailOtpForm({
   const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [verified, setVerified] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const didInitEmailRef = useRef(Boolean(initialEmail));
@@ -64,6 +65,7 @@ export function EmailOtpForm({
 
   const handleVerifyCode = async (e: FormEvent) => {
     e.preventDefault();
+    if (verified || submitting) return;
     const digits = code.replace(/\D/g, "");
     if (digits.length !== 6) {
       setError("Enter the 6-digit code sent to your email.");
@@ -73,6 +75,7 @@ export function EmailOtpForm({
     setError(null);
     try {
       await verifyEmailOtp(email, digits);
+      setVerified(true);
       onAuthenticated?.(email);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invalid or expired code. Please try again.");
@@ -201,10 +204,16 @@ export function EmailOtpForm({
 
           <button
             type="submit"
-            disabled={submitting || code.length < 6}
+            disabled={submitting || verified || code.length < 6}
             className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-secondary text-white text-xs font-semibold shadow hover:bg-on-secondary-container transition-colors disabled:opacity-50"
           >
-            <span>{submitting ? "Verifying..." : submitLabel}</span>
+            <span>
+              {verified
+                ? "Verified! Finishing sign-in..."
+                : submitting
+                  ? "Verifying..."
+                  : submitLabel}
+            </span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
 
@@ -212,7 +221,7 @@ export function EmailOtpForm({
             <span>Didn&apos;t receive it?</span>
             <button
               type="button"
-              disabled={cooldown > 0 || submitting}
+              disabled={cooldown > 0 || submitting || verified}
               onClick={handleResend}
               className="inline-flex items-center gap-1 text-secondary font-semibold hover:underline disabled:opacity-50"
             >
