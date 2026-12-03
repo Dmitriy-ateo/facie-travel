@@ -15,6 +15,7 @@ import {
   Waves,
   Wine,
 } from "lucide-react";
+import { redactCardPanStrings } from "@/lib/consensus-math";
 import type { DestinationCandidate } from "@/lib/types";
 
 interface DestinationCardGridProps {
@@ -27,7 +28,6 @@ interface DestinationCardGridProps {
   onToggleWriteIns?: (allowed: boolean) => void;
   excludedIds?: string[];
   onSetDestinationApproved?: (id: string, approved: boolean) => void;
-  onRemoveDestination?: (id: string) => void;
   onAddDestination?: (name: string) => void;
   // Invitee voting controls
   votedIds?: string[];
@@ -214,7 +214,6 @@ export function DestinationCardGrid({
   onToggleWriteIns,
   excludedIds = [],
   onSetDestinationApproved,
-  onRemoveDestination,
   onAddDestination,
   votedIds = [],
   onToggleVote,
@@ -224,8 +223,21 @@ export function DestinationCardGrid({
   const [inviteeDisapprovedIds, setInviteeDisapprovedIds] = useState<string[]>([]);
 
   const handleAdd = () => {
-    if (!newName.trim()) return;
-    onAddDestination?.(newName.trim());
+    const clean = redactCardPanStrings(newName.trim());
+    if (!clean) return;
+    const existing = destinations.find(
+      (d) => d.name.trim().toLowerCase() === clean.toLowerCase()
+    );
+    if (existing) {
+      if (mode === "organizer") {
+        onSetDestinationApproved?.(existing.id, true);
+      } else {
+        setInviteeDisapprovedIds((prev) => prev.filter((x) => x !== existing.id));
+        if (!votedIds.includes(existing.id)) onToggleVote?.(existing.id);
+      }
+    } else {
+      onAddDestination?.(clean);
+    }
     setNewName("");
     setAdding(false);
   };
@@ -279,16 +291,12 @@ export function DestinationCardGrid({
                   onSetDestinationApproved?.(dest.id, true);
                 } else {
                   setInviteeDisapprovedIds((prev) => prev.filter((x) => x !== dest.id));
-                  if (!isVoted) onToggleVote?.(dest.id);
+                  onToggleVote?.(dest.id);
                 }
               }}
               onDisapprove={() => {
                 if (mode === "organizer") {
-                  if (onSetDestinationApproved) {
-                    onSetDestinationApproved(dest.id, false);
-                  } else {
-                    onRemoveDestination?.(dest.id);
-                  }
+                  onSetDestinationApproved?.(dest.id, false);
                 } else {
                   if (isVoted) onToggleVote?.(dest.id);
                   setInviteeDisapprovedIds((prev) =>

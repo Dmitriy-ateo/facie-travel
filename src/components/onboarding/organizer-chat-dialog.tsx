@@ -45,16 +45,19 @@ const STEP_PLACEHOLDERS: Record<IntakeStep, string> = {
 function WhereStepPanel({
   isCurrent,
   draft,
+  excludedDestIds,
+  onSetDestinationApproved,
   onUpdateDraft,
   onConfirmStep,
 }: {
   isCurrent: boolean;
   draft: OrganizerDraft;
+  excludedDestIds: string[];
+  onSetDestinationApproved: (id: string, approved: boolean) => void;
   onUpdateDraft: (updater: (d: OrganizerDraft) => OrganizerDraft) => void;
-  onConfirmStep: (step: IntakeStep, summaryLabel: string, draftOverride?: OrganizerDraft) => void;
+  onConfirmStep: (step: IntakeStep, summaryLabel: string) => void;
 }) {
-  const [excludedIds, setExcludedIds] = useState<string[]>([]);
-  const approved = draft.destinations.filter((d) => !excludedIds.includes(d.id));
+  const approved = draft.destinations.filter((d) => !excludedDestIds.includes(d.id));
 
   return (
     <div className="space-y-3.5">
@@ -63,13 +66,9 @@ function WhereStepPanel({
         disabled={!isCurrent}
         destinations={draft.destinations}
         allowWriteIns={draft.allowWriteIns}
-        excludedIds={excludedIds}
+        excludedIds={excludedDestIds}
         onToggleWriteIns={(val) => onUpdateDraft((d) => ({ ...d, allowWriteIns: val }))}
-        onSetDestinationApproved={(id, isApproved) =>
-          setExcludedIds((prev) =>
-            isApproved ? prev.filter((x) => x !== id) : prev.includes(id) ? prev : [...prev, id]
-          )
-        }
+        onSetDestinationApproved={onSetDestinationApproved}
         onAddDestination={(name) =>
           onUpdateDraft((d) => ({
             ...d,
@@ -101,14 +100,12 @@ function WhereStepPanel({
           <button
             type="button"
             disabled={approved.length === 0}
-            onClick={() => {
-              const filteredDraft = { ...draft, destinations: approved };
+            onClick={() =>
               onConfirmStep(
                 "where",
-                `Confirmed destinations: ${approved.map((d) => d.name.split(",")[0]).join(", ")}`,
-                filteredDraft
-              );
-            }}
+                `Confirmed destinations: ${approved.map((d) => d.name.split(",")[0]).join(", ")}`
+              )
+            }
             className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-secondary text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-on-secondary-container hover:shadow transition-all disabled:opacity-45"
           >
             <span>Confirm destinations ({approved.length})</span>
@@ -125,6 +122,8 @@ function AgentStepWidget({
   isCurrent,
   draft,
   copied,
+  excludedDestIds,
+  onSetDestinationApproved,
   onUpdateDraft,
   onConfirmStep,
   onAuthVerified,
@@ -135,8 +134,10 @@ function AgentStepWidget({
   isCurrent: boolean;
   draft: OrganizerDraft;
   copied: boolean;
+  excludedDestIds: string[];
+  onSetDestinationApproved: (id: string, approved: boolean) => void;
   onUpdateDraft: (updater: (d: OrganizerDraft) => OrganizerDraft) => void;
-  onConfirmStep: (step: IntakeStep, summaryLabel: string, draftOverride?: OrganizerDraft) => void;
+  onConfirmStep: (step: IntakeStep, summaryLabel: string) => void;
   onAuthVerified: (email: string) => void;
   onCopyInvite: () => void;
   onSyncRoom: () => void;
@@ -146,6 +147,8 @@ function AgentStepWidget({
       <WhereStepPanel
         isCurrent={isCurrent}
         draft={draft}
+        excludedDestIds={excludedDestIds}
+        onSetDestinationApproved={onSetDestinationApproved}
         onUpdateDraft={onUpdateDraft}
         onConfirmStep={onConfirmStep}
       />
@@ -383,6 +386,24 @@ function buildRoomFromOrganizerDraft(
   });
 }
 
+function toggleExcludedId(prev: string[], id: string, isApproved: boolean): string[] {
+  if (isApproved) return prev.filter((x) => x !== id);
+  return prev.includes(id) ? prev : [...prev, id];
+}
+
+function resolveWhereBaseDraft(
+  draft: OrganizerDraft,
+  activeStep: IntakeStep,
+  excludedDestIds: string[]
+): { baseDraft: OrganizerDraft; error?: string } {
+  if (activeStep !== "where" || excludedDestIds.length === 0) return { baseDraft: draft };
+  const approved = draft.destinations.filter((d) => !excludedDestIds.includes(d.id));
+  if (approved.length === 0) {
+    return { baseDraft: draft, error: "Approve at least 1 destination before continuing." };
+  }
+  return { baseDraft: { ...draft, destinations: approved } };
+}
+
 export function OrganizerChatDialog({
   started,
   onStartedChange,
@@ -404,6 +425,7 @@ export function OrganizerChatDialog({
   const [currentStep, setCurrentStep] = useState<IntakeStep>("where");
   const [turns, setTurns] = useState<AgentTurn[]>([]);
   const [copied, setCopied] = useState(false);
+  const [excludedDestIds, setExcludedDestIds] = useState<string[]>([]);
 
   useEffect(() => {
     if (started) {
@@ -442,6 +464,7 @@ export function OrganizerChatDialog({
       );
 
       if (sessionIdRef.current !== mySession) return;
+      setExcludedDestIds([]);
       setDraft(nextDraft);
       setCurrentStep("where");
       setTurns(buildFirstWhereTurns(userTurn, nextDraft));
@@ -460,19 +483,19 @@ export function OrganizerChatDialog({
     }
   };
 
-  const advanceStep = (
-    rawMessage: string,
-    explicitStep?: IntakeStep,
-    fromControl = false,
-    draftOverride?: OrganizerDraft
-  ) => {
-    const baseDraft = draftOverride ?? draft;
-    if (!baseDraft) return;
+  const advanceStep = (rawMessage: string, explicitStep?: IntakeStep, fromControl = false) => {
+    if (!draft) return;
     const sanitized = redactCardPanStrings(rawMessage.trim());
     if (!sanitized) return;
 
     const activeStep = explicitStep ?? currentStep;
     if (activeStep === "auth") return;
+    const { baseDraft, error: whereErr } = resolveWhereBaseDraft(draft, activeStep, excludedDestIds);
+    if (whereErr) {
+      setError(whereErr);
+      return;
+    }
+    setError(null);
     const { nextDraft, nextStep, agentNote } = applyUserStepReply(
       baseDraft,
       activeStep,
@@ -480,6 +503,7 @@ export function OrganizerChatDialog({
       Date.now(),
       { fromControl, isAuthenticated }
     );
+    if (activeStep === "where" && nextStep !== "where") setExcludedDestIds([]);
 
     setDraft(nextDraft);
     setCurrentStep(nextStep);
@@ -513,6 +537,7 @@ export function OrganizerChatDialog({
     setLoading(false);
     setTurns([]);
     setDraft(null);
+    setExcludedDestIds([]);
     setCurrentStep("where");
     setInput("");
     setError(null);
@@ -572,6 +597,10 @@ export function OrganizerChatDialog({
                     isCurrent={turn.stepWidget === currentStep}
                     draft={draft}
                     copied={copied}
+                    excludedDestIds={excludedDestIds}
+                    onSetDestinationApproved={(id, isApproved) =>
+                      setExcludedDestIds((prev) => toggleExcludedId(prev, id, isApproved))
+                    }
                     onUpdateDraft={(updater) =>
                       setDraft((prev) => {
                         if (!prev) return prev;
@@ -580,9 +609,7 @@ export function OrganizerChatDialog({
                         return updated;
                       })
                     }
-                    onConfirmStep={(step, summary, draftOverride) =>
-                      advanceStep(summary, step, true, draftOverride)
-                    }
+                    onConfirmStep={(step, summary) => advanceStep(summary, step, true)}
                     onAuthVerified={handleAuthVerified}
                     onCopyInvite={handleCopyInvite}
                     onSyncRoom={() => draft && persistRoom(draft)}
