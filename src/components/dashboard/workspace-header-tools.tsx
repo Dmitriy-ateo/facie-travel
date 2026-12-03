@@ -26,14 +26,20 @@ export function WorkspaceSearchBox({ compact = false }: { compact?: boolean }) {
   }, [trips, query]);
 
   return (
-    <div className="relative max-w-md w-full">
+    <div
+      className="relative max-w-md w-full"
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+          setFocused(false);
+        }
+      }}
+    >
       <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" />
       <input
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => window.setTimeout(() => setFocused(false), 150)}
         placeholder="Search trips, itineraries, flights..."
         aria-label="Search trips, itineraries, flights"
         className={`w-full pl-9 pr-4 ${

@@ -62,6 +62,12 @@ function buildFallbackReply(ctx: AnonymizedRoomContext, prompt: string): string 
   return `Got it! For ${ctx.title} (${topDest}, ${activeWin}), I've kept recommendations aligned with your group's ${ctx.currency} ${ctx.floorCapPerPerson}/pp floor-bound cap${dietaryNote}. Use "/paid 90 dinner" anytime to log a shared expense.`;
 }
 
+function resolveGatewayCompletionsUrl(): string {
+  const raw = (process.env.VERCEL_AI_GATEWAY_URL || "https://ai-gateway.vercel.sh/v1").trim();
+  if (raw.endsWith("/chat/completions")) return raw;
+  return `${raw.replace(/\/+$/, "")}/chat/completions`;
+}
+
 async function callVercelAiGateway(
   context: AnonymizedRoomContext,
   prompt: string
@@ -69,8 +75,7 @@ async function callVercelAiGateway(
   const apiKey = process.env.VERCEL_AI_GATEWAY_KEY;
   if (!apiKey) return null;
 
-  const gatewayUrl =
-    process.env.VERCEL_AI_GATEWAY_URL || "https://ai-gateway.vercel.sh/v1/chat/completions";
+  const gatewayUrl = resolveGatewayCompletionsUrl();
   const model = process.env.FACIE_COORGANIZER_MODEL || "google/gemini-2.0-flash";
 
   const systemPrompt = [
@@ -134,7 +139,7 @@ export const askCoOrganizer = actionGeneric({
     prompt: v.string(),
   },
   handler: async (ctx, args) => {
-    const cleanPrompt = redactPan(args.prompt.trim());
+    const cleanPrompt = redactPan(args.prompt.trim()).slice(0, 1000);
     if (!cleanPrompt) {
       throw new Error("Prompt is required.");
     }

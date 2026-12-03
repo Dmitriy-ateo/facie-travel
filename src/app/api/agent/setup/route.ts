@@ -28,8 +28,10 @@ async function tryGatewaySetup(
   const apiKey = process.env.VERCEL_AI_GATEWAY_KEY;
   if (!apiKey) return null;
 
-  const gatewayUrl =
-    process.env.VERCEL_AI_GATEWAY_URL || "https://ai-gateway.vercel.sh/v1/chat/completions";
+  const rawGateway = (process.env.VERCEL_AI_GATEWAY_URL || "https://ai-gateway.vercel.sh/v1").trim();
+  const gatewayUrl = rawGateway.endsWith("/chat/completions")
+    ? rawGateway
+    : `${rawGateway.replace(/\/+$/, "")}/chat/completions`;
   const model = process.env.FACIE_SETUP_MODEL || "google/gemini-2.0-flash";
 
   try {
