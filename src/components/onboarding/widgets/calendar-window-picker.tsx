@@ -67,26 +67,26 @@ function getWindowDayRange(
 
 function getDayCellClasses(args: {
   isSelected: boolean;
-  prevSelected: boolean;
-  nextSelected: boolean;
+  isRangeStart: boolean;
+  isRangeEnd: boolean;
+  col: number;
   isWeekend: boolean;
   inW1: boolean;
   inW2: boolean;
 }): string {
-  const { isSelected, prevSelected, nextSelected, isWeekend, inW1, inW2 } = args;
+  const { isSelected, isRangeStart, isRangeEnd, col, isWeekend, inW1, inW2 } = args;
   if (isSelected) {
-    const isStart = !prevSelected;
-    const isEnd = !nextSelected;
-    if (isStart && isEnd) {
+    if (isRangeStart && isRangeEnd) {
       return "rounded-xl bg-secondary text-white font-bold shadow-xs";
     }
-    if (isStart) {
-      return "rounded-l-xl rounded-r-none bg-secondary text-white font-bold shadow-xs";
+    if (isRangeStart) {
+      return `${col === 6 ? "rounded-xl" : "rounded-l-xl rounded-r-none"} bg-secondary text-white font-bold shadow-xs`;
     }
-    if (isEnd) {
-      return "rounded-r-xl rounded-l-none bg-secondary text-white font-bold shadow-xs";
+    if (isRangeEnd) {
+      return `${col === 0 ? "rounded-xl" : "rounded-r-xl rounded-l-none"} bg-secondary text-white font-bold shadow-xs`;
     }
-    return "rounded-none bg-secondary/15 text-on-secondary-fixed font-semibold hover:bg-secondary/25";
+    const edgeRounding = col === 0 ? "rounded-l-xl" : col === 6 ? "rounded-r-xl" : "rounded-none";
+    return `${edgeRounding} bg-secondary/15 text-on-secondary-fixed font-semibold hover:bg-secondary/25`;
   }
 
   if (inW1) {
@@ -138,7 +138,11 @@ export function CalendarWindowPicker({
               </h3>
               <p className="text-[11px] text-on-surface-variant flex items-center gap-1">
                 <Clock className="w-3 h-3" />
-                <span>{meta.tz} · Tap any dates to customize</span>
+                <span>
+                  {monthLabel && monthLabel.includes(meta.tz)
+                    ? "Tap any dates to customize"
+                    : `${meta.tz} · Tap any dates to customize`}
+                </span>
               </p>
             </div>
           </div>
@@ -171,12 +175,13 @@ export function CalendarWindowPicker({
             const col = (firstWeekdayOffset + day - 1) % 7;
             const isWeekend = col >= 5;
             const isSelected = selectedSet.has(day);
-            const prevSelected = col > 0 && selectedSet.has(day - 1);
-            const nextSelected = col < 6 && selectedSet.has(day + 1);
+            const isRangeStart = isSelected && !selectedSet.has(day - 1);
+            const isRangeEnd = isSelected && !selectedSet.has(day + 1);
             const cellClasses = getDayCellClasses({
               isSelected,
-              prevSelected,
-              nextSelected,
+              isRangeStart,
+              isRangeEnd,
+              col,
               isWeekend,
               inW1: isInRange(day, range1),
               inW2: isInRange(day, range2),
@@ -188,6 +193,7 @@ export function CalendarWindowPicker({
                 type="button"
                 disabled={disabled}
                 onClick={() => onToggleDay(day)}
+                aria-label={`${meta.monthTitle} ${day}`}
                 aria-pressed={isSelected}
                 className={`h-9 sm:h-10 transition-all tabular-nums disabled:cursor-default ${cellClasses}`}
               >
@@ -256,7 +262,13 @@ export function CalendarWindowPicker({
                       win.locked ? "text-white/85" : "text-on-surface-variant"
                     }`}
                   >
-                    {win.locked ? "Included in group date poll" : "Tap to include this window"}
+                    {mode === "invitee"
+                      ? win.locked
+                        ? "Works for you"
+                        : "Tap if these dates work"
+                      : win.locked
+                        ? "Included in group date poll"
+                        : "Tap to include this window"}
                   </div>
                 </div>
                 <span

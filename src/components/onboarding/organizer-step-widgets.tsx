@@ -145,6 +145,7 @@ export function GroupCrewWidget({
                 <button
                   key={size}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => onChangeSize(size)}
                   className={`px-3 py-1 rounded-full text-xs font-semibold transition-all tabular-nums ${
                     isSelected
