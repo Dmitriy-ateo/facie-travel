@@ -4,27 +4,37 @@ import Link from "next/link";
 import {
   ArrowRight,
   Check,
+  Coffee,
   Copy,
+  Landmark,
   Leaf,
   Lock,
+  Mountain,
   PartyPopper,
   Plus,
-  Scale,
+  Utensils,
   Waves,
   Wine,
 } from "lucide-react";
 import { EmailOtpForm } from "@/components/auth/email-otp-form";
+import {
+  SharedVibeCardGrid,
+  type VibeCardOption,
+} from "@/components/onboarding/shared-dialog-chrome";
 import { CalendarWindowPicker } from "@/components/onboarding/widgets/calendar-window-picker";
 import { DestinationCardGrid } from "@/components/onboarding/widgets/destination-card-grid";
 import { getWindowDaysInMonth } from "@/lib/organizer-agent";
 import type { InviteeDraft, InviteeStep } from "@/lib/invitee-agent";
 import type { TripRoom } from "@/lib/types";
 
-const VIBE_OPTIONS = [
-  { id: "Relax & Coastal", label: "Relax & Coastal", icon: Waves },
-  { id: "Balanced Pace", label: "Balanced Pace", icon: Scale },
-  { id: "Vegetarian", label: "Vegetarian", icon: Leaf },
-  { id: "Wine & Foodie", label: "Wine & Foodie", icon: Wine },
+const INVITEE_VIBE_OPTIONS: ReadonlyArray<VibeCardOption> = [
+  { id: "Relax & Coastal", label: "Relax & Coastal", subtitle: "Sun, sea & coves", icon: () => <Waves className="w-4 h-4" /> },
+  { id: "Wine & Foodie", label: "Wine & Foodie", subtitle: "Local tables & markets", icon: () => <Utensils className="w-4 h-4" /> },
+  { id: "Hiking & Nature", label: "Hiking & Nature", subtitle: "Trails & scenic views", icon: () => <Mountain className="w-4 h-4" /> },
+  { id: "Culture & Cities", label: "Culture & Cities", subtitle: "Old towns & museums", icon: () => <Landmark className="w-4 h-4" /> },
+  { id: "Balanced Pace", label: "Balanced Pace", subtitle: "Slow mornings & cafés", icon: () => <Coffee className="w-4 h-4" /> },
+  { id: "Vegetarian", label: "Vegetarian", subtitle: "Plant-forward dining", icon: () => <Leaf className="w-4 h-4" /> },
+  { id: "Nightlife & Bars", label: "Nightlife & Bars", subtitle: "Rooftops & late nights", icon: () => <Wine className="w-4 h-4" /> },
 ];
 
 export function InviteeBudgetWidget({
@@ -43,18 +53,18 @@ export function InviteeBudgetWidget({
   onConfirm: () => void;
 }) {
   return (
-    <div className="bg-surface-container-lowest rounded-xl p-4 border border-border-stone space-y-3">
-      <div className="flex items-start gap-2.5 p-3 rounded-lg bg-secondary-container/40 border border-secondary/20">
+    <div className="bg-surface-container-lowest rounded-2xl p-4 sm:p-5 ring-1 ring-border-stone/70 shadow-xs space-y-4">
+      <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-secondary-container/40 ring-1 ring-secondary/20">
         <Lock className="w-4 h-4 text-secondary shrink-0 mt-0.5" />
-        <p className="text-[11px] text-on-secondary-container leading-relaxed">
+        <p className="text-xs text-on-secondary-container leading-relaxed">
           <strong>100% Private (Self + AI only).</strong> Your number is NEVER shown to friends or
           raw in chat. Facie uses it only to anchor the group&apos;s floor-bound rule.
         </p>
       </div>
 
-      <div className="bg-surface-container-low rounded-lg p-3.5">
-        <div className="flex items-baseline justify-between mb-2">
-          <span className="text-xs font-medium text-on-surface-variant">
+      <div className="bg-surface-container-low/80 rounded-xl p-4">
+        <div className="flex items-baseline justify-between mb-2.5">
+          <span className="text-xs font-semibold text-on-surface-variant">
             Your comfortable max ceiling
           </span>
           <span className="font-display text-2xl text-primary font-bold tabular-nums">
@@ -73,7 +83,7 @@ export function InviteeBudgetWidget({
           aria-label="Private maximum budget per person"
           className="w-full accent-primary cursor-pointer"
         />
-        <div className="flex justify-between mt-1 text-[11px] text-on-surface-variant tabular-nums">
+        <div className="flex justify-between mt-1.5 text-[11px] text-on-surface-variant tabular-nums">
           <span>€400</span>
           <span className="text-secondary font-semibold">
             Group target: €{targetRangeMin.toLocaleString("en-US")}–€
@@ -88,10 +98,10 @@ export function InviteeBudgetWidget({
           <button
             type="button"
             onClick={onConfirm}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-secondary text-white text-xs font-semibold hover:bg-on-secondary-container transition-colors"
+            className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-secondary text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-on-secondary-container hover:shadow transition-all"
           >
             <span>Lock private cap</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
           </button>
         </div>
       )}
@@ -123,29 +133,16 @@ export function InviteeVibeWidget({
   onConfirm: () => void;
 }) {
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
-        {VIBE_OPTIONS.map((opt) => {
-          const Icon = opt.icon;
-          const active = selectedVibes.includes(opt.id);
-          return (
-            <button
-              key={opt.id}
-              type="button"
-              disabled={disabled}
-              onClick={() => onToggleVibe(opt.id)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors ${
-                active
-                  ? "bg-secondary text-white shadow-xs"
-                  : "bg-surface-sandstone text-on-surface-variant hover:bg-surface-container-high"
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{opt.label}</span>
-            </button>
-          );
-        })}
+    <div className="space-y-4">
+      <SharedVibeCardGrid
+        heading="Pick your travel vibe & dining preferences:"
+        options={INVITEE_VIBE_OPTIONS}
+        selectedIds={selectedVibes}
+        disabled={disabled}
+        onToggle={onToggleVibe}
+      />
 
+      <div className="flex flex-wrap items-center gap-2 px-1">
         {customRestrictions.map((tag) => (
           <span
             key={tag}
@@ -164,13 +161,13 @@ export function InviteeVibeWidget({
                 onChange={(e) => onRestrictionInputChange(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && onAddRestriction()}
                 placeholder="e.g. Gluten-free"
-                className="px-2.5 py-1 text-xs rounded-full border border-border-stone bg-surface-container-lowest focus:outline-none focus:border-secondary"
+                className="px-3 py-1.5 text-xs rounded-xl border border-border-stone bg-surface-container-lowest focus:outline-none focus:border-secondary"
                 autoFocus
               />
               <button
                 type="button"
                 onClick={onAddRestriction}
-                className="px-2.5 py-1 rounded-full bg-secondary text-white text-xs font-semibold"
+                className="px-3 py-1.5 rounded-xl bg-secondary text-white text-xs font-semibold"
               >
                 Add
               </button>
@@ -179,23 +176,23 @@ export function InviteeVibeWidget({
             <button
               type="button"
               onClick={() => onSetAddingRestriction(true)}
-              className="px-3 py-1.5 rounded-full bg-surface-sandstone text-on-surface-variant text-xs font-medium hover:bg-surface-container-high transition-colors inline-flex items-center gap-1"
+              className="px-3 py-1.5 rounded-xl bg-surface-container-low ring-1 ring-border-stone/70 text-on-surface-variant text-xs font-semibold hover:text-secondary hover:ring-secondary/50 transition-colors inline-flex items-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" />
-              Add restriction
+              Add dietary or access note
             </button>
           ))}
       </div>
 
       {!disabled && (
-        <div className="flex justify-end">
+        <div className="flex justify-end pt-1">
           <button
             type="button"
             onClick={onConfirm}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-white text-xs font-semibold shadow hover:bg-on-primary-fixed-variant transition-colors"
+            className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-primary-container text-white text-xs sm:text-sm font-semibold shadow-sm hover:shadow-md transition-all"
           >
             <span>Finish &amp; Join Trip Room</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
           </button>
         </div>
       )}
@@ -404,14 +401,14 @@ export function InviteeStepWidget({
           overlapSummary={`Aligned with ${onboardedCount} friends`}
         />
         {isCurrent && (
-          <div className="flex justify-end">
+          <div className="flex justify-end pt-1">
             <button
               type="button"
               onClick={() => onConfirmStep("dates", `Available: ${dateSummary}`)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-secondary text-white text-xs font-semibold hover:bg-on-secondary-container transition-colors"
+              className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-secondary text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-on-secondary-container hover:shadow transition-all"
             >
               <span>Confirm dates</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
         )}
@@ -462,7 +459,7 @@ export function InviteeStepWidget({
           }}
         />
         {isCurrent && (
-          <div className="flex justify-end">
+          <div className="flex justify-end pt-1">
             <button
               type="button"
               onClick={() => {
@@ -472,10 +469,10 @@ export function InviteeStepWidget({
                   .join(", ");
                 onConfirmStep("destinations", `Voted for: ${picks || "Flexible"}`);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-secondary text-white text-xs font-semibold hover:bg-on-secondary-container transition-colors"
+              className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-secondary text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-on-secondary-container hover:shadow transition-all"
             >
               <span>Confirm destination picks</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
         )}

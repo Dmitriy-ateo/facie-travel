@@ -128,29 +128,27 @@ function InvitePageBody({
           started ? "py-5 gap-4" : "justify-center py-10 gap-6"
         }`}
       >
-        <div className="text-center">
-          {!started && (
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-fixed/60 border border-primary-container/30 text-on-primary-fixed text-[11px] font-semibold mb-4">
+        {started ? (
+          <h1 className="sr-only">
+            {formatHostFirstName(trip.organizerName)} invited you to {trip.title}
+          </h1>
+        ) : (
+          <div className="text-center space-y-3 max-w-2xl mx-auto">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-lowest/90 border border-border-stone/70 shadow-xs text-on-surface-variant text-xs font-semibold">
               <PlaneTakeoff className="w-3.5 h-3.5 text-primary" />
               <span>60-Second Group Alignment</span>
             </div>
-          )}
 
-          <h1
-            className={`font-display text-on-surface font-bold tracking-tight transition-all ${
-              started ? "text-xl sm:text-2xl" : "text-3xl sm:text-4xl"
-            }`}
-          >
-            {formatHostFirstName(trip.organizerName)} invited you to {trip.title}
-          </h1>
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-on-surface tracking-tight leading-[1.12]">
+              {formatHostFirstName(trip.organizerName)} invited you to {trip.title}
+            </h1>
 
-          {!started && (
-            <p className="mt-2 text-on-surface-variant text-sm sm:text-[15px] max-w-2xl mx-auto">
+            <p className="text-on-surface-variant text-sm sm:text-base leading-relaxed">
               {trip.dateRangeLabel} · Chat with Facie step by step in under a minute to align
               dates, destinations, and your private floor-bound budget cap.
             </p>
-          )}
-        </div>
+          </div>
+        )}
 
         <InviteeChatDialog trip={trip} started={started} onStartedChange={setStarted} />
       </div>

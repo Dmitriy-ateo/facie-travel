@@ -22,20 +22,19 @@ import {
   Waves,
   Wine,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import {
+  SharedVibeCardGrid,
+  type VibeCardOption,
+} from "@/components/onboarding/shared-dialog-chrome";
 import type { OrganizerDraft } from "@/lib/organizer-agent";
 
-const VIBE_OPTIONS: ReadonlyArray<{
-  tag: string;
-  subtitle: string;
-  icon: () => ReactNode;
-}> = [
-  { tag: "Beach & Coastal", subtitle: "Sun, sea & coves", icon: () => <Waves className="w-4 h-4" /> },
-  { tag: "Food & Wine", subtitle: "Local tables & markets", icon: () => <Utensils className="w-4 h-4" /> },
-  { tag: "Hiking & Nature", subtitle: "Trails & scenic views", icon: () => <Mountain className="w-4 h-4" /> },
-  { tag: "Culture & Cities", subtitle: "Old towns & museums", icon: () => <Landmark className="w-4 h-4" /> },
-  { tag: "Relaxed Pace", subtitle: "Slow mornings & cafés", icon: () => <Coffee className="w-4 h-4" /> },
-  { tag: "Nightlife & Bars", subtitle: "Rooftops & late nights", icon: () => <Wine className="w-4 h-4" /> },
+const VIBE_OPTIONS: ReadonlyArray<VibeCardOption> = [
+  { id: "Beach & Coastal", label: "Beach & Coastal", subtitle: "Sun, sea & coves", icon: () => <Waves className="w-4 h-4" /> },
+  { id: "Food & Wine", label: "Food & Wine", subtitle: "Local tables & markets", icon: () => <Utensils className="w-4 h-4" /> },
+  { id: "Hiking & Nature", label: "Hiking & Nature", subtitle: "Trails & scenic views", icon: () => <Mountain className="w-4 h-4" /> },
+  { id: "Culture & Cities", label: "Culture & Cities", subtitle: "Old towns & museums", icon: () => <Landmark className="w-4 h-4" /> },
+  { id: "Relaxed Pace", label: "Relaxed Pace", subtitle: "Slow mornings & cafés", icon: () => <Coffee className="w-4 h-4" /> },
+  { id: "Nightlife & Bars", label: "Nightlife & Bars", subtitle: "Rooftops & late nights", icon: () => <Wine className="w-4 h-4" /> },
 ];
 
 const GROUP_PRESETS = [2, 4, 6, 8];
@@ -161,60 +160,14 @@ export function GroupCrewWidget({
         )}
       </div>
 
-      {/* Visual Vibe Card Grid */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between px-1">
-          <span className="text-xs font-semibold text-on-surface-variant">
-            Pick your group&apos;s travel vibe (select as many as fit):
-          </span>
-          <span className="text-[11px] font-bold text-secondary tabular-nums">
-            {vibeTags.length} selected
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-          {VIBE_OPTIONS.map((vibe) => {
-            const active = vibeTags.includes(vibe.tag);
-            return (
-              <button
-                key={vibe.tag}
-                type="button"
-                disabled={disabled}
-                aria-pressed={active}
-                onClick={() => onToggleVibe(vibe.tag)}
-                className={`group relative flex items-start gap-2.5 p-3 rounded-2xl text-left transition-all disabled:cursor-default ${
-                  active
-                    ? "bg-secondary/10 ring-2 ring-secondary shadow-xs"
-                    : "bg-surface-container-lowest ring-1 ring-border-stone/70 hover:ring-secondary/50 hover:bg-surface-container-low/50"
-                }`}
-              >
-                <span
-                  className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                    active
-                      ? "bg-secondary text-white"
-                      : "bg-surface-sandstone/80 text-on-surface-variant group-hover:text-secondary"
-                  }`}
-                >
-                  {vibe.icon()}
-                </span>
-                <div className="min-w-0 flex-1 pr-4">
-                  <div className="text-xs font-bold text-on-surface leading-snug">
-                    {vibe.tag}
-                  </div>
-                  <div className="text-[11px] text-on-surface-variant leading-tight mt-0.5">
-                    {vibe.subtitle}
-                  </div>
-                </div>
-                {active && (
-                  <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-secondary text-white flex items-center justify-center">
-                    <Check className="w-2.5 h-2.5 stroke-[3]" />
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {/* Shared Visual Vibe Card Grid */}
+      <SharedVibeCardGrid
+        heading="Pick your group's travel vibe (select as many as fit):"
+        options={VIBE_OPTIONS}
+        selectedIds={vibeTags}
+        disabled={disabled}
+        onToggle={onToggleVibe}
+      />
 
       {!disabled && (
         <div className="flex justify-end pt-1">
