@@ -42,6 +42,84 @@ const STEP_PLACEHOLDERS: Record<IntakeStep, string> = {
   ready: "Refine your room anytime... e.g. 'Add Lisbon' or 'Set budget to €1,100'...",
 };
 
+function WhereStepPanel({
+  isCurrent,
+  draft,
+  onUpdateDraft,
+  onConfirmStep,
+}: {
+  isCurrent: boolean;
+  draft: OrganizerDraft;
+  onUpdateDraft: (updater: (d: OrganizerDraft) => OrganizerDraft) => void;
+  onConfirmStep: (step: IntakeStep, summaryLabel: string, draftOverride?: OrganizerDraft) => void;
+}) {
+  const [excludedIds, setExcludedIds] = useState<string[]>([]);
+  const approved = draft.destinations.filter((d) => !excludedIds.includes(d.id));
+
+  return (
+    <div className="space-y-3.5">
+      <DestinationCardGrid
+        mode="organizer"
+        disabled={!isCurrent}
+        destinations={draft.destinations}
+        allowWriteIns={draft.allowWriteIns}
+        excludedIds={excludedIds}
+        onToggleWriteIns={(val) => onUpdateDraft((d) => ({ ...d, allowWriteIns: val }))}
+        onSetDestinationApproved={(id, isApproved) =>
+          setExcludedIds((prev) =>
+            isApproved ? prev.filter((x) => x !== id) : prev.includes(id) ? prev : [...prev, id]
+          )
+        }
+        onAddDestination={(name) =>
+          onUpdateDraft((d) => ({
+            ...d,
+            destinations: [
+              ...d.destinations,
+              {
+                id: `dest_${Date.now()}`,
+                name,
+                subRegion: "Organizer pick",
+                highlightIcon: "sunny",
+                highlightText: "Added during setup",
+                summaryLine: "Custom destination candidate for group voting.",
+                estimatedCostPerPerson: d.budgetMax,
+                fitLabel: "Custom",
+                votes: 0,
+                aiSuggested: false,
+              },
+            ],
+          }))
+        }
+      />
+      {isCurrent && (
+        <div className="flex items-center justify-end gap-3 pt-1">
+          {approved.length === 0 && (
+            <span className="text-xs font-medium text-error">
+              Approve at least 1 destination to continue
+            </span>
+          )}
+          <button
+            type="button"
+            disabled={approved.length === 0}
+            onClick={() => {
+              const filteredDraft = { ...draft, destinations: approved };
+              onConfirmStep(
+                "where",
+                `Confirmed destinations: ${approved.map((d) => d.name.split(",")[0]).join(", ")}`,
+                filteredDraft
+              );
+            }}
+            className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-secondary text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-on-secondary-container hover:shadow transition-all disabled:opacity-45"
+          >
+            <span>Confirm destinations ({approved.length})</span>
+            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AgentStepWidget({
   step,
   isCurrent,
@@ -58,65 +136,19 @@ function AgentStepWidget({
   draft: OrganizerDraft;
   copied: boolean;
   onUpdateDraft: (updater: (d: OrganizerDraft) => OrganizerDraft) => void;
-  onConfirmStep: (step: IntakeStep, summaryLabel: string) => void;
+  onConfirmStep: (step: IntakeStep, summaryLabel: string, draftOverride?: OrganizerDraft) => void;
   onAuthVerified: (email: string) => void;
   onCopyInvite: () => void;
   onSyncRoom: () => void;
 }) {
   if (step === "where") {
     return (
-      <div className="space-y-3">
-        <DestinationCardGrid
-          mode="organizer"
-          destinations={draft.destinations}
-          allowWriteIns={draft.allowWriteIns}
-          onToggleWriteIns={(val) => onUpdateDraft((d) => ({ ...d, allowWriteIns: val }))}
-          onRemoveDestination={(id) =>
-            onUpdateDraft((d) =>
-              d.destinations.length <= 1
-                ? d
-                : { ...d, destinations: d.destinations.filter((x) => x.id !== id) }
-            )
-          }
-          onAddDestination={(name) =>
-            onUpdateDraft((d) => ({
-              ...d,
-              destinations: [
-                ...d.destinations,
-                {
-                  id: `dest_${Date.now()}`,
-                  name,
-                  subRegion: "Organizer pick",
-                  highlightIcon: "sunny",
-                  highlightText: "Added during setup",
-                  summaryLine: "Custom candidate for group voting",
-                  estimatedCostPerPerson: d.budgetMax,
-                  fitLabel: "Custom",
-                  votes: 0,
-                  aiSuggested: false,
-                },
-              ],
-            }))
-          }
-        />
-        {isCurrent && (
-          <div className="flex justify-end pt-1">
-            <button
-              type="button"
-              onClick={() =>
-                onConfirmStep(
-                  "where",
-                  `Confirmed destinations: ${draft.destinations.map((d) => d.name.split(",")[0]).join(", ")}`
-                )
-              }
-              className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-secondary text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-on-secondary-container hover:shadow transition-all"
-            >
-              <span>Confirm destinations</span>
-              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-            </button>
-          </div>
-        )}
-      </div>
+      <WhereStepPanel
+        isCurrent={isCurrent}
+        draft={draft}
+        onUpdateDraft={onUpdateDraft}
+        onConfirmStep={onConfirmStep}
+      />
     );
   }
 
@@ -332,6 +364,25 @@ function buildFirstWhereTurns(userTurn: AgentTurn, nextDraft: OrganizerDraft): A
   ];
 }
 
+function buildRoomFromOrganizerDraft(
+  targetDraft: OrganizerDraft,
+  organizer: Parameters<typeof createDraftTripRoom>[0]["organizer"]
+) {
+  return createDraftTripRoom({
+    slug: targetDraft.slug,
+    title: targetDraft.title,
+    prompt: redactCardPanStrings(targetDraft.initialPrompt),
+    organizer,
+    windows: targetDraft.windows,
+    destinations: targetDraft.destinations,
+    allowDestinationWriteIns: targetDraft.allowWriteIns,
+    expectedGroupSize: targetDraft.groupSize,
+    budgetMin: targetDraft.budgetMin,
+    budgetMax: targetDraft.budgetMax,
+    currency: targetDraft.currency,
+  });
+}
+
 export function OrganizerChatDialog({
   started,
   onStartedChange,
@@ -360,22 +411,8 @@ export function OrganizerChatDialog({
     }
   }, [turns, started]);
 
-  const persistRoom = (targetDraft: OrganizerDraft) => {
-    const room = createDraftTripRoom({
-      slug: targetDraft.slug,
-      title: targetDraft.title,
-      prompt: redactCardPanStrings(targetDraft.initialPrompt),
-      organizer: currentUser,
-      windows: targetDraft.windows,
-      destinations: targetDraft.destinations,
-      allowDestinationWriteIns: targetDraft.allowWriteIns,
-      expectedGroupSize: targetDraft.groupSize,
-      budgetMin: targetDraft.budgetMin,
-      budgetMax: targetDraft.budgetMax,
-      currency: targetDraft.currency,
-    });
-    createRoomFromOrganizerSetup(room);
-  };
+  const persistRoom = (targetDraft: OrganizerDraft) =>
+    createRoomFromOrganizerSetup(buildRoomFromOrganizerDraft(targetDraft, currentUser));
 
   const startConversation = async (openingText: string) => {
     const sanitized = redactCardPanStrings(openingText.trim());
@@ -423,15 +460,21 @@ export function OrganizerChatDialog({
     }
   };
 
-  const advanceStep = (rawMessage: string, explicitStep?: IntakeStep, fromControl = false) => {
-    if (!draft) return;
+  const advanceStep = (
+    rawMessage: string,
+    explicitStep?: IntakeStep,
+    fromControl = false,
+    draftOverride?: OrganizerDraft
+  ) => {
+    const baseDraft = draftOverride ?? draft;
+    if (!baseDraft) return;
     const sanitized = redactCardPanStrings(rawMessage.trim());
     if (!sanitized) return;
 
     const activeStep = explicitStep ?? currentStep;
     if (activeStep === "auth") return;
     const { nextDraft, nextStep, agentNote } = applyUserStepReply(
-      draft,
+      baseDraft,
       activeStep,
       sanitized,
       Date.now(),
@@ -537,7 +580,9 @@ export function OrganizerChatDialog({
                         return updated;
                       })
                     }
-                    onConfirmStep={(step, summary) => advanceStep(summary, step, true)}
+                    onConfirmStep={(step, summary, draftOverride) =>
+                      advanceStep(summary, step, true, draftOverride)
+                    }
                     onAuthVerified={handleAuthVerified}
                     onCopyInvite={handleCopyInvite}
                     onSyncRoom={() => draft && persistRoom(draft)}

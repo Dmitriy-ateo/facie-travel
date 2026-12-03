@@ -424,6 +424,7 @@ export function InviteeStepWidget({
       <div className="space-y-3">
         <DestinationCardGrid
           mode="invitee"
+          disabled={!isCurrent}
           destinations={draft.localDestinations}
           allowWriteIns={trip.allowDestinationWriteIns}
           votedIds={draft.votedDestIds}
