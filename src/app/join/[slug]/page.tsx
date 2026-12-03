@@ -116,7 +116,7 @@ function InvitePageBody({
   }
 
   return (
-    <main className="w-full flex-1 pt-16 flex flex-col items-center bg-surface">
+    <main className="facie-ambient-canvas w-full flex-1 pt-16 flex flex-col items-center">
       <div
         className={`w-full max-w-4xl mx-auto px-4 sm:px-6 flex flex-col flex-1 transition-all duration-300 ${
           started ? "py-5 gap-4" : "justify-center py-10 gap-6"

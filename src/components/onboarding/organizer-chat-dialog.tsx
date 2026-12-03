@@ -100,7 +100,7 @@ function AgentStepWidget({
           }
         />
         {isCurrent && (
-          <div className="flex justify-end">
+          <div className="flex justify-end pt-1">
             <button
               type="button"
               onClick={() =>
@@ -109,10 +109,10 @@ function AgentStepWidget({
                   `Confirmed destinations: ${draft.destinations.map((d) => d.name.split(",")[0]).join(", ")}`
                 )
               }
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-secondary text-white text-xs font-semibold hover:bg-on-secondary-container transition-colors"
+              className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-secondary text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-on-secondary-container hover:shadow transition-all"
             >
               <span>Confirm destinations</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
         )}
@@ -132,17 +132,17 @@ function AgentStepWidget({
           onToggleWindow={(winId) => onUpdateDraft((d) => toggleOrganizerWindow(d, winId))}
         />
         {isCurrent && (
-          <div className="flex justify-end">
+          <div className="flex justify-end pt-1">
             <button
               type="button"
               onClick={() => {
                 const label = formatOrganizerDateConfirmation(draft.windows, draft.selectedDays);
                 onConfirmStep("when", `Dates look good: ${label}`);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-secondary text-white text-xs font-semibold hover:bg-on-secondary-container transition-colors"
+              className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-secondary text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-on-secondary-container hover:shadow transition-all"
             >
               <span>Confirm dates</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
         )}
@@ -503,14 +503,14 @@ export function OrganizerChatDialog({
 
   return (
     <div
-      className={`w-full mx-auto bg-surface-container-lowest rounded-2xl border border-border-stone shadow-sm overflow-hidden flex flex-col transition-all duration-300 ${
-        started ? "max-w-3xl flex-1 min-h-[64dvh]" : "max-w-2xl"
+      className={`w-full mx-auto bg-surface-container-lowest/95 backdrop-blur-sm rounded-3xl ring-1 ring-border-stone/60 shadow-[0_24px_64px_-24px_rgba(22,29,29,0.14)] overflow-hidden flex flex-col transition-all duration-300 ${
+        started ? "max-w-4xl" : "max-w-2xl"
       }`}
     >
       {started && <DialogProgressHeader activeIdx={activeIdx} onReset={handleReset} />}
 
       {started && (
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-5">
+        <div className="flex-1 overflow-y-auto p-5 sm:p-7 flex flex-col gap-6 max-h-[calc(100dvh-14rem)]">
           {turns.map((turn) =>
             turn.role === "user" ? (
               <UserTurnBubble key={turn.id} label="You (Organizer)" content={turn.text} />

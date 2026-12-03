@@ -4,10 +4,11 @@ import type { FormEvent } from "react";
 import {
   AlertCircle,
   ArrowRight,
+  Check,
+  Compass,
   Lock,
   RotateCcw,
   Send,
-  SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
 import { INTAKE_STEP_ORDER, type IntakeStep } from "@/lib/organizer-agent";
@@ -24,7 +25,7 @@ const STEP_LABELS: Record<IntakeStep, string> = {
   who: "Who",
   budget: "Budget",
   auth: "Verify",
-  ready: "Link",
+  ready: "Invite Link",
 };
 
 export function DialogProgressHeader({
@@ -35,33 +36,53 @@ export function DialogProgressHeader({
   onReset: () => void;
 }) {
   return (
-    <div className="px-4 sm:px-5 py-3 bg-surface-sandstone/45 border-b border-surface-container flex items-center justify-between flex-wrap gap-2">
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
-        <span className="font-display text-sm font-semibold text-on-surface">
-          Facie Trip Setup Agent
-        </span>
-        <div className="hidden sm:flex items-center gap-1 ml-1">
-          {INTAKE_STEP_ORDER.map((s, idx) => (
-            <span
-              key={s}
-              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                idx < activeIdx
-                  ? "bg-secondary-container text-on-secondary-container"
-                  : idx === activeIdx
-                  ? "bg-primary text-white"
-                  : "bg-surface-container text-on-surface-variant"
-              }`}
-            >
-              {idx + 1}. {STEP_LABELS[s]}
-            </span>
-          ))}
+    <div className="px-5 sm:px-6 py-3.5 bg-surface-container-lowest/90 backdrop-blur-md border-b border-border-stone/50 flex items-center justify-between flex-wrap gap-3">
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-secondary shadow-[0_0_0_4px_rgba(0,107,93,0.14)]" />
+          <span className="font-display text-sm font-bold text-on-surface tracking-tight">
+            Trip Setup
+          </span>
         </div>
+
+        <ol className="hidden sm:flex items-center gap-1" aria-label="Setup progress">
+          {INTAKE_STEP_ORDER.map((s, idx) => {
+            const done = idx < activeIdx;
+            const current = idx === activeIdx;
+            return (
+              <li key={s} className="flex items-center gap-1">
+                {idx > 0 && (
+                  <span
+                    className={`w-3.5 h-px ${done ? "bg-secondary/50" : "bg-border-stone/70"}`}
+                    aria-hidden="true"
+                  />
+                )}
+                <span
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                    done
+                      ? "bg-secondary-container/60 text-on-secondary-container"
+                      : current
+                        ? "bg-primary text-white shadow-xs"
+                        : "text-on-surface-variant/75"
+                  }`}
+                >
+                  {done ? (
+                    <Check className="w-3 h-3 stroke-[2.5]" />
+                  ) : (
+                    <span className="text-[10px] opacity-80">{idx + 1}</span>
+                  )}
+                  <span>{STEP_LABELS[s]}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
       </div>
+
       <button
         type="button"
         onClick={onReset}
-        className="inline-flex items-center gap-1 text-[11px] font-semibold text-on-surface-variant hover:text-primary transition-colors"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-sandstone/70 transition-colors"
       >
         <RotateCcw className="w-3.5 h-3.5" />
         <span>Start over</span>
@@ -92,28 +113,30 @@ export function DialogComposerForm({
   return (
     <form
       onSubmit={onSubmit}
-      className={`p-3 sm:p-4 ${
-        started ? "bg-surface-sandstone/30 border-t border-surface-container" : ""
-      }`}
+      className={
+        started
+          ? "px-5 sm:px-6 py-4 bg-surface-container-low/55 border-t border-border-stone/45"
+          : "p-4 sm:p-5"
+      }
     >
       <label htmlFor="organizer-chat-input" className="sr-only">
         Describe your trip or answer Facie Agent
       </label>
       {started ? (
-        <div className="relative flex items-center gap-2">
-          <Sparkles className="w-[18px] h-[18px] absolute left-3.5 text-on-surface-variant pointer-events-none" />
+        <div className="relative flex items-center bg-surface-container-lowest rounded-2xl ring-1 ring-border-stone/80 shadow-xs focus-within:ring-2 focus-within:ring-secondary/60 transition-all">
+          <Sparkles className="w-4 h-4 ml-4 text-secondary shrink-0 pointer-events-none" />
           <input
             id="organizer-chat-input"
             type="text"
             value={input}
             onChange={(e) => onInputChange(e.target.value)}
             placeholder={placeholder}
-            className="w-full pl-10 pr-24 py-2.5 bg-surface-container-lowest rounded-xl border border-border-stone text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all"
+            className="w-full px-3 py-3 bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant/65 focus:outline-none"
           />
           <button
             type="submit"
             disabled={loading || !input.trim()}
-            className="absolute right-1.5 px-3 py-1.5 rounded-lg bg-secondary text-white text-xs font-semibold hover:bg-on-secondary-container transition-colors flex items-center gap-1 disabled:opacity-50"
+            className="mr-1.5 px-3.5 py-2 rounded-xl bg-secondary text-white text-xs font-semibold hover:bg-on-secondary-container transition-all flex items-center gap-1.5 shrink-0 disabled:bg-surface-container disabled:text-on-surface-variant/60"
           >
             <span>Send</span>
             <Send className="w-3.5 h-3.5" />
@@ -132,21 +155,21 @@ export function DialogComposerForm({
                 onStartChip(input);
               }
             }}
-            placeholder="Tell Facie about your trip... e.g. 'Late October escape with 5 friends, warm water, under €1,300, good wine and easy hikes'"
-            className="w-full bg-transparent resize-none border-0 p-2 text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:ring-0 focus:outline-none"
+            placeholder="e.g. 'Bratislava or Vienna after Dec 28 with family — 3 travelers, Christmas markets & walkable old town'"
+            className="w-full bg-transparent resize-none border-0 px-2 py-1.5 text-[15px] text-on-surface placeholder:text-on-surface-variant/55 focus:ring-0 focus:outline-none leading-relaxed"
           />
-          <div className="flex items-center justify-between pt-2 border-t border-surface-container-low px-1 mt-1">
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-on-surface-variant">
-              <SlidersHorizontal className="w-4 h-4 text-secondary" />
-              <span className="hidden sm:inline">Step-by-step AI intake → instant room link</span>
+          <div className="flex items-center justify-between pt-3 border-t border-border-stone/40 px-1 mt-2 gap-3">
+            <div className="flex items-center gap-2 text-xs font-medium text-on-surface-variant">
+              <Compass className="w-4 h-4 text-secondary shrink-0" />
+              <span className="hidden sm:inline">4 quick steps → shareable group room</span>
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-semibold shadow hover:bg-on-primary-fixed-variant transition-all hover:scale-[1.01] active:scale-95 disabled:opacity-60"
+              className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-primary-container text-white text-sm font-semibold shadow-sm hover:shadow-md transition-all hover:brightness-[1.03] active:scale-[0.98] disabled:opacity-60"
             >
-              <span>{loading ? "Starting..." : "Start with Facie"}</span>
-              <ArrowRight className="w-4 h-4" />
+              <span>{loading ? "Planning..." : "Start with Facie"}</span>
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
         </>
@@ -155,32 +178,32 @@ export function DialogComposerForm({
       {error && (
         <div
           role="alert"
-          className="mt-2 px-3 py-1.5 rounded-lg bg-error-container text-on-error-container text-xs font-semibold flex items-center gap-1.5"
+          className="mt-3 px-3.5 py-2 rounded-xl bg-error-container text-on-error-container text-xs font-semibold flex items-center gap-2"
         >
-          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+          <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {!started ? (
-        <div className="mt-3 pt-2.5 border-t border-surface-container-low flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider mr-1">
-            Try:
+        <div className="mt-4 pt-3.5 border-t border-border-stone/35 flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-semibold text-on-surface-variant/80 mr-0.5">
+            Try an idea:
           </span>
           {STARTER_CHIPS.map((chip) => (
             <button
               key={chip}
               type="button"
               onClick={() => onStartChip(chip)}
-              className="px-2.5 py-1 rounded-full bg-surface-sandstone/70 border border-border-stone/70 text-on-surface text-[11px] font-semibold hover:bg-primary-fixed/50 hover:border-primary-container/40 transition-colors"
+              className="px-3 py-1.5 rounded-full bg-surface-container-low/80 ring-1 ring-border-stone/60 text-on-surface text-xs font-medium hover:bg-surface-sandstone hover:ring-primary-container/50 transition-all"
             >
               {chip}
             </button>
           ))}
         </div>
       ) : (
-        <div className="mt-2 px-1 flex items-center justify-between text-[11px] text-on-surface-variant gap-2">
-          <span>Answer in plain words or use the step controls above.</span>
+        <div className="mt-2.5 px-1 flex items-center justify-between text-[11px] text-on-surface-variant/80 gap-2">
+          <span>Type naturally or click the controls above.</span>
           <span className="text-secondary font-semibold inline-flex items-center gap-1 shrink-0">
             <Lock className="w-3 h-3" /> Private &amp; non-custodial
           </span>

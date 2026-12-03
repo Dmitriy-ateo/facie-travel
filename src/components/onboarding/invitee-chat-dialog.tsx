@@ -309,8 +309,8 @@ export function InviteeChatDialog({
 
   return (
     <div
-      className={`w-full mx-auto bg-surface-container-lowest rounded-2xl border border-border-stone shadow-sm overflow-hidden flex flex-col transition-all duration-300 ${
-        started ? "max-w-3xl flex-1 min-h-[64dvh]" : "max-w-2xl"
+      className={`w-full mx-auto bg-surface-container-lowest/95 backdrop-blur-sm rounded-3xl ring-1 ring-border-stone/60 shadow-[0_24px_64px_-24px_rgba(22,29,29,0.14)] overflow-hidden flex flex-col transition-all duration-300 ${
+        started ? "max-w-4xl" : "max-w-2xl"
       }`}
     >
       {started ? (
