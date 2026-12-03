@@ -268,15 +268,15 @@ async function fetchGatewaySetup(
   });
   const data = (await res.json().catch(() => null)) as
     | {
-        error?: string;
-        title?: string;
-        slug?: string;
-        windows?: OrganizerDraft["windows"];
-        destinations?: OrganizerDraft["destinations"];
-        groupSize?: number;
-        vibeTags?: string[];
-        budgetRange?: { min?: number; max?: number; currency?: string };
-      }
+      error?: string;
+      title?: string;
+      slug?: string;
+      windows?: OrganizerDraft["windows"];
+      destinations?: OrganizerDraft["destinations"];
+      groupSize?: number;
+      vibeTags?: string[];
+      budgetRange?: { min?: number; max?: number; currency?: string };
+    }
     | null;
 
   if (!res.ok || !data || !Array.isArray(data.destinations) || !Array.isArray(data.windows)) {
@@ -386,22 +386,8 @@ function buildRoomFromOrganizerDraft(
   });
 }
 
-function toggleExcludedId(prev: string[], id: string, isApproved: boolean): string[] {
-  if (isApproved) return prev.filter((x) => x !== id);
-  return prev.includes(id) ? prev : [...prev, id];
-}
-
-function resolveWhereBaseDraft(
-  draft: OrganizerDraft,
-  activeStep: IntakeStep,
-  excludedDestIds: string[]
-): { baseDraft: OrganizerDraft; error?: string } {
-  if (activeStep !== "where" || excludedDestIds.length === 0) return { baseDraft: draft };
-  const approved = draft.destinations.filter((d) => !excludedDestIds.includes(d.id));
-  if (approved.length === 0) {
-    return { baseDraft: draft, error: "Approve at least 1 destination before continuing." };
-  }
-  return { baseDraft: { ...draft, destinations: approved } };
+function toggleExcludedId(prev: string[], id: string, ok: boolean): string[] {
+  return ok ? prev.filter((x) => x !== id) : prev.includes(id) ? prev : [...prev, id];
 }
 
 export function OrganizerChatDialog({
@@ -490,12 +476,19 @@ export function OrganizerChatDialog({
 
     const activeStep = explicitStep ?? currentStep;
     if (activeStep === "auth") return;
-    const { baseDraft, error: whereErr } = resolveWhereBaseDraft(draft, activeStep, excludedDestIds);
-    if (whereErr) {
-      setError(whereErr);
+    const approvedDests =
+      activeStep === "where" && excludedDestIds.length > 0
+        ? draft.destinations.filter((d) => !excludedDestIds.includes(d.id))
+        : draft.destinations;
+    if (activeStep === "where" && approvedDests.length === 0) {
+      setError("Approve at least 1 destination before continuing.");
       return;
     }
     setError(null);
+    const baseDraft =
+      approvedDests.length !== draft.destinations.length
+        ? { ...draft, destinations: approvedDests }
+        : draft;
     const { nextDraft, nextStep, agentNote } = applyUserStepReply(
       baseDraft,
       activeStep,
@@ -545,12 +538,9 @@ export function OrganizerChatDialog({
   };
 
   const handleCopyInvite = async () => {
-    if (!draft) return;
-    const ok = await copyToClipboard(`https://facie.to/join/${draft.slug}`);
-    if (ok) {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    }
+    if (!draft || !(await copyToClipboard(`https://facie.to/join/${draft.slug}`))) return;
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
   };
 
   const handleAuthVerified = (verifiedEmail: string) => {
@@ -571,9 +561,8 @@ export function OrganizerChatDialog({
 
   return (
     <div
-      className={`w-full mx-auto bg-surface-container-lowest/95 backdrop-blur-sm rounded-3xl ring-1 ring-border-stone/60 shadow-[0_24px_64px_-24px_rgba(22,29,29,0.14)] overflow-hidden flex flex-col transition-all duration-300 ${
-        started ? "max-w-4xl" : "max-w-2xl"
-      }`}
+      className={`w-full mx-auto bg-surface-container-lowest/95 backdrop-blur-sm rounded-3xl ring-1 ring-border-stone/60 shadow-[0_24px_64px_-24px_rgba(22,29,29,0.14)] overflow-hidden flex flex-col transition-all duration-300 ${started ? "max-w-4xl" : "max-w-2xl"
+        }`}
     >
       {started && <DialogProgressHeader activeIdx={activeIdx} onReset={handleReset} />}
 
@@ -598,8 +587,8 @@ export function OrganizerChatDialog({
                     draft={draft}
                     copied={copied}
                     excludedDestIds={excludedDestIds}
-                    onSetDestinationApproved={(id, isApproved) =>
-                      setExcludedDestIds((prev) => toggleExcludedId(prev, id, isApproved))
+                    onSetDestinationApproved={(id, ok) =>
+                      setExcludedDestIds((prev) => toggleExcludedId(prev, id, ok))
                     }
                     onUpdateDraft={(updater) =>
                       setDraft((prev) => {

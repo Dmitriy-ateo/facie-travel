@@ -4,28 +4,56 @@ import Link from "next/link";
 import {
   ArrowRight,
   Check,
+  Coffee,
   Copy,
   Eye,
+  Landmark,
   Mail,
   MessageCircle,
   Minus,
+  Mountain,
   PartyPopper,
   Plus,
   Shield,
   Smartphone,
   Timer,
+  Utensils,
   Users,
+  Waves,
+  Wine,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import type { OrganizerDraft } from "@/lib/organizer-agent";
 
-const VIBE_CHIPS = [
-  "Beach & Coastal",
-  "Food & Wine",
-  "Hiking & Nature",
-  "Culture & Cities",
-  "Relaxed Pace",
-  "Nightlife & Bars",
+const VIBE_OPTIONS: ReadonlyArray<{
+  tag: string;
+  subtitle: string;
+  icon: () => ReactNode;
+}> = [
+  { tag: "Beach & Coastal", subtitle: "Sun, sea & coves", icon: () => <Waves className="w-4 h-4" /> },
+  { tag: "Food & Wine", subtitle: "Local tables & markets", icon: () => <Utensils className="w-4 h-4" /> },
+  { tag: "Hiking & Nature", subtitle: "Trails & scenic views", icon: () => <Mountain className="w-4 h-4" /> },
+  { tag: "Culture & Cities", subtitle: "Old towns & museums", icon: () => <Landmark className="w-4 h-4" /> },
+  { tag: "Relaxed Pace", subtitle: "Slow mornings & cafés", icon: () => <Coffee className="w-4 h-4" /> },
+  { tag: "Nightlife & Bars", subtitle: "Rooftops & late nights", icon: () => <Wine className="w-4 h-4" /> },
 ];
+
+const GROUP_PRESETS = [2, 4, 6, 8];
+
+const AVATAR_TONES = [
+  "bg-primary text-white",
+  "bg-secondary text-white",
+  "bg-warning-ochre text-white",
+  "bg-tertiary-container text-white",
+  "bg-primary-container text-white",
+  "bg-on-surface text-white",
+];
+
+function getCrewGuidance(groupSize: number): string {
+  if (groupSize <= 4) return "Small group · Floor-bound cap protects everyone's comfort zone";
+  if (groupSize <= 8) return "Sweet-spot crew · Great for shared villas & group rates";
+  return "Big expedition · Facie keeps consensus voting & cost splits effortless";
+}
 
 export function GroupCrewWidget({
   groupSize,
@@ -42,58 +70,145 @@ export function GroupCrewWidget({
   onToggleVibe: (tag: string) => void;
   onConfirm: () => void;
 }) {
+  const visibleAvatars = Math.min(groupSize, 6);
+  const overflowCount = Math.max(0, groupSize - visibleAvatars);
+
   return (
-    <div className="bg-surface-container-lowest rounded-xl p-4 border border-border-stone space-y-4">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2">
-          <Users className="w-4 h-4 text-secondary" />
-          <span className="text-xs font-semibold text-on-surface">How many travelers?</span>
+    <div className="space-y-4">
+      {/* Crew Size Card */}
+      <div className="bg-surface-container-lowest rounded-2xl p-4 sm:p-5 ring-1 ring-border-stone/70 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex -space-x-2 shrink-0" aria-hidden="true">
+              {Array.from({ length: visibleAvatars }).map((_, idx) => (
+                <span
+                  key={idx}
+                  className={`w-8 h-8 rounded-full text-[11px] font-bold flex items-center justify-center ring-2 ring-surface-container-lowest ${
+                    AVATAR_TONES[idx % AVATAR_TONES.length]
+                  }`}
+                >
+                  {idx === 0 ? "You" : `F${idx}`}
+                </span>
+              ))}
+              {overflowCount > 0 && (
+                <span className="w-8 h-8 rounded-full bg-surface-sandstone text-on-surface text-[11px] font-bold flex items-center justify-center ring-2 ring-surface-container-lowest">
+                  +{overflowCount}
+                </span>
+              )}
+            </div>
+            <div>
+              <h3 className="font-display text-sm sm:text-base font-bold text-on-surface flex items-center gap-1.5">
+                <Users className="w-4 h-4 text-secondary" />
+                <span>How many travelers?</span>
+              </h3>
+              <p className="text-[11px] text-on-surface-variant mt-0.5">
+                {getCrewGuidance(groupSize)}
+              </p>
+            </div>
+          </div>
+
+          {/* Crisp single-line stepper */}
+          <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+            <button
+              type="button"
+              disabled={disabled || groupSize <= 2}
+              onClick={() => onChangeSize(Math.max(2, groupSize - 1))}
+              aria-label="Decrease group size"
+              className="w-9 h-9 rounded-full ring-1 ring-border-stone bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-sandstone transition-colors disabled:opacity-35"
+            >
+              <Minus className="w-4 h-4" />
+            </button>
+            <span className="font-display text-base font-bold text-on-surface min-w-[92px] text-center whitespace-nowrap tabular-nums">
+              {groupSize} {groupSize === 1 ? "person" : "travelers"}
+            </span>
+            <button
+              type="button"
+              disabled={disabled || groupSize >= 12}
+              onClick={() => onChangeSize(Math.min(12, groupSize + 1))}
+              aria-label="Increase group size"
+              className="w-9 h-9 rounded-full ring-1 ring-border-stone bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-sandstone transition-colors disabled:opacity-35"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={disabled || groupSize <= 2}
-            onClick={() => onChangeSize(Math.max(2, groupSize - 1))}
-            aria-label="Decrease group size"
-            className="w-7 h-7 rounded-lg border border-border-stone bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-sandstone disabled:opacity-40"
-          >
-            <Minus className="w-3.5 h-3.5" />
-          </button>
-          <span className="font-display text-base font-bold text-on-surface w-16 text-center tabular-nums">
-            {groupSize} {groupSize === 1 ? "person" : "friends"}
-          </span>
-          <button
-            type="button"
-            disabled={disabled || groupSize >= 12}
-            onClick={() => onChangeSize(Math.min(12, groupSize + 1))}
-            aria-label="Increase group size"
-            className="w-7 h-7 rounded-lg border border-border-stone bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-sandstone disabled:opacity-40"
-          >
-            <Plus className="w-3.5 h-3.5" />
-          </button>
-        </div>
+
+        {/* Quick-select presets */}
+        {!disabled && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-surface-container">
+            <span className="text-[11px] font-semibold text-on-surface-variant mr-1">
+              Quick pick:
+            </span>
+            {GROUP_PRESETS.map((size) => {
+              const isSelected = groupSize === size;
+              return (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => onChangeSize(size)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold transition-all tabular-nums ${
+                    isSelected
+                      ? "bg-primary text-white shadow-xs"
+                      : "bg-surface-container-low text-on-surface-variant hover:bg-surface-sandstone hover:text-on-surface"
+                  }`}
+                >
+                  {size} travelers
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      <div>
-        <span className="text-[11px] font-semibold text-on-surface-variant block mb-2">
-          Group travel vibe
-        </span>
-        <div className="flex flex-wrap gap-1.5">
-          {VIBE_CHIPS.map((tag) => {
-            const active = vibeTags.includes(tag);
+      {/* Visual Vibe Card Grid */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between px-1">
+          <span className="text-xs font-semibold text-on-surface-variant">
+            Pick your group&apos;s travel vibe (select as many as fit):
+          </span>
+          <span className="text-[11px] font-bold text-secondary tabular-nums">
+            {vibeTags.length} selected
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          {VIBE_OPTIONS.map((vibe) => {
+            const active = vibeTags.includes(vibe.tag);
             return (
               <button
-                key={tag}
+                key={vibe.tag}
                 type="button"
                 disabled={disabled}
-                onClick={() => onToggleVibe(tag)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
+                aria-pressed={active}
+                onClick={() => onToggleVibe(vibe.tag)}
+                className={`group relative flex items-start gap-2.5 p-3 rounded-2xl text-left transition-all disabled:cursor-default ${
                   active
-                    ? "bg-secondary text-white"
-                    : "bg-surface-sandstone text-on-surface-variant hover:bg-surface-container-high"
+                    ? "bg-secondary/10 ring-2 ring-secondary shadow-xs"
+                    : "bg-surface-container-lowest ring-1 ring-border-stone/70 hover:ring-secondary/50 hover:bg-surface-container-low/50"
                 }`}
               >
-                {tag}
+                <span
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                    active
+                      ? "bg-secondary text-white"
+                      : "bg-surface-sandstone/80 text-on-surface-variant group-hover:text-secondary"
+                  }`}
+                >
+                  {vibe.icon()}
+                </span>
+                <div className="min-w-0 flex-1 pr-4">
+                  <div className="text-xs font-bold text-on-surface leading-snug">
+                    {vibe.tag}
+                  </div>
+                  <div className="text-[11px] text-on-surface-variant leading-tight mt-0.5">
+                    {vibe.subtitle}
+                  </div>
+                </div>
+                {active && (
+                  <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-secondary text-white flex items-center justify-center">
+                    <Check className="w-2.5 h-2.5 stroke-[3]" />
+                  </span>
+                )}
               </button>
             );
           })}
@@ -105,10 +220,10 @@ export function GroupCrewWidget({
           <button
             type="button"
             onClick={onConfirm}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-secondary text-white text-xs font-semibold hover:bg-on-secondary-container transition-colors"
+            className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-secondary text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-on-secondary-container hover:shadow transition-all"
           >
             <span>Confirm crew &amp; vibe</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
           </button>
         </div>
       )}
