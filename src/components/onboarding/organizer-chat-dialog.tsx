@@ -19,7 +19,6 @@ import { redactCardPanStrings } from "@/lib/consensus-math";
 import {
   applyUserStepReply,
   buildStepPromptText,
-  createInitialDraft,
   formatOrganizerDateConfirmation,
   getSelectedDaysFromWindows,
   INTAKE_STEP_ORDER,
@@ -221,41 +220,51 @@ function AgentStepWidget({
   );
 }
 
-async function mergeGatewaySetup(
+async function fetchGatewaySetup(
   prompt: string,
-  baseDraft: OrganizerDraft,
+  currency: string,
   signal: AbortSignal
 ): Promise<OrganizerDraft> {
-  try {
-    const res = await fetch("/api/agent/setup", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt }),
-      signal,
-    });
-    if (!res.ok || res.headers.get("X-Facie-Setup-Source") !== "gateway") {
-      return baseDraft;
-    }
-    const data = await res.json();
-    const mergedWindows = Array.isArray(data.windows) ? data.windows : baseDraft.windows;
-    return {
-      ...baseDraft,
-      title: data.title || baseDraft.title,
-      slug: data.slug || baseDraft.slug,
-      windows: mergedWindows,
-      selectedDays: getSelectedDaysFromWindows(mergedWindows),
-      destinations: Array.isArray(data.destinations) ? data.destinations : baseDraft.destinations,
-      groupSize: typeof data.groupSize === "number" ? data.groupSize : baseDraft.groupSize,
-      vibeTags:
-        Array.isArray(data.vibeTags) && data.vibeTags.length > 0
-          ? data.vibeTags
-          : baseDraft.vibeTags,
-      budgetMin: data.budgetRange?.min ?? baseDraft.budgetMin,
-      budgetMax: data.budgetRange?.max ?? baseDraft.budgetMax,
-    };
-  } catch {
-    return baseDraft;
+  const res = await fetch("/api/agent/setup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt }),
+    signal,
+  });
+  const data = (await res.json().catch(() => null)) as
+    | {
+        error?: string;
+        title?: string;
+        slug?: string;
+        windows?: OrganizerDraft["windows"];
+        destinations?: OrganizerDraft["destinations"];
+        groupSize?: number;
+        vibeTags?: string[];
+        budgetRange?: { min?: number; max?: number; currency?: string };
+      }
+    | null;
+
+  if (!res.ok || !data || !Array.isArray(data.destinations) || !Array.isArray(data.windows)) {
+    throw new Error(
+      data?.error || "Facie AI could not plan your trip right now. Please try again."
+    );
   }
+
+  return {
+    initialPrompt: prompt,
+    title: data.title || "Group Trip",
+    slug: data.slug || `facie-trip-${Math.floor(100 + Math.random() * 900)}`,
+    windows: data.windows,
+    selectedDays: getSelectedDaysFromWindows(data.windows),
+    destinations: data.destinations,
+    allowWriteIns: true,
+    groupSize: typeof data.groupSize === "number" ? data.groupSize : 5,
+    vibeTags:
+      Array.isArray(data.vibeTags) && data.vibeTags.length > 0 ? data.vibeTags : ["Balanced Pace"],
+    budgetMin: data.budgetRange?.min ?? 950,
+    budgetMax: data.budgetRange?.max ?? 1300,
+    currency: data.budgetRange?.currency || currency,
+  };
 }
 
 function buildOrganizerReplyTurns(
@@ -305,6 +314,20 @@ function buildAuthVerifiedOrganizerTurns(
       text: promptInfo.text,
       turnLabel: promptInfo.turnLabel,
       stepWidget: "ready",
+    },
+  ];
+}
+
+function buildFirstWhereTurns(userTurn: AgentTurn, nextDraft: OrganizerDraft): AgentTurn[] {
+  const firstPrompt = buildStepPromptText("where", nextDraft);
+  return [
+    userTurn,
+    {
+      id: `a_where_${Date.now()}`,
+      role: "agent",
+      text: firstPrompt.text,
+      turnLabel: firstPrompt.turnLabel,
+      stepWidget: "where",
     },
   ];
 }
@@ -374,25 +397,30 @@ export function OrganizerChatDialog({
     const userTurn: AgentTurn = { id: `u_${Date.now()}`, role: "user", text: sanitized };
     setTurns([userTurn]);
 
-    const baseDraft = createInitialDraft(sanitized, currentUser.defaultCurrency);
-    const nextDraft = await mergeGatewaySetup(sanitized, baseDraft, controller.signal);
+    try {
+      const nextDraft = await fetchGatewaySetup(
+        sanitized,
+        currentUser.defaultCurrency,
+        controller.signal
+      );
 
-    if (sessionIdRef.current !== mySession) return;
-
-    const firstPrompt = buildStepPromptText("where", nextDraft);
-    setDraft(nextDraft);
-    setCurrentStep("where");
-    setTurns([
-      userTurn,
-      {
-        id: `a_where_${Date.now()}`,
-        role: "agent",
-        text: firstPrompt.text,
-        turnLabel: firstPrompt.turnLabel,
-        stepWidget: "where",
-      },
-    ]);
-    setLoading(false);
+      if (sessionIdRef.current !== mySession) return;
+      setDraft(nextDraft);
+      setCurrentStep("where");
+      setTurns(buildFirstWhereTurns(userTurn, nextDraft));
+    } catch (err) {
+      if (sessionIdRef.current !== mySession || controller.signal.aborted) return;
+      setTurns([]);
+      setInput(sanitized);
+      onStartedChange(false);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Facie AI could not generate your trip right now. Please try again."
+      );
+    } finally {
+      if (sessionIdRef.current === mySession) setLoading(false);
+    }
   };
 
   const advanceStep = (rawMessage: string, explicitStep?: IntakeStep, fromControl = false) => {

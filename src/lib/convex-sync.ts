@@ -230,15 +230,25 @@ export async function askCoOrganizerViaConvex(
   client: ConvexReactClient | null,
   trip: TripRoom | undefined,
   prompt: string
-): Promise<string | null> {
-  if (!client || !isConvexDocumentId(trip?.convexId)) return null;
+): Promise<{ reply?: string; error?: string }> {
+  if (!client || !isConvexDocumentId(trip?.convexId)) {
+    return { error: "Sign in to a live Convex trip room to use Facie Co-Organizer AI." };
+  }
   try {
     const res = await client.action(askCoOrganizerRef, {
       tripId: trip.convexId,
       prompt,
     });
-    return res?.reply || null;
-  } catch {
-    return null;
+    if (!res?.reply) {
+      return { error: "Facie AI returned an empty response. Please try again." };
+    }
+    return { reply: res.reply };
+  } catch (err) {
+    return {
+      error:
+        err instanceof Error
+          ? err.message
+          : "Facie AI could not respond right now. Please try again.",
+    };
   }
 }

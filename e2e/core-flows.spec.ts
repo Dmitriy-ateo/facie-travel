@@ -21,6 +21,46 @@ test.describe("Facie Travel Core E2E Flows", () => {
   test("organizer agent walks Where -> When -> Who -> Budget -> inline Email+OTP -> Room Link", async ({
     page,
   }) => {
+    await page.route("**/api/agent/setup", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "X-Facie-Setup-Source": "gateway" },
+        body: JSON.stringify({
+          title: "Mediterranean Autumn Escape",
+          slug: "med-escape-123",
+          windows: [
+            {
+              id: "win_1",
+              label: "Window 1: Oct 10–19 (9 nights)",
+              start: "2026-10-10",
+              end: "2026-10-19",
+              timezone: "CET",
+              locked: true,
+            },
+          ],
+          destinations: [
+            {
+              id: "dest_1",
+              name: "Sicily, Italy",
+              subRegion: "Taormina & Noto",
+              highlightIcon: "sunny",
+              highlightText: "23°C sea temp",
+              summaryLine: "Coastal markets & direct flights",
+              estimatedCostPerPerson: 1100,
+              fitLabel: "Top Match",
+              votes: 0,
+              aiSuggested: true,
+            },
+          ],
+          budgetRange: { min: 950, max: 1200, currency: "EUR" },
+          groupSize: 5,
+          vibeTags: ["Beach & Coastal", "Food & Wine"],
+          dateNote: "Mapped October dates.",
+        }),
+      });
+    });
+
     await page.goto("/");
 
     await page.getByRole("button", { name: /warm beach in october/i }).click();

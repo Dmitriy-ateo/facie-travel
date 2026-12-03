@@ -154,6 +154,7 @@ export function RoomRightRail({ trip, variant = "overview" }: RoomRightRailProps
 
   const [chatInput, setChatInput] = useState("");
   const [aiThinking, setAiThinking] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
   const [settleModalOpen, setSettleModalOpen] = useState(false);
 
   const balances = useMemo(
@@ -184,11 +185,13 @@ export function RoomRightRail({ trip, variant = "overview" }: RoomRightRailProps
   const dispatchMessage = async (raw: string, forceAi = false) => {
     const clean = raw.trim();
     if (!clean) return;
+    setAiError(null);
     addRoomMessage(trip.slug, clean);
     if (forceAi || shouldTriggerCoOrganizer(clean)) {
       setAiThinking(true);
       try {
-        await askCoOrganizer(trip.slug, clean);
+        const res = await askCoOrganizer(trip.slug, clean);
+        if (res.error) setAiError(res.error);
       } finally {
         setAiThinking(false);
       }
@@ -294,6 +297,11 @@ export function RoomRightRail({ trip, variant = "overview" }: RoomRightRailProps
         </div>
 
         <div className="p-3 bg-surface-container-lowest border-t border-border-stone/50">
+          {aiError && (
+            <p role="alert" className="text-[11px] font-semibold text-error px-1 pb-1.5">
+              {aiError}
+            </p>
+          )}
           {aiThinking && (
             <div className="flex items-center gap-1.5 text-[11px] text-secondary font-semibold px-1 pb-1.5">
               <Sparkles className="w-3.5 h-3.5 animate-pulse" />

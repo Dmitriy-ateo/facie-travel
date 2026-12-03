@@ -1,9 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import {
-  DEFAULT_PRESET,
-  parseBudgetMaxFromPrompt,
-  TRIP_PRESETS,
-} from "@/lib/setup-presets";
+import { parseBudgetMaxFromPrompt } from "@/lib/setup-presets";
 import type { DestinationCandidate, TravelWindow } from "@/lib/types";
 
 interface SetupRequest {
@@ -33,11 +29,12 @@ function slugifyTitle(title: string, suffix: number): string {
   return `${base || "facie-trip"}-${suffix}`;
 }
 
-function sanitizeGatewayWindows(
-  raw: unknown,
-  fallback: TravelWindow[]
-): TravelWindow[] {
-  if (!Array.isArray(raw) || raw.length === 0) return fallback;
+function nonEmpty(value: unknown, fallback: string): string {
+  return typeof value === "string" && value.trim() ? value.trim() : fallback;
+}
+
+function sanitizeGatewayWindows(raw: unknown): TravelWindow[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
   const cleaned: TravelWindow[] = [];
   for (let i = 0; i < Math.min(raw.length, 3); i++) {
     const w = raw[i] as Partial<TravelWindow> | null;
@@ -45,41 +42,36 @@ function sanitizeGatewayWindows(
     if (!ISO_DATE_RE.test(w.start) || !ISO_DATE_RE.test(w.end) || w.start > w.end) continue;
     cleaned.push({
       id: typeof w.id === "string" && w.id ? w.id : `win_${i + 1}`,
-      label:
-        typeof w.label === "string" && w.label.trim()
-          ? w.label.trim()
-          : `Window ${i + 1}: ${w.start} – ${w.end}`,
+      label: nonEmpty(w.label, `Window ${i + 1}: ${w.start} – ${w.end}`),
       start: w.start,
       end: w.end,
-      timezone: typeof w.timezone === "string" && w.timezone ? w.timezone : "CET",
+      timezone: nonEmpty(w.timezone, "CET"),
       locked: i === 0,
     });
   }
-  return cleaned.length > 0 ? cleaned : fallback;
-}
-
-function nonEmpty(value: unknown, fallback: string): string {
-  return typeof value === "string" && value.trim() ? value.trim() : fallback;
+  return cleaned.length > 0 ? cleaned : null;
 }
 
 function sanitizeGatewayDestinations(
   raw: unknown,
-  fallback: SetupPlanPayload
+  targetMax: number
 ): DestinationCandidate[] | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
-  return raw.slice(0, 4).map((item, idx) => {
-    const d = (item || {}) as Partial<DestinationCandidate>;
+  const dests: DestinationCandidate[] = [];
+  for (let idx = 0; idx < Math.min(raw.length, 4); idx++) {
+    const d = (raw[idx] || {}) as Partial<DestinationCandidate>;
+    if (typeof d.name !== "string" || !d.name.trim()) continue;
     const icon =
       typeof d.highlightIcon === "string" && VALID_ICONS.has(d.highlightIcon)
         ? (d.highlightIcon as DestinationCandidate["highlightIcon"])
         : "sunny";
     const cost =
       typeof d.estimatedCostPerPerson === "number" && d.estimatedCostPerPerson > 0
-        ? Math.min(fallback.budgetRange.max, Math.round(d.estimatedCostPerPerson))
-        : fallback.budgetRange.max;
-    return {
+        ? Math.min(targetMax, Math.round(d.estimatedCostPerPerson))
+        : targetMax;
+    dests.push({
       id: nonEmpty(d.id, `dest_ai_${idx + 1}`),
-      name: nonEmpty(d.name, fallback.destinations[0].name),
+      name: d.name.trim(),
       subRegion: nonEmpty(d.subRegion, "Curated Region"),
       highlightIcon: icon,
       highlightText: nonEmpty(d.highlightText, "AI top pick"),
@@ -88,21 +80,25 @@ function sanitizeGatewayDestinations(
       fitLabel: nonEmpty(d.fitLabel, idx === 0 ? "Top Match" : `${95 - idx * 3}% fit`),
       votes: 0,
       aiSuggested: true,
-    };
-  });
+    });
+  }
+  return dests.length > 0 ? dests : null;
 }
 
 function parseGatewayPlan(
   rawContent: string,
-  fallback: SetupPlanPayload,
+  budgetRange: { min: number; max: number; currency: string },
   uniqueSuffix: number
 ): SetupPlanPayload | null {
   const jsonText = rawContent.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
   const parsed = JSON.parse(jsonText) as Partial<SetupPlanPayload>;
-  const sanitizedDests = sanitizeGatewayDestinations(parsed.destinations, fallback);
-  if (typeof parsed.title !== "string" || !sanitizedDests) return null;
+  const destinations = sanitizeGatewayDestinations(parsed.destinations, budgetRange.max);
+  const windows = sanitizeGatewayWindows(parsed.windows);
+  if (typeof parsed.title !== "string" || !parsed.title.trim() || !destinations || !windows) {
+    return null;
+  }
 
-  const title = parsed.title.trim() || fallback.title;
+  const title = parsed.title.trim();
   const groupSize =
     typeof parsed.groupSize === "number" && parsed.groupSize >= 2 && parsed.groupSize <= 12
       ? Math.round(parsed.groupSize)
@@ -112,24 +108,44 @@ function parseGatewayPlan(
     : undefined;
 
   return {
-    ...fallback,
     title,
     slug: slugifyTitle(title, uniqueSuffix),
-    windows: sanitizeGatewayWindows(parsed.windows, fallback.windows),
-    destinations: sanitizedDests,
+    windows,
+    destinations,
+    budgetRange,
     groupSize,
     vibeTags,
-    dateNote: nonEmpty(parsed.dateNote, fallback.dateNote),
+    dateNote: nonEmpty(
+      parsed.dateNote,
+      "I've mapped two candidate travel windows matching your trip brief."
+    ),
   };
 }
 
-async function tryGatewaySetup(
-  prompt: string,
-  fallback: SetupPlanPayload,
-  uniqueSuffix: number
-): Promise<SetupPlanPayload | null> {
+/**
+ * Parses an organizer's natural-language trip prompt via Vercel AI Gateway (google/gemini-2.5-flash).
+ * Never returns unrelated preset fallback destinations; returns an explicit 503 error if AI fails.
+ */
+export async function POST(request: NextRequest) {
+  const body = (await request.json().catch(() => ({}))) as SetupRequest;
+  const prompt = (body.prompt || "").trim().slice(0, 1000);
+
+  if (!prompt) {
+    return NextResponse.json({ error: "Please enter a trip brief to begin." }, { status: 400 });
+  }
+
   const apiKey = process.env.VERCEL_AI_GATEWAY_KEY;
-  if (!apiKey) return null;
+  if (!apiKey) {
+    return NextResponse.json(
+      { error: "Facie AI is not configured on this server (missing VERCEL_AI_GATEWAY_KEY)." },
+      { status: 503 }
+    );
+  }
+
+  const targetMax = parseBudgetMaxFromPrompt(prompt);
+  const targetMin = Math.min(targetMax, Math.max(150, Math.round((targetMax * 0.78) / 50) * 50));
+  const budgetRange = { min: targetMin, max: targetMax, currency: "EUR" };
+  const uniqueSuffix = Math.floor(100 + Math.random() * 900);
 
   const rawGateway = (process.env.VERCEL_AI_GATEWAY_URL || "https://ai-gateway.vercel.sh/v1").trim();
   const gatewayUrl = rawGateway.endsWith("/chat/completions")
@@ -145,7 +161,7 @@ async function tryGatewaySetup(
     "- dateNote: 1 friendly sentence summarizing the proposed dates (string)",
     "- groupSize: integer 2..12 if mentioned, otherwise 5",
     "- vibeTags: array of 2-3 short tags matching the prompt",
-    "- windows: array of 2 candidate travel windows matching the user's requested dates (each with id, label like 'Window 1: Dec 22–28 (6 nights)', start 'YYYY-MM-DD', end 'YYYY-MM-DD', timezone, locked: true for first and false for second)",
+    "- windows: array of 2 candidate travel windows matching the user's requested dates (each with id, label like 'Window 1: Dec 22–26 (4 nights)', start 'YYYY-MM-DD', end 'YYYY-MM-DD', timezone, locked: true for first and false for second)",
     "- destinations: array of 3 relevant destination cards. If the user named a specific city/country (e.g. Budapest), put that exact city FIRST as Top Match and suggest 2 closely related seasonal/regional alternatives (e.g. Vienna, Prague for winter markets). Each object must have: id, name, subRegion, highlightIcon (one of 'sunny','restaurant','hiking','waves','wine'), highlightText, summaryLine, estimatedCostPerPerson (number in EUR), fitLabel.",
     "Never invent unrelated summer beach destinations for a winter/city request. Never expose private budgets.",
   ].join("\n");
@@ -169,59 +185,36 @@ async function tryGatewaySetup(
     });
 
     if (!res.ok) {
-      console.error("[setup] AI Gateway error:", res.status, await res.text().catch(() => ""));
-      return null;
+      const errBody = await res.text().catch(() => "");
+      console.error("[setup] AI Gateway error:", res.status, errBody);
+      return NextResponse.json(
+        { error: "Facie AI could not generate your trip right now. Please try again in a moment." },
+        { status: 503 }
+      );
     }
 
     const completion = (await res.json()) as {
       choices?: Array<{ message?: { content?: string } }>;
     };
     const rawContent = completion.choices?.[0]?.message?.content?.trim();
-    return rawContent ? parseGatewayPlan(rawContent, fallback, uniqueSuffix) : null;
+    const livePlan = rawContent ? parseGatewayPlan(rawContent, budgetRange, uniqueSuffix) : null;
+
+    if (!livePlan) {
+      console.error("[setup] AI Gateway returned unparseable plan");
+      return NextResponse.json(
+        { error: "Facie AI returned an incomplete trip plan. Please try again." },
+        { status: 502 }
+      );
+    }
+
+    return NextResponse.json(livePlan, {
+      headers: { "X-Facie-Setup-Source": "gateway" },
+    });
   } catch (err) {
     console.error("[setup] AI Gateway exception:", err instanceof Error ? err.message : err);
-    return null;
+    return NextResponse.json(
+      { error: "Facie AI timed out or could not be reached. Please try again." },
+      { status: 503 }
+    );
   }
-}
-
-/**
- * Parses an organizer's natural-language trip prompt into structured setup cards.
- * Uses Vercel AI Gateway (google/gemini-2.5-flash) when VERCEL_AI_GATEWAY_KEY is configured,
- * with deterministic preset fallback for offline/local prototyping.
- */
-export async function POST(request: NextRequest) {
-  const body = (await request.json().catch(() => ({}))) as SetupRequest;
-  const prompt = (body.prompt || "").trim().slice(0, 1000);
-
-  if (!prompt) {
-    return NextResponse.json({ error: "Prompt is required" }, { status: 400 });
-  }
-
-  const lower = prompt.toLowerCase();
-  const targetMax = parseBudgetMaxFromPrompt(prompt);
-  const targetMin = Math.min(targetMax, Math.max(150, Math.round((targetMax * 0.78) / 50) * 50));
-
-  const preset =
-    TRIP_PRESETS.find((p) => p.keywords.some((kw) => lower.includes(kw))) ?? DEFAULT_PRESET;
-  const uniqueSuffix = Math.floor(100 + Math.random() * 900);
-  const slug = `${preset.slugPrefix}-${uniqueSuffix}`;
-
-  const fallbackPlan: SetupPlanPayload = {
-    title: preset.title,
-    slug,
-    windows: preset.windows,
-    destinations: preset.buildDestinations(targetMax),
-    budgetRange: {
-      min: targetMin,
-      max: targetMax,
-      currency: "EUR",
-    },
-    dateNote:
-      "Love this plan! I've mapped two candidate travel windows in trip-local time. Tap dates to adjust or lock them in for your group's 60-second quiz.",
-  };
-
-  const livePlan = await tryGatewaySetup(prompt, fallbackPlan, uniqueSuffix);
-  return NextResponse.json(livePlan ?? fallbackPlan, {
-    headers: { "X-Facie-Setup-Source": livePlan ? "gateway" : "preset" },
-  });
 }

@@ -11,7 +11,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { buildLocalCoOrganizerReply } from "./co-organizer";
 import { mapConvexSnapshotToTripRoom } from "./convex-mapper";
 import {
   askCoOrganizerViaConvex,
@@ -73,7 +72,7 @@ interface FacieStoreValue {
   voteOnPoll: (slug: string, pollId: string, optionId: string) => void;
   lockPollWinner: (slug: string, pollId: string, optionId?: string) => void;
   addRoomMessage: (slug: string, content: string, asAi?: boolean) => void;
-  askCoOrganizer: (slug: string, prompt: string) => Promise<void>;
+  askCoOrganizer: (slug: string, prompt: string) => Promise<{ error?: string }>;
   addCustomBooking: (slug: string, booking: TripBooking, alsoLogExpense: boolean) => void;
   logExpense: (slug: string, expense: Omit<TripExpense, "id" | "incurredAt" | "status">) => void;
   flagExpenseDispute: (slug: string, expenseId: string, note: string) => void;
@@ -248,15 +247,13 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   );
 
   const askCoOrganizer = useCallback(
-    async (slug: string, prompt: string) => {
+    async (slug: string, prompt: string): Promise<{ error?: string }> => {
       const trip = findTrip(slug);
-      if (!trip) return;
-      const remoteReply = await askCoOrganizerViaConvex(convexRef.current, trip, prompt);
-      if (remoteReply) return;
-      const localReply = buildLocalCoOrganizerReply(trip, prompt);
-      updateTrip(slug, (t) => applyRoomMessage(t, localReply, currentUser, true));
+      if (!trip) return { error: "Trip room not found." };
+      const res = await askCoOrganizerViaConvex(convexRef.current, trip, prompt);
+      return res.error ? { error: res.error } : {};
     },
-    [findTrip, updateTrip, currentUser]
+    [findTrip]
   );
 
   const addCustomBooking = useCallback(
