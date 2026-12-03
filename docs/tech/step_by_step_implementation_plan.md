@@ -2,55 +2,18 @@
 
 **Parent Plan:** [Plan.MD](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/Plan.MD)  
 **Engineering Rules:** [AGENTS.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/AGENTS.md) · [convex/AGENTS.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/convex/AGENTS.md) · [src/AGENTS.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/src/AGENTS.md)  
-**Updated:** 2026-12-02
+**Updated:** 2026-12-03
 
-> Completed Phase 0 scaffolding, Phase 1 local PWA MVP, unified step-by-step conversational agent dialogs (`/` and `/join/[slug]`), Convex backend modules (`trips.ts`, `expenses.ts`, `messages.ts`, `http.ts`), `/api/agent/setup` Vercel AI Gateway fallback, and GitHub Actions CI have been shipped. This backlog tracks **only remaining cloud wiring, Phase 2, and Phase 3 work**.
-
----
-
-## Phase 1 (Remaining): Cloud Deployment & Live Client Wiring
-
-### Step 1: Provision Convex EU Deployment & Swap Client Store Adapter
-**Goal:** Deploy the implemented Convex modules (`convex/trips.ts`, `convex/expenses.ts`, `convex/messages.ts`, `convex/files.ts`, `convex/http.ts`) to `aws-eu-west-1` and swap `src/lib/store.tsx` from `localStorage` demo persistence to live Convex React hooks.
-
-- **Files to update:**
-  - `src/lib/store.tsx` (Connect `useQuery` / `useMutation` adapters while preserving the exact `FacieStoreValue` contract)
-  - `convex/auth.ts` (Switch `DataModelFromSchemaDefinition` aliases to generated `convex/_generated/server` types after `npx convex dev`)
-- **Commands:**
-  ```bash
-  npx convex dev --configure   # Select EU region (aws-eu-west-1)
-  ```
-- **Verification:** Open two browser windows on `/dashboard/rooms/[slug]`; poll votes, chat messages, and settlement transitions sync in real time, and network inspection confirms `budgetMaxPrivate` is stripped for non-self participants.
+> Phase 0 and Phase 1 engineering (Next.js 15 PWA, unified conversational agent dialogs, live Convex production deployment, `store.tsx` Convex sync, mandatory Email + 6-digit OTP Auth with inline verify-on-write, live Co-Organizer AI action, global search/notifications, Playwright E2E, and CI) are shipped and live on `facie-travel.vercel.app`. This backlog tracks **only remaining ops cutover, Phase 2, and Phase 3 work**.
 
 ---
 
-### Step 2: Convex Auth v2 (Verify-on-Write)
-**Goal:** Enable frictionless guest browsing on `/join/[slug]` with Passkeys or Email Magic Code authentication triggered on first write.
+## Phase 1 (Ops Cutover): Production Secrets & Custom Domains
 
-- **Files to create/update:**
-  - `convex/auth.config.ts` (Configure Passkeys + Email OTP provider)
-  - `src/app/layout.tsx` (Wrap app in `ConvexAuthProvider`)
-  - `src/app/api/pay/[settlementId]/route.ts` (Resolve recipient payment handle and amount server-side from Convex `settlementId` instead of trusting query params)
-- **Verification:** Anonymous user completes `/join/[slug]` (draft hydrated safely from `sessionStorage`), authenticates via magic code/passkey on final submit, and lands in `/dashboard/rooms/[slug]` with zero lost inputs.
-
----
-
-### Step 3: Live Co-Organizer AI Streaming (`convex/ai.ts`)
-**Goal:** Extend the live Vercel AI Gateway integration (already wired in `/api/agent/setup`) to room Co-Organizer chat replies and itinerary synthesis.
-
-- **Files to create:**
-  - `convex/ai.ts` (`"use node";` Convex action using Vercel AI SDK virtual model IDs for itinerary synthesis and Co-Organizer replies, writing results via internal mutations)
-- **Verification:** First token renders in `< 800ms`; itinerary generation respects the anonymized floor-bound cap without ever injecting individual `budgetMaxPrivate` values into group-visible prompts.
-
----
-
-### Step 4: Minor UX Polish, Playwright E2E & Vercel Production Deploy
-**Goal:** Polish remaining mobile/header UX items, add Playwright E2E coverage to `.github/workflows/ci.yml`, and deploy `facie.name` and `facie.to`.
-
-- **Tasks:**
-  1. Wire global header search/notifications (`dashboard-shell.tsx`, `rooms/[slug]/layout.tsx`) and mobile `"Cast Vote"` trigger to open the Co-Organizer sheet on `< xl` viewports.
-  2. Add Playwright E2E specs (organizer dialog → room link → invitee alignment → dashboard consensus) to `.github/workflows/ci.yml`.
-  3. Configure custom domains (`app.facie.name` + `facie.to`) in Vercel and verify real-device iOS/Android PWA install & offline mode.
+### Step 1: Production Env Vars & Custom Domain Cutover
+- Set `JWT_PRIVATE_KEY`, `JWKS`, `SITE_URL` (`https://facie-travel.vercel.app`), `AUTH_RESEND_KEY`, `AUTH_EMAIL_FROM`, and `VERCEL_AI_GATEWAY_KEY` in the Convex Production Dashboard (`superb-chihuahua-711.convex.cloud`).
+- Attach custom domains (`app.facie.name` + `facie.to`) in Vercel and verify real-device iOS/Android PWA install & offline mode.
+- Update `src/app/api/pay/[settlementId]/route.ts` to resolve recipient payment handle and amount server-side from Convex once settlement records are persisted in Convex.
 
 ---
 

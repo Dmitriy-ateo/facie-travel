@@ -5,17 +5,19 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
-  Bell,
   ChevronsUpDown,
   Luggage,
   Menu,
   MessageSquare,
   Plus,
-  Search,
   Settings,
   Users,
   X,
 } from "lucide-react";
+import {
+  NotificationsButton,
+  WorkspaceSearchBox,
+} from "@/components/dashboard/workspace-header-tools";
 import { useFacieStore } from "@/lib/store";
 
 const NAV_ITEMS = [
@@ -172,14 +174,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 >
                   <Menu className="w-5 h-5" />
                 </button>
-                <div className="relative max-w-md w-full">
-                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-                  <input
-                    type="text"
-                    placeholder="Search trips, itineraries, flights..."
-                    className="w-full pl-9 pr-4 py-2 rounded-lg bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant text-[13px] focus:outline-none focus:ring-1 focus:ring-primary-container border border-border-stone/40"
-                  />
-                </div>
+                <WorkspaceSearchBox />
               </div>
 
               <div className="flex items-center gap-3">
@@ -190,14 +185,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   <Plus className="w-4 h-4" />
                   <span className="hidden sm:inline">New trip</span>
                 </Link>
-                <button
-                  type="button"
-                  aria-label="Notifications"
-                  className="relative w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
-                >
-                  <Bell className="w-4 h-4" />
-                  <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary-container" />
-                </button>
+                <NotificationsButton />
                 <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold">
                   {currentUser.initials}
                 </div>

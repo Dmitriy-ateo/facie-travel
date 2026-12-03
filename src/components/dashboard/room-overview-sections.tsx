@@ -190,6 +190,7 @@ export function OverviewMilestonesAndRoute({ trip, basePath }: { trip: TripRoom;
               {ms.type === "open_vote" && ms.linkedPollId ? (
                 <a
                   href={`#poll-${ms.linkedPollId}`}
+                  onClick={() => window.dispatchEvent(new Event("facie:open-coorganizer"))}
                   className="shrink-0 px-3 py-1.5 bg-primary-container text-white rounded-lg text-xs font-semibold hover:bg-primary transition-colors"
                 >
                   Cast Vote

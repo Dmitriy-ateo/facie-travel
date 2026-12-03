@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { Bell, Bot, MessageCircle, Plus, Search, X } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Bot, MessageCircle, Plus, X } from "lucide-react";
 import { useFacieStore } from "@/lib/store";
 import { SEED_TRIPS } from "@/lib/seed-data";
 import { RoomRightRail } from "@/components/dashboard/room-right-rail";
+import {
+  NotificationsButton,
+  WorkspaceSearchBox,
+} from "@/components/dashboard/workspace-header-tools";
 
 export default function TripRoomLayout({ children }: { children: ReactNode }) {
   const params = useParams<{ slug: string }>();
@@ -14,6 +18,12 @@ export default function TripRoomLayout({ children }: { children: ReactNode }) {
   const slug = params?.slug || "sicily-2026";
   const { getTripBySlug, currentUser } = useFacieStore();
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
+
+  useEffect(() => {
+    const openSheet = () => setMobileChatOpen(true);
+    window.addEventListener("facie:open-coorganizer", openSheet);
+    return () => window.removeEventListener("facie:open-coorganizer", openSheet);
+  }, []);
 
   const trip = getTripBySlug(slug) ?? SEED_TRIPS[0];
   const basePath = `/dashboard/rooms/${slug}`;
@@ -39,14 +49,7 @@ export default function TripRoomLayout({ children }: { children: ReactNode }) {
         <div className="w-full px-4 sm:px-8 pt-2.5 flex flex-col gap-2">
           {/* Row 1: Global Search + Actions */}
           <div className="flex items-center justify-between gap-4">
-            <div className="relative max-w-md w-full">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-              <input
-                type="text"
-                placeholder="Search trips, itineraries, flights..."
-                className="w-full pl-9 pr-4 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant text-[13px] focus:outline-none focus:ring-1 focus:ring-primary-container border border-border-stone/40"
-              />
-            </div>
+            <WorkspaceSearchBox compact />
 
             <div className="flex items-center gap-2.5 shrink-0">
               <Link
@@ -56,14 +59,7 @@ export default function TripRoomLayout({ children }: { children: ReactNode }) {
                 <Plus className="w-4 h-4" />
                 <span className="hidden sm:inline">New trip</span>
               </Link>
-              <button
-                type="button"
-                aria-label="Notifications"
-                className="relative w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface"
-              >
-                <Bell className="w-4 h-4" />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary-container" />
-              </button>
+              <NotificationsButton compact />
               <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold">
                 {currentUser.initials}
               </div>

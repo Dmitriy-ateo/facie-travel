@@ -1,0 +1,70 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("Facie Travel Core E2E Flows", () => {
+  test("gates /dashboard behind Email + 6-digit OTP and unlocks workspace after verification", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    await expect(
+      page.getByRole("heading", { name: /sign in to access your trip rooms/i })
+    ).toBeVisible();
+
+    await page.getByLabel("Email address").fill("dmitri@facie.name");
+    await page.getByRole("button", { name: /send 6-digit login code/i }).click();
+
+    await page.getByLabel("6-digit verification code").fill("123456");
+    await page.getByRole("button", { name: /verify & open dashboard/i }).click();
+
+    await expect(page.getByRole("searchbox", { name: /search trips/i })).toBeVisible();
+  });
+
+  test("organizer agent walks Where -> When -> Who -> Budget -> inline Email+OTP -> Room Link", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    await page.getByRole("button", { name: /warm beach in october/i }).click();
+    await expect(page.getByRole("button", { name: /confirm destinations/i })).toBeVisible();
+
+    await page.getByRole("button", { name: /confirm destinations/i }).click();
+    await expect(page.getByRole("button", { name: /confirm dates/i })).toBeVisible();
+
+    await page.getByRole("button", { name: /confirm dates/i }).click();
+    await expect(page.getByRole("button", { name: /confirm crew & vibe/i })).toBeVisible();
+
+    await page.getByRole("button", { name: /confirm crew & vibe/i }).click();
+    await expect(
+      page.getByRole("button", { name: /create trip room & invite link/i })
+    ).toBeVisible();
+
+    // Unauthenticated user is prompted inline for Email + 6-digit OTP before room creation
+    await page.getByRole("button", { name: /create trip room & invite link/i }).click();
+    await page.getByLabel("Email address").fill("organizer@facie.name");
+    await page.getByRole("button", { name: /send 6-digit login code/i }).click();
+    await page.getByLabel("6-digit verification code").fill("654321");
+    await page.getByRole("button", { name: /verify & create trip room/i }).click();
+
+    await expect(page.getByText(/your trip room is ready to share/i)).toBeVisible();
+    await expect(page.getByRole("button", { name: /copy invite link/i })).toBeVisible();
+  });
+
+  test("invitee 60s alignment walks Dates -> Places -> Private Budget -> Vibe -> inline OTP -> Joined", async ({
+    page,
+  }) => {
+    await page.goto("/join/sicily-2026");
+
+    await page.getByRole("button", { name: /start 60s alignment/i }).click();
+    await page.getByRole("button", { name: /confirm dates/i }).click();
+    await page.getByRole("button", { name: /confirm destination picks/i }).click();
+    await page.getByRole("button", { name: /lock private cap/i }).click();
+    await page.getByRole("button", { name: /finish & join trip room/i }).click();
+
+    // Inline Email + OTP step appears before submitting response
+    await page.getByRole("button", { name: /send 6-digit login code/i }).click();
+    await page.getByLabel("6-digit verification code").fill("112233");
+    await page.getByRole("button", { name: /verify & join trip room/i }).click();
+
+    await expect(page.getByText(/welcome to the trip room/i)).toBeVisible();
+    await expect(page.getByText("Encrypted")).toBeVisible();
+  });
+});
