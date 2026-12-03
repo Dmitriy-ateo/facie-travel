@@ -9,17 +9,18 @@ import {
   PrimaryStayCard,
 } from "@/components/dashboard/bookings/primary-stay-card";
 import { useFacieStore } from "@/lib/store";
-import { SEED_TRIPS } from "@/lib/seed-data";
 import type { TripBooking } from "@/lib/types";
 
 export default function RoomBookingsPage() {
   const params = useParams<{ slug: string }>();
-  const slug = params?.slug || "sicily-2026";
+  const slug = params?.slug || "";
   const { getTripBySlug, addCustomBooking, currentUser } = useFacieStore();
-  const trip = getTripBySlug(slug) ?? SEED_TRIPS[0];
+  const trip = getTripBySlug(slug);
 
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [qrBooking, setQrBooking] = useState<TripBooking | null>(null);
+
+  if (!trip) return null;
 
   const totalBooked = trip.bookings.reduce((s, b) => s + b.totalCost, 0);
   const activeCount = trip.participants.filter((p) => !p.leftAt).length;

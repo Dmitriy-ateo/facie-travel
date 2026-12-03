@@ -54,12 +54,6 @@ export function PublicHeader({
           >
             {secondaryLink.label}
           </Link>
-          <Link
-            href="/join/sicily-2026"
-            className="text-on-surface-variant hover:text-on-surface transition-colors hidden sm:block"
-          >
-            Demo Invite
-          </Link>
           <AuthHeaderControl />
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container/50 border border-secondary/20 text-on-secondary-container text-[11px] font-semibold">
             <span

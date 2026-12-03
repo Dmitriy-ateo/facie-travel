@@ -9,11 +9,55 @@ import type {
   TripRoom,
 } from "./types";
 
+export interface InvitePreviewPayload {
+  tripId: string;
+  inviteSlug: string;
+  title: string;
+  organizerName: string;
+  hostNote?: string;
+  expectedGroupSize: number;
+  candidateWindows: TravelWindow[];
+  destinationCandidates: DestinationCandidate[];
+  allowDestinationWriteIns: boolean;
+  budgetRule: {
+    mode: "floor_bound";
+    currency: string;
+    targetRangeMin: number;
+    targetRangeMax: number;
+    decisionWindowHours: number;
+  };
+  onboardedFirstNames: string[];
+}
+
+export const getInvitePreviewRef = makeFunctionReference<
+  "query",
+  { inviteSlug: string },
+  InvitePreviewPayload | null
+>("trips:getInvitePreview");
+
 export const listMyTripsRef = makeFunctionReference<
   "query",
   Record<string, never>,
   ConvexRoomSnapshot[]
 >("trips:listMyTrips");
+
+export const deleteTripRef = makeFunctionReference<
+  "mutation",
+  { tripId: string },
+  void
+>("trips:deleteTrip");
+
+export const archiveTripRef = makeFunctionReference<
+  "mutation",
+  { tripId: string },
+  void
+>("trips:archiveTrip");
+
+export const restoreTripRef = makeFunctionReference<
+  "mutation",
+  { tripId: string; targetStatus?: "planning" | "settled" },
+  void
+>("trips:restoreTrip");
 
 export const createRoomRef = makeFunctionReference<
   "mutation",
@@ -222,6 +266,36 @@ export function syncDisputeToConvex(
   } else {
     void client
       .mutation(resolveDisputeRef, { tripId: trip.convexId, expenseId })
+      .catch(() => undefined);
+  }
+}
+
+export function syncDeleteTripToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined
+): void {
+  if (client && isConvexDocumentId(trip?.convexId)) {
+    void client.mutation(deleteTripRef, { tripId: trip.convexId }).catch(() => undefined);
+  }
+}
+
+export function syncArchiveTripToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined
+): void {
+  if (client && isConvexDocumentId(trip?.convexId)) {
+    void client.mutation(archiveTripRef, { tripId: trip.convexId }).catch(() => undefined);
+  }
+}
+
+export function syncRestoreTripToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  targetStatus: "planning" | "settled" = "settled"
+): void {
+  if (client && isConvexDocumentId(trip?.convexId)) {
+    void client
+      .mutation(restoreTripRef, { tripId: trip.convexId, targetStatus })
       .catch(() => undefined);
   }
 }

@@ -29,7 +29,8 @@ export default defineSchema({
       v.literal("planning"),
       v.literal("booked"),
       v.literal("active"),
-      v.literal("settled")
+      v.literal("settled"),
+      v.literal("archived")
     ),
     candidateWindows: v.array(
       v.object({

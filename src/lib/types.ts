@@ -5,7 +5,8 @@ export type TripStatus =
   | "planning"
   | "booked"
   | "active"
-  | "settled";
+  | "settled"
+  | "archived";
 
 export interface TravelWindow {
   id: string;

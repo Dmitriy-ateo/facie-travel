@@ -513,3 +513,79 @@ export const lockPollWinner = appMutation({
     });
   },
 });
+
+const PLANNING_DELETABLE_STATUSES = new Set([
+  "draft_setup",
+  "onboarding",
+  "consensus_reached",
+  "planning",
+  "booked",
+]);
+
+/**
+ * Permanently removes a planning trip room and all its child documents (organizer only).
+ */
+export const deleteTrip = appMutation({
+  args: { tripId: v.id("trips") },
+  handler: async (ctx, args) => {
+    await assertOrganizerAccess(ctx, args.tripId);
+    const trip = await ctx.db.get(args.tripId);
+    if (!trip) throw new Error("Trip not found.");
+    if (!PLANNING_DELETABLE_STATUSES.has(trip.status)) {
+      throw new Error("Only planning trips can be deleted. Archive past or active trips instead.");
+    }
+
+    const [participants, bookings, transportLegs, polls, milestones, expenses, messages] =
+      await Promise.all([
+        ctx.db.query("trip_participants").withIndex("by_trip", (q) => q.eq("tripId", args.tripId)).collect(),
+        ctx.db.query("bookings").withIndex("by_trip", (q) => q.eq("tripId", args.tripId)).collect(),
+        ctx.db.query("transport_legs").withIndex("by_trip", (q) => q.eq("tripId", args.tripId)).collect(),
+        ctx.db.query("polls").withIndex("by_trip", (q) => q.eq("tripId", args.tripId)).collect(),
+        ctx.db.query("trip_milestones").withIndex("by_trip", (q) => q.eq("tripId", args.tripId)).collect(),
+        ctx.db.query("expenses").withIndex("by_trip", (q) => q.eq("tripId", args.tripId)).collect(),
+        ctx.db.query("messages").withIndex("by_trip_and_scope", (q) => q.eq("tripId", args.tripId)).collect(),
+      ]);
+
+    for (const row of [
+      ...participants,
+      ...bookings,
+      ...transportLegs,
+      ...polls,
+      ...milestones,
+      ...expenses,
+      ...messages,
+    ]) {
+      await ctx.db.delete(row._id);
+    }
+    await ctx.db.delete(args.tripId);
+  },
+});
+
+/**
+ * Archives a trip (organizer only) so previous trips move cleanly out of the active workspace.
+ */
+export const archiveTrip = appMutation({
+  args: { tripId: v.id("trips") },
+  handler: async (ctx, args) => {
+    await assertOrganizerAccess(ctx, args.tripId);
+    const trip = await ctx.db.get(args.tripId);
+    if (!trip) throw new Error("Trip not found.");
+    await ctx.db.patch(args.tripId, { status: "archived" });
+  },
+});
+
+/**
+ * Restores an archived trip back to settled or planning (organizer only).
+ */
+export const restoreTrip = appMutation({
+  args: {
+    tripId: v.id("trips"),
+    targetStatus: v.optional(v.union(v.literal("planning"), v.literal("settled"))),
+  },
+  handler: async (ctx, args) => {
+    await assertOrganizerAccess(ctx, args.tripId);
+    const trip = await ctx.db.get(args.tripId);
+    if (!trip) throw new Error("Trip not found.");
+    await ctx.db.patch(args.tripId, { status: args.targetStatus ?? "settled" });
+  },
+});

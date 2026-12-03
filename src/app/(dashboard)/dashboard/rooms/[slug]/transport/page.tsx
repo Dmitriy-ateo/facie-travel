@@ -10,15 +10,16 @@ import {
 } from "@/components/dashboard/transport-sections";
 import { VoucherQrModal } from "@/components/dashboard/bookings/booking-modals";
 import { useFacieStore } from "@/lib/store";
-import { SEED_TRIPS } from "@/lib/seed-data";
 import type { TripBooking } from "@/lib/types";
 
 export default function RoomTransportPage() {
   const params = useParams<{ slug: string }>();
-  const slug = params?.slug || "sicily-2026";
+  const slug = params?.slug || "";
   const { getTripBySlug } = useFacieStore();
-  const trip = getTripBySlug(slug) ?? SEED_TRIPS[0];
+  const trip = getTripBySlug(slug);
   const [qrBooking, setQrBooking] = useState<TripBooking | null>(null);
+
+  if (!trip) return null;
 
   const flightBooking = trip.bookings.find((b) => b.category === "flight");
   const vehicleBooking = trip.bookings.find((b) => b.category === "vehicle");

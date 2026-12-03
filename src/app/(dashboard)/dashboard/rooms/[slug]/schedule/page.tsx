@@ -15,18 +15,19 @@ import {
 } from "lucide-react";
 import { ScheduleDayAccordion } from "@/components/dashboard/schedule-day-accordion";
 import { useFacieStore } from "@/lib/store";
-import { SEED_TRIPS } from "@/lib/seed-data";
 import { downloadTripIcs } from "@/lib/client-download";
 
 export default function RoomSchedulePage() {
   const params = useParams<{ slug: string }>();
-  const slug = params?.slug || "sicily-2026";
+  const slug = params?.slug || "";
   const { getTripBySlug } = useFacieStore();
-  const trip = getTripBySlug(slug) ?? SEED_TRIPS[0];
+  const trip = getTripBySlug(slug);
 
   const accordionRef = useRef<HTMLDivElement>(null);
   const [allExpanded, setAllExpanded] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
+
+  if (!trip) return null;
 
   const showToast = (msg: string) => {
     setToast(msg);

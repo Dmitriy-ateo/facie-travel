@@ -7,13 +7,13 @@ import {
   OverviewMilestonesAndRoute,
 } from "@/components/dashboard/room-overview-sections";
 import { useFacieStore } from "@/lib/store";
-import { SEED_TRIPS } from "@/lib/seed-data";
 
 export default function RoomOverviewPage() {
   const params = useParams<{ slug: string }>();
-  const slug = params?.slug || "sicily-2026";
+  const slug = params?.slug || "";
   const { getTripBySlug } = useFacieStore();
-  const trip = getTripBySlug(slug) ?? SEED_TRIPS[0];
+  const trip = getTripBySlug(slug);
+  if (!trip) return null;
 
   const basePath = `/dashboard/rooms/${trip.slug}`;
   const activeCount = trip.participants.filter((p) => !p.leftAt).length;

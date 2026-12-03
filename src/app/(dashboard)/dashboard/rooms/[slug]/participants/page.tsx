@@ -9,35 +9,37 @@ import {
   ReadinessRibbon,
 } from "@/components/dashboard/participants-sections";
 import { useFacieStore } from "@/lib/store";
-import { SEED_TRIPS } from "@/lib/seed-data";
 import { maskRosterForViewer } from "@/lib/consensus-math";
 import { copyToClipboard } from "@/lib/clipboard";
 
 export default function RoomParticipantsPage() {
   const params = useParams<{ slug: string }>();
-  const slug = params?.slug || "sicily-2026";
+  const slug = params?.slug || "";
   const { getTripBySlug, currentUser } = useFacieStore();
-  const trip = getTripBySlug(slug) ?? SEED_TRIPS[0];
+  const trip = getTripBySlug(slug);
   const [copiedInvite, setCopiedInvite] = useState(false);
+  const participants = useMemo(() => trip?.participants ?? [], [trip?.participants]);
 
   // CRITICAL BA/PRIVACY GUARDRAIL: strictly mask budgetMaxPrivate for all users except caller
   const maskedRoster = useMemo(
-    () => maskRosterForViewer(trip.participants, currentUser.userId),
-    [trip.participants, currentUser.userId]
+    () => maskRosterForViewer(participants, currentUser.userId),
+    [participants, currentUser.userId]
   );
-
-  const totalDeposits = trip.participants.reduce((s, p) => s + p.depositPaid, 0);
-  const driversCount = trip.participants.filter((p) => p.isDriver).length;
 
   const dietarySummary = useMemo(() => {
     const tags: { name: string; tag: string }[] = [];
-    for (const p of trip.participants) {
+    for (const p of participants) {
       for (const tag of p.dietaryTags) {
         tags.push({ name: p.name.split(" ")[0], tag });
       }
     }
     return tags;
-  }, [trip.participants]);
+  }, [participants]);
+
+  if (!trip) return null;
+
+  const totalDeposits = participants.reduce((s, p) => s + p.depositPaid, 0);
+  const driversCount = participants.filter((p) => p.isDriver).length;
 
   const handleCopyInvite = async () => {
     const ok = await copyToClipboard(`https://facie.to/join/${trip.slug}`);

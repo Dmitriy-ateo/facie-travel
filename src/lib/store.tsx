@@ -11,19 +11,22 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useFacieAuth } from "./auth-state";
 import { mapConvexSnapshotToTripRoom } from "./convex-mapper";
 import {
   askCoOrganizerViaConvex,
   listMyTripsRef,
+  syncArchiveTripToConvex,
+  syncDeleteTripToConvex,
   syncDisputeToConvex,
   syncExpenseToConvex,
   syncMessageToConvex,
   syncOnboardingToConvex,
   syncPollLockToConvex,
   syncPollVoteToConvex,
+  syncRestoreTripToConvex,
   syncRoomCreateToConvex,
 } from "./convex-sync";
-import { CURRENT_USER, SEED_TRIPS } from "./seed-data";
 import {
   applyBookingCreation,
   applyExpenseDispute,
@@ -43,7 +46,7 @@ import type {
   TripRoom,
 } from "./types";
 
-const STORAGE_KEY = "facie_travel_rooms_v1";
+const STORAGE_KEY = "facie_travel_rooms_v2";
 const USER_PREFS_KEY = "facie_user_prefs_v1";
 
 export interface UserProfile {
@@ -58,12 +61,16 @@ export interface UserProfile {
 
 interface FacieStoreValue {
   syncMode: "convex" | "local";
+  isTripsLoading: boolean;
   currentUser: UserProfile;
   trips: TripRoom[];
   getTripBySlug: (slug: string) => TripRoom | undefined;
   updateUserPreferences: (prefs: { paymentHandle: string; defaultCurrency: string }) => void;
   createRoomFromOrganizerSetup: (room: TripRoom) => void;
   updateTrip: (slug: string, updater: (trip: TripRoom) => TripRoom) => void;
+  deleteTrip: (slug: string) => void;
+  archiveTrip: (slug: string) => void;
+  restoreTrip: (slug: string, targetStatus?: "planning" | "settled") => void;
   submitMemberOnboarding: (
     slug: string,
     participant: TripParticipant,
@@ -85,7 +92,12 @@ interface FacieStoreValue {
 }
 
 const DEFAULT_USER: UserProfile = {
-  ...CURRENT_USER,
+  userId: "user_organizer",
+  name: "Trip Organizer",
+  initials: "TO",
+  email: "",
+  roleLabel: "Organizer",
+  paymentHandle: "",
   defaultCurrency: "EUR",
 };
 
@@ -99,14 +111,51 @@ function saveToStorage(key: string, value: unknown): void {
   }
 }
 
+function readInitialLocalState(): {
+  trips: TripRoom[];
+  prefs: Partial<UserProfile> | null;
+} {
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    const parsedTrips = saved ? (JSON.parse(saved) as TripRoom[]) : [];
+    const savedPrefs = window.localStorage.getItem(USER_PREFS_KEY);
+    const parsedPrefs = savedPrefs ? (JSON.parse(savedPrefs) as Partial<UserProfile>) : null;
+    return {
+      trips: Array.isArray(parsedTrips) ? parsedTrips : [],
+      prefs: parsedPrefs,
+    };
+  } catch {
+    return { trips: [], prefs: null };
+  }
+}
+
+function deriveProfileFromEmail(prev: UserProfile, email: string | null): UserProfile {
+  if (!email) return prev;
+  const localPart = email.split("@")[0] || "Traveler";
+  const words = localPart
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1));
+  const name = words.join(" ") || "Traveler";
+  const initials =
+    words.length >= 2
+      ? `${words[0][0]}${words[1][0]}`.toUpperCase()
+      : name.slice(0, 2).toUpperCase();
+  return { ...prev, email, name, initials };
+}
+
 const HAS_CONVEX = Boolean(process.env.NEXT_PUBLIC_CONVEX_URL);
 
 function ConvexSyncBridge({
+  isAuthenticated,
   onClientReady,
   onRemoteTrips,
+  onLoadingChange,
 }: {
+  isAuthenticated: boolean;
   onClientReady: (client: ConvexReactClient | null) => void;
   onRemoteTrips: (remoteTrips: TripRoom[]) => void;
+  onLoadingChange: (loading: boolean) => void;
 }) {
   const convex = useConvex();
   const remoteSnapshots = useQuery(listMyTripsRef, {});
@@ -117,23 +166,80 @@ function ConvexSyncBridge({
   }, [convex, onClientReady]);
 
   useEffect(() => {
-    if (!remoteSnapshots || remoteSnapshots.length === 0) return;
+    if (!isAuthenticated) {
+      onLoadingChange(false);
+      return;
+    }
+    if (remoteSnapshots === undefined) {
+      onLoadingChange(true);
+      return;
+    }
+    onLoadingChange(false);
     onRemoteTrips(remoteSnapshots.map(mapConvexSnapshotToTripRoom));
-  }, [remoteSnapshots, onRemoteTrips]);
+  }, [isAuthenticated, remoteSnapshots, onRemoteTrips, onLoadingChange]);
 
   return null;
 }
 
-function mergeRemoteTrips(localTrips: TripRoom[], remoteTrips: TripRoom[]): TripRoom[] {
-  const remoteBySlug = new Map(remoteTrips.map((t) => [t.slug, t]));
-  const remainingLocal = localTrips.filter((t) => !remoteBySlug.has(t.slug));
-  return [...remoteTrips, ...remainingLocal];
+function useExpenseAndBookingActions(
+  updateTrip: (slug: string, updater: (trip: TripRoom) => TripRoom) => void,
+  findTrip: (slug: string) => TripRoom | undefined,
+  convexRef: React.MutableRefObject<ConvexReactClient | null>,
+  userId: string
+) {
+  const addCustomBooking = useCallback(
+    (slug: string, booking: TripBooking, alsoLogExpense: boolean) => {
+      updateTrip(slug, (trip) => applyBookingCreation(trip, booking, alsoLogExpense));
+    },
+    [updateTrip]
+  );
+
+  const logExpense = useCallback(
+    (slug: string, expense: Omit<TripExpense, "id" | "incurredAt" | "status">) => {
+      updateTrip(slug, (trip) => applyExpenseLog(trip, expense));
+      syncExpenseToConvex(convexRef.current, findTrip(slug), expense);
+    },
+    [updateTrip, findTrip, convexRef]
+  );
+
+  const flagExpenseDispute = useCallback(
+    (slug: string, expenseId: string, note: string) => {
+      updateTrip(slug, (trip) => applyExpenseDispute(trip, expenseId, note, userId));
+      syncDisputeToConvex(convexRef.current, findTrip(slug), expenseId, note);
+    },
+    [updateTrip, userId, findTrip, convexRef]
+  );
+
+  const resolveExpenseDispute = useCallback(
+    (slug: string, expenseId: string) => {
+      updateTrip(slug, (trip) => applyExpenseDisputeResolution(trip, expenseId, userId));
+      syncDisputeToConvex(convexRef.current, findTrip(slug), expenseId);
+    },
+    [updateTrip, userId, findTrip, convexRef]
+  );
+
+  const updateSettlementStatus = useCallback(
+    (slug: string, settlementId: string, status: SettlementTransfer["status"]) => {
+      updateTrip(slug, (trip) => applySettlementTransition(trip, settlementId, status, userId));
+    },
+    [updateTrip, userId]
+  );
+
+  return {
+    addCustomBooking,
+    logExpense,
+    flagExpenseDispute,
+    resolveExpenseDispute,
+    updateSettlementStatus,
+  };
 }
 
 export function FacieStoreProvider({ children }: { children: ReactNode }) {
-  const [trips, setTrips] = useState<TripRoom[]>(SEED_TRIPS);
+  const { isAuthenticated, userEmail } = useFacieAuth();
+  const [trips, setTrips] = useState<TripRoom[]>([]);
   const [currentUser, setCurrentUser] = useState<UserProfile>(DEFAULT_USER);
   const [hasLiveRemote, setHasLiveRemote] = useState(false);
+  const [isTripsLoading, setIsTripsLoading] = useState(HAS_CONVEX);
   const convexRef = useRef<ConvexReactClient | null>(null);
   const tripsRef = useRef<TripRoom[]>(trips);
 
@@ -141,35 +247,32 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     tripsRef.current = trips;
   }, [trips]);
 
+  useEffect(() => {
+    setCurrentUser((prev) => deriveProfileFromEmail(prev, userEmail));
+  }, [userEmail]);
+
   const handleClientReady = useCallback((client: ConvexReactClient | null) => {
     convexRef.current = client;
   }, []);
+
   const handleRemoteTrips = useCallback((remoteTrips: TripRoom[]) => {
-    setHasLiveRemote(remoteTrips.length > 0);
-    setTrips((prev) => mergeRemoteTrips(prev, remoteTrips));
+    setHasLiveRemote(true);
+    setTrips(remoteTrips);
   }, []);
+
   const findTrip = useCallback((slug: string) => tripsRef.current.find((t) => t.slug === slug), []);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as TripRoom[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setTrips(parsed);
-        }
-      }
-      const savedPrefs = window.localStorage.getItem(USER_PREFS_KEY);
-      if (savedPrefs) {
-        const parsedPrefs = JSON.parse(savedPrefs) as Partial<UserProfile>;
-        setCurrentUser((prev) => ({
-          ...prev,
-          paymentHandle: parsedPrefs.paymentHandle || prev.paymentHandle,
-          defaultCurrency: parsedPrefs.defaultCurrency || prev.defaultCurrency,
-        }));
-      }
-    } catch {
-      // Fallback to seed state if localStorage is unavailable
+    const { trips: storedTrips, prefs } = readInitialLocalState();
+    if (!HAS_CONVEX && storedTrips.length > 0) {
+      setTrips(storedTrips);
+    }
+    if (prefs) {
+      setCurrentUser((prev) => ({
+        ...prev,
+        paymentHandle: prefs.paymentHandle || prev.paymentHandle,
+        defaultCurrency: prefs.defaultCurrency || prev.defaultCurrency,
+      }));
     }
   }, []);
 
@@ -191,28 +294,56 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const updateTrip = useCallback(
-    (slug: string, updater: (trip: TripRoom) => TripRoom) => {
-      setTrips((prev) => {
-        const next = prev.map((t) => (t.slug === slug ? updater(t) : t));
-        saveToStorage(STORAGE_KEY, next);
-        return next;
-      });
-    },
-    []
-  );
+  const updateTrip = useCallback((slug: string, updater: (trip: TripRoom) => TripRoom) => {
+    setTrips((prev) => {
+      const next = prev.map((t) => (t.slug === slug ? updater(t) : t));
+      if (!HAS_CONVEX) saveToStorage(STORAGE_KEY, next);
+      return next;
+    });
+  }, []);
 
   const createRoomFromOrganizerSetup = useCallback((room: TripRoom) => {
     setTrips((prev) => {
       const exists = prev.some((t) => t.slug === room.slug);
       const next = exists ? prev.map((t) => (t.slug === room.slug ? room : t)) : [room, ...prev];
-      saveToStorage(STORAGE_KEY, next);
+      if (!HAS_CONVEX) saveToStorage(STORAGE_KEY, next);
       return next;
     });
     syncRoomCreateToConvex(convexRef.current, room, (convexId) => {
       setTrips((prev) => prev.map((t) => (t.slug === room.slug ? { ...t, convexId } : t)));
     });
   }, []);
+
+  const deleteTrip = useCallback(
+    (slug: string) => {
+      const target = findTrip(slug);
+      setTrips((prev) => {
+        const next = prev.filter((t) => t.slug !== slug);
+        if (!HAS_CONVEX) saveToStorage(STORAGE_KEY, next);
+        return next;
+      });
+      syncDeleteTripToConvex(convexRef.current, target);
+    },
+    [findTrip]
+  );
+
+  const archiveTrip = useCallback(
+    (slug: string) => {
+      const target = findTrip(slug);
+      updateTrip(slug, (trip) => ({ ...trip, status: "archived" }));
+      syncArchiveTripToConvex(convexRef.current, target);
+    },
+    [findTrip, updateTrip]
+  );
+
+  const restoreTrip = useCallback(
+    (slug: string, targetStatus: "planning" | "settled" = "settled") => {
+      const target = findTrip(slug);
+      updateTrip(slug, (trip) => ({ ...trip, status: targetStatus }));
+      syncRestoreTripToConvex(convexRef.current, target, targetStatus);
+    },
+    [findTrip, updateTrip]
+  );
 
   const submitMemberOnboarding = useCallback(
     (slug: string, participant: TripParticipant, customDestinations: string[] = []) => {
@@ -256,75 +387,30 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     [findTrip]
   );
 
-  const addCustomBooking = useCallback(
-    (slug: string, booking: TripBooking, alsoLogExpense: boolean) => {
-      updateTrip(slug, (trip) => applyBookingCreation(trip, booking, alsoLogExpense));
-    },
-    [updateTrip]
-  );
+  const {
+    addCustomBooking,
+    logExpense,
+    flagExpenseDispute,
+    resolveExpenseDispute,
+    updateSettlementStatus,
+  } = useExpenseAndBookingActions(updateTrip, findTrip, convexRef, currentUser.userId);
 
-  const logExpense = useCallback(
-    (slug: string, expense: Omit<TripExpense, "id" | "incurredAt" | "status">) => {
-      updateTrip(slug, (trip) => applyExpenseLog(trip, expense));
-      syncExpenseToConvex(
-        convexRef.current,
-        tripsRef.current.find((t) => t.slug === slug),
-        expense
-      );
-    },
-    [updateTrip]
-  );
-
-  const flagExpenseDispute = useCallback(
-    (slug: string, expenseId: string, note: string) => {
-      updateTrip(slug, (trip) => applyExpenseDispute(trip, expenseId, note, currentUser.userId));
-      syncDisputeToConvex(
-        convexRef.current,
-        tripsRef.current.find((t) => t.slug === slug),
-        expenseId,
-        note
-      );
-    },
-    [updateTrip, currentUser.userId]
-  );
-
-  const resolveExpenseDispute = useCallback(
-    (slug: string, expenseId: string) => {
-      updateTrip(slug, (trip) => applyExpenseDisputeResolution(trip, expenseId, currentUser.userId));
-      syncDisputeToConvex(
-        convexRef.current,
-        tripsRef.current.find((t) => t.slug === slug),
-        expenseId
-      );
-    },
-    [updateTrip, currentUser.userId]
-  );
-
-  const updateSettlementStatus = useCallback(
-    (slug: string, settlementId: string, status: SettlementTransfer["status"]) => {
-      updateTrip(slug, (trip) =>
-        applySettlementTransition(trip, settlementId, status, currentUser.userId)
-      );
-    },
-    [updateTrip, currentUser.userId]
-  );
-
-  const getTripBySlug = useCallback(
-    (slug: string) => trips.find((t) => t.slug === slug),
-    [trips]
-  );
-
+  const getTripBySlug = useCallback((slug: string) => trips.find((t) => t.slug === slug), [trips]);
   const syncMode: "convex" | "local" = HAS_CONVEX && hasLiveRemote ? "convex" : "local";
 
   const value = useMemo<FacieStoreValue>(
     () => ({
       syncMode,
+      isTripsLoading,
       currentUser,
       trips,
       getTripBySlug,
       updateUserPreferences,
       createRoomFromOrganizerSetup,
       updateTrip,
+      deleteTrip,
+      archiveTrip,
+      restoreTrip,
       submitMemberOnboarding,
       voteOnPoll,
       lockPollWinner,
@@ -338,12 +424,16 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     }),
     [
       syncMode,
+      isTripsLoading,
       currentUser,
       trips,
       getTripBySlug,
       updateUserPreferences,
       createRoomFromOrganizerSetup,
       updateTrip,
+      deleteTrip,
+      archiveTrip,
+      restoreTrip,
       submitMemberOnboarding,
       voteOnPoll,
       lockPollWinner,
@@ -361,8 +451,10 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     <FacieStoreContext.Provider value={value}>
       {HAS_CONVEX && (
         <ConvexSyncBridge
+          isAuthenticated={isAuthenticated}
           onClientReady={handleClientReady}
           onRemoteTrips={handleRemoteTrips}
+          onLoadingChange={setIsTripsLoading}
         />
       )}
       {children}

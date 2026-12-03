@@ -91,7 +91,74 @@ test.describe("Facie Travel Core E2E Flows", () => {
   test("invitee 60s alignment walks Dates -> Places -> Private Budget -> Vibe -> inline OTP -> Joined", async ({
     page,
   }) => {
-    await page.goto("/join/sicily-2026");
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        "facie_travel_rooms_v2",
+        JSON.stringify([
+          {
+            slug: "med-escape-123",
+            title: "Mediterranean Autumn Escape",
+            regionLabel: "Sicily",
+            locationSummary: "Sicily, Italy",
+            dateRangeLabel: "Oct 10–19, 2026",
+            nightsCount: 9,
+            synopsis: "Test trip",
+            coverGradient: "from-[#1c5e56] via-[#006b5d] to-[#a13e27]",
+            organizerId: "org_1",
+            organizerName: "Organizer",
+            hostNote: "Join our trip!",
+            expectedGroupSize: 4,
+            status: "onboarding",
+            currency: "EUR",
+            tripBriefPrompt: "Beach trip",
+            candidateWindows: [
+              {
+                id: "win_1",
+                label: "Window 1: Oct 10–19 (9 nights)",
+                start: "2026-10-10",
+                end: "2026-10-19",
+                timezone: "CET",
+                locked: true,
+              },
+            ],
+            destinationCandidates: [
+              {
+                id: "dest_1",
+                name: "Sicily, Italy",
+                subRegion: "Taormina & Noto",
+                highlightIcon: "sunny",
+                highlightText: "23°C sea temp",
+                summaryLine: "Coastal markets & direct flights",
+                estimatedCostPerPerson: 1100,
+                fitLabel: "Top Match",
+                votes: 1,
+                aiSuggested: true,
+              },
+            ],
+            allowDestinationWriteIns: true,
+            budgetRule: {
+              mode: "floor_bound",
+              currency: "EUR",
+              targetRangeMin: 950,
+              targetRangeMax: 1200,
+              floorCapComputed: 1200,
+              decisionWindowHours: 72,
+            },
+            participants: [],
+            itinerary: [],
+            bookings: [],
+            transportLegs: [],
+            polls: [],
+            milestones: [],
+            expenses: [],
+            settlements: [],
+            messages: [],
+          },
+        ])
+      );
+    });
+
+    await page.goto("/join/med-escape-123");
 
     await page.getByRole("button", { name: /start 60s alignment/i }).click();
     await page.getByRole("button", { name: /confirm dates/i }).click();

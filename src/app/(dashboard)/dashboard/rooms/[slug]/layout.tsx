@@ -5,7 +5,6 @@ import { useParams, usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Bot, MessageCircle, Plus, X } from "lucide-react";
 import { useFacieStore } from "@/lib/store";
-import { SEED_TRIPS } from "@/lib/seed-data";
 import { RoomRightRail } from "@/components/dashboard/room-right-rail";
 import {
   NotificationsButton,
@@ -15,8 +14,8 @@ import {
 export default function TripRoomLayout({ children }: { children: ReactNode }) {
   const params = useParams<{ slug: string }>();
   const pathname = usePathname();
-  const slug = params?.slug || "sicily-2026";
-  const { getTripBySlug, currentUser } = useFacieStore();
+  const slug = params?.slug || "";
+  const { getTripBySlug, currentUser, isTripsLoading } = useFacieStore();
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
 
   useEffect(() => {
@@ -25,7 +24,29 @@ export default function TripRoomLayout({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("facie:open-coorganizer", openSheet);
   }, []);
 
-  const trip = getTripBySlug(slug) ?? SEED_TRIPS[0];
+  const trip = getTripBySlug(slug);
+  if (!trip) {
+    return (
+      <main className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-4">
+        <h1 className="font-display text-2xl font-bold text-on-surface">
+          {isTripsLoading ? "Loading trip room..." : "Trip room not found"}
+        </h1>
+        <p className="text-sm text-on-surface-variant max-w-md">
+          {isTripsLoading
+            ? "Syncing your trip workspace from Convex."
+            : "This trip may have been deleted or you may not have access to it."}
+        </p>
+        {!isTripsLoading && (
+          <Link
+            href="/dashboard"
+            className="px-4 py-2 rounded-lg bg-primary-container text-white text-sm font-semibold hover:bg-primary transition-colors"
+          >
+            Back to My Trips
+          </Link>
+        )}
+      </main>
+    );
+  }
   const basePath = `/dashboard/rooms/${slug}`;
 
   const tabs = [

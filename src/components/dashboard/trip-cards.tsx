@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import {
+  Archive,
+  ArchiveRestore,
   ArrowRight,
   BadgeCheck,
   Bell,
@@ -12,14 +15,33 @@ import {
   PlaneTakeoff,
   Receipt,
   Star,
+  Trash2,
   Wallet,
 } from "lucide-react";
 import type { TripRoom } from "@/lib/types";
 
-export function ActiveTripCard({ trip }: { trip: TripRoom }) {
+const DELETABLE_PLANNING_STATUSES = new Set([
+  "draft_setup",
+  "onboarding",
+  "consensus_reached",
+  "planning",
+  "booked",
+]);
+
+export function ActiveTripCard({
+  trip,
+  onDelete,
+  onArchive,
+}: {
+  trip: TripRoom;
+  onDelete?: (slug: string) => void;
+  onArchive?: (slug: string) => void;
+}) {
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const openVotes = trip.polls.filter((p) => p.status === "open").length;
   const onboardedCount = trip.participants.filter((p) => p.quizCompleted).length;
   const isBooked = trip.status === "booked" && openVotes === 0;
+  const canDelete = Boolean(onDelete && DELETABLE_PLANNING_STATUSES.has(trip.status));
 
   return (
     <article className="flex flex-col rounded-xl bg-surface-container-lowest overflow-hidden shadow-sm hover:shadow-md transition-shadow border border-border-stone/40">
@@ -152,19 +174,82 @@ export function ActiveTripCard({ trip }: { trip: TripRoom }) {
           </div>
         </div>
 
-        <Link
-          href={`/dashboard/rooms/${trip.slug}`}
-          className="w-full flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-lg bg-primary-container text-white hover:bg-primary transition-colors font-display text-sm font-semibold shadow-sm"
-        >
-          <span>Open Trip Workspace</span>
-          <ArrowRight className="w-4 h-4" />
-        </Link>
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/dashboard/rooms/${trip.slug}`}
+              className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-lg bg-primary-container text-white hover:bg-primary transition-colors font-display text-sm font-semibold shadow-sm"
+            >
+              <span>Open Trip Workspace</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+
+            {onArchive && (
+              <button
+                type="button"
+                title="Archive trip"
+                aria-label={`Archive ${trip.title}`}
+                onClick={() => onArchive(trip.slug)}
+                className="p-2.5 rounded-lg bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+              >
+                <Archive className="w-4 h-4" />
+              </button>
+            )}
+
+            {canDelete && !confirmingDelete && (
+              <button
+                type="button"
+                title="Remove planning trip"
+                aria-label={`Remove ${trip.title}`}
+                onClick={() => setConfirmingDelete(true)}
+                className="p-2.5 rounded-lg bg-surface-container text-on-surface-variant hover:text-error hover:bg-error-container/30 transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {confirmingDelete && canDelete && (
+            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-error-container/25 border border-error/30 text-xs">
+              <span className="font-semibold text-error">Remove this planning trip?</span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(false)}
+                  className="px-2.5 py-1 rounded-md bg-surface-container-lowest text-on-surface font-medium hover:bg-surface-container"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmingDelete(false);
+                    onDelete?.(trip.slug);
+                  }}
+                  className="px-2.5 py-1 rounded-md bg-error text-white font-semibold hover:opacity-90"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </article>
   );
 }
 
-export function PastTripCard({ trip }: { trip: TripRoom }) {
+export function PastTripCard({
+  trip,
+  onArchive,
+  onRestore,
+}: {
+  trip: TripRoom;
+  onArchive?: (slug: string) => void;
+  onRestore?: (slug: string) => void;
+}) {
+  const isArchived = trip.status === "archived";
+
   return (
     <article className="flex flex-col sm:flex-row rounded-xl bg-surface-container-lowest overflow-hidden shadow-sm border border-border-stone/40">
       <div
@@ -180,8 +265,8 @@ export function PastTripCard({ trip }: { trip: TripRoom }) {
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <span className="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[11px] font-semibold flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              Settled &amp; Archived
+              {isArchived ? <Archive className="w-3.5 h-3.5" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+              {isArchived ? "Archived" : "Settled & Completed"}
             </span>
             {trip.rating && (
               <div className="flex items-center gap-1 text-warning-ochre text-sm font-bold">
@@ -222,13 +307,37 @@ export function PastTripCard({ trip }: { trip: TripRoom }) {
           )}
         </div>
 
-        <Link
-          href={`/dashboard/rooms/${trip.slug}`}
-          className="w-full flex items-center justify-center gap-1.5 py-2 px-4 rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-sandstone transition-colors font-display text-sm font-semibold"
-        >
-          <span>View Trip Recap &amp; Expenses</span>
-          <Receipt className="w-4 h-4" />
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href={`/dashboard/rooms/${trip.slug}`}
+            className="flex-1 flex items-center justify-center gap-1.5 py-2 px-4 rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-sandstone transition-colors font-display text-sm font-semibold"
+          >
+            <span>View Trip Recap &amp; Expenses</span>
+            <Receipt className="w-4 h-4" />
+          </Link>
+
+          {!isArchived && onArchive && (
+            <button
+              type="button"
+              onClick={() => onArchive(trip.slug)}
+              className="inline-flex items-center gap-1.5 py-2 px-3 rounded-lg bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors text-xs font-semibold"
+            >
+              <Archive className="w-3.5 h-3.5" />
+              <span>Archive</span>
+            </button>
+          )}
+
+          {isArchived && onRestore && (
+            <button
+              type="button"
+              onClick={() => onRestore(trip.slug)}
+              className="inline-flex items-center gap-1.5 py-2 px-3 rounded-lg bg-secondary-container text-on-secondary-container hover:opacity-90 transition-opacity text-xs font-semibold"
+            >
+              <ArchiveRestore className="w-3.5 h-3.5" />
+              <span>Restore</span>
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );
