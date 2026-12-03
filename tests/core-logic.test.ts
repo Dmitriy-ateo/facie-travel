@@ -358,6 +358,12 @@ describe("Organizer Step-by-Step Conversational Agent", () => {
     expect(signals.budgetMax).toBe(1200);
     expect(signals.hasDateMention).toBe(true);
 
+    const budapestSignals = extractTripSignals(
+      "I'd like to go to Budapest after December 21. 3 members. New Year's market."
+    );
+    expect(budapestSignals.customPlace).toBe("Budapest");
+    expect(budapestSignals.groupSize).toBe(3);
+
     const draft = createInitialDraft("Warm beach trip to Portugal", "EUR", 555);
     expect(draft.slug).toBe("med-escape-555");
 

@@ -76,7 +76,7 @@ async function callVercelAiGateway(
   if (!apiKey) return null;
 
   const gatewayUrl = resolveGatewayCompletionsUrl();
-  const model = process.env.FACIE_COORGANIZER_MODEL || "google/gemini-2.0-flash";
+  const model = process.env.FACIE_COORGANIZER_MODEL || "google/gemini-2.5-flash";
 
   const systemPrompt = [
     "You are Facie AI, a concise, warm Mediterranean group travel Co-Organizer.",

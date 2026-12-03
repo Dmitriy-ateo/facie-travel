@@ -54,7 +54,9 @@ export function extractTripSignals(text: string): ExtractedSignals {
   const lower = text.toLowerCase();
   const preset = TRIP_PRESETS.find((p) => p.keywords.some((kw) => lower.includes(kw)));
 
-  const groupMatch = text.match(/\b(\d{1,2})\s*(?:of us|friends|people|travelers|guests|adults|pax)\b/i);
+  const groupMatch = text.match(
+    /\b(\d{1,2})\s*(?:of us|friends|people|travelers|guests|adults|members|pax)\b/i
+  );
   const parsedGroup = groupMatch ? Number(groupMatch[1]) : undefined;
   const groupSize =
     parsedGroup && parsedGroup >= 2 && parsedGroup <= 12 ? parsedGroup : undefined;
@@ -69,10 +71,17 @@ export function extractTripSignals(text: string): ExtractedSignals {
 
   const vibeTags = VIBE_KEYWORDS.filter((v) => v.pattern.test(text)).map((v) => v.label);
 
-  const placeMatch = text.match(/\b(?:to|in|add|visit)\s+([\p{L}][\p{L}\s'-]{2,28})/iu);
-  const rawPlace = placeMatch?.[1]?.trim().replace(/\b(in|for|with|under|around|on)\b.*$/i, "").trim();
+  const placeMatch = text.match(
+    /\b(?:go to|travel to|fly to|head to|visit|add|to|in)\s+([\p{L}][\p{L}\s'-]{2,28})/iu
+  );
+  const rawPlace = placeMatch?.[1]
+    ?.trim()
+    .replace(/^(?:go|travel|fly|head)\s+to\s+/i, "")
+    .replace(/\b(?:after|before|from|during|in|for|with|under|around|on)\b.*$/i, "")
+    .replace(/[.,!?]+$/g, "")
+    .trim();
   const customPlace =
-    rawPlace && !/^(the|a|an|my|our|late|early|next|this|warm|good|budget)$/i.test(rawPlace)
+    rawPlace && !/^(the|a|an|my|our|late|early|next|this|warm|good|budget|go|travel|fly)$/i.test(rawPlace)
       ? rawPlace
       : undefined;
 

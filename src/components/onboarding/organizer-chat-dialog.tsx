@@ -245,6 +245,11 @@ async function mergeGatewaySetup(
       windows: mergedWindows,
       selectedDays: getSelectedDaysFromWindows(mergedWindows),
       destinations: Array.isArray(data.destinations) ? data.destinations : baseDraft.destinations,
+      groupSize: typeof data.groupSize === "number" ? data.groupSize : baseDraft.groupSize,
+      vibeTags:
+        Array.isArray(data.vibeTags) && data.vibeTags.length > 0
+          ? data.vibeTags
+          : baseDraft.vibeTags,
       budgetMin: data.budgetRange?.min ?? baseDraft.budgetMin,
       budgetMax: data.budgetRange?.max ?? baseDraft.budgetMax,
     };
