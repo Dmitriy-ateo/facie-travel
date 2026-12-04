@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BadgeCheck,
   Bell,
@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useFacieAuth } from "@/lib/auth-state";
 import { redactCardPanStrings } from "@/lib/consensus-math";
+import { formatHostFirstName } from "@/lib/invitee-agent";
 import { useFacieStore } from "@/lib/store";
 
 const CURRENCY_OPTIONS = [
@@ -76,6 +77,29 @@ function ProfileHeroBanner({
   );
 }
 
+function NotificationsCard() {
+  return (
+    <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-xs ring-1 ring-border-stone/70 flex items-center justify-between gap-4">
+      <div className="flex items-center gap-3">
+        <div className="w-9 h-9 rounded-xl bg-secondary-container/60 text-secondary flex items-center justify-center shrink-0">
+          <Bell className="w-4 h-4" />
+        </div>
+        <div>
+          <div className="font-display text-sm font-bold text-on-surface">
+            Trip &amp; Settlement Alerts
+          </div>
+          <p className="text-xs text-on-surface-variant mt-0.5">
+            Get notified on group vote deadlines, price drops, and two-phase settlement updates.
+          </p>
+        </div>
+      </div>
+      <span className="px-3 py-1 rounded-full bg-secondary-container/70 text-on-secondary-container text-xs font-semibold shrink-0">
+        Ready
+      </span>
+    </section>
+  );
+}
+
 export default function SettingsPage() {
   const { currentUser, updateUserPreferences } = useFacieStore();
   const { userEmail, signOut } = useFacieAuth();
@@ -86,6 +110,13 @@ export default function SettingsPage() {
   const [currency, setCurrency] = useState(currentUser.defaultCurrency);
   const [saved, setSaved] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const saveTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     setDisplayName(currentUser.name === "Your friend" ? "" : currentUser.name);
@@ -111,7 +142,8 @@ export default function SettingsPage() {
       defaultCurrency: currency,
     });
     setSaved(true);
-    window.setTimeout(() => setSaved(false), 2500);
+    if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(() => setSaved(false), 2500);
   };
 
   const handleSignOut = async () => {
@@ -193,7 +225,7 @@ export default function SettingsPage() {
             <span className="text-on-surface-variant">
               Invite preview:{" "}
               <strong className="text-on-surface font-semibold">
-                &ldquo;{cleanPreviewName.split(" ")[0] === "Your" ? "Your friend" : cleanPreviewName} invited you to Autumn Escape&rdquo;
+                &ldquo;{formatHostFirstName(displayName)} invited you to Autumn Escape&rdquo;
               </strong>
             </span>
           </div>
@@ -287,25 +319,7 @@ export default function SettingsPage() {
         </div>
       </form>
 
-      {/* Card 3: Notifications */}
-      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-xs ring-1 ring-border-stone/70 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-secondary-container/60 text-secondary flex items-center justify-center shrink-0">
-            <Bell className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="font-display text-sm font-bold text-on-surface">
-              Trip &amp; Settlement Alerts
-            </div>
-            <p className="text-xs text-on-surface-variant mt-0.5">
-              Get notified on group vote deadlines, price drops, and two-phase settlement updates.
-            </p>
-          </div>
-        </div>
-        <span className="px-3 py-1 rounded-full bg-secondary-container/70 text-on-secondary-container text-xs font-semibold shrink-0">
-          Ready
-        </span>
-      </section>
+      <NotificationsCard />
     </main>
   );
 }

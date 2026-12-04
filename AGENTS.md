@@ -20,10 +20,9 @@ These rules apply across the entire **Facie Travel** repository (`facie.name` / 
 - **RBAC:** Only debtors or organizers may mark a transfer `pending_confirmation`; only creditors or organizers may mark it `confirmed_received`. Only payers or organizers may resolve disputed expenses.
 
 ## 4. SOLID & Code Quality Gates
-- **Automated Verification:** Before committing or finishing any code task, run:
-  ```bash
-  bash .agents/skills/code-review/scripts/run-checks.sh
-  ```
-  It must exit `0` with **0 ESLint errors, 0 ESLint warnings**, `tsc --noEmit` 0 errors, and all Vitest tests passing.
+- **Mandatory Pre-Commit & Pre-Deploy Code Review:** Before committing or pushing/deploying ANY code change, ALWAYS perform the full 4-gate `.agents/skills/code-review/SKILL.md` review on the staged/modified diff:
+  1. Run `bash .agents/skills/code-review/scripts/run-checks.sh` — it must exit `0` with **0 ESLint errors, 0 ESLint warnings**, `tsc --noEmit` 0 errors, and all Vitest tests passing.
+  2. Audit changed files against SOLID (`SRP`, `OCP`, `LSP`, `ISP`, `DIP`), privacy/security guardrails, and domain/browser edge cases.
+  3. Fix all **CRITICAL** and **MAJOR** findings *before* committing and deploying, then re-verify `run-checks.sh`.
 - **ESLint Structural Limits:** Keep functions `<= 220` lines, cyclomatic complexity `<= 18`, and zero explicit `any`. Extract pure domain logic into `src/lib/*.ts` and decompose large pages/modals into focused subcomponents.
 - **Documentation Hygiene:** Keep `docs/tech/` focused on active and upcoming engineering work. Update status docs and remove completed implementation specs once shipped.

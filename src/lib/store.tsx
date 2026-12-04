@@ -142,9 +142,13 @@ function computeInitials(name: string): string {
 
 function syncRemoteIdentity(
   prev: UserProfile,
+  isAuthenticated: boolean,
   email: string | null,
   remoteName: string | null
 ): UserProfile {
+  if (!isAuthenticated) {
+    return { ...prev, email: "", name: "Your friend", initials: "YF" };
+  }
   const nextEmail = email ?? prev.email;
   const cleanRemote = remoteName?.trim();
   if (cleanRemote) {
@@ -262,8 +266,8 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   }, [trips]);
 
   useEffect(() => {
-    setCurrentUser((prev) => syncRemoteIdentity(prev, userEmail, userName));
-  }, [userEmail, userName]);
+    setCurrentUser((prev) => syncRemoteIdentity(prev, isAuthenticated, userEmail, userName));
+  }, [isAuthenticated, userEmail, userName]);
 
   const handleClientReady = useCallback((client: ConvexReactClient | null) => {
     convexRef.current = client;
