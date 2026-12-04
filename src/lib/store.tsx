@@ -24,6 +24,7 @@ import {
   syncOnboardingToConvex,
   syncPollLockToConvex,
   syncPollVoteToConvex,
+  syncProfileNameToConvex,
   syncRestoreTripToConvex,
   syncRoomCreateToConvex,
 } from "./convex-sync";
@@ -139,17 +140,22 @@ function computeInitials(name: string): string {
   return (words[0]?.slice(0, 2) || "YF").toUpperCase();
 }
 
-function deriveProfileFromEmail(prev: UserProfile, email: string | null): UserProfile {
-  if (!email) return prev;
-  const hasCustomName = Boolean(prev.name && prev.name !== "Your friend" && prev.name !== "Trip Organizer");
-  if (hasCustomName) return { ...prev, email };
-  const localPart = email.split("@")[0] || "";
-  const words = localPart
-    .split(/[._-]+/)
-    .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1));
-  const name = words.join(" ") || "Your friend";
-  return { ...prev, email, name, initials: computeInitials(name) };
+function syncRemoteIdentity(
+  prev: UserProfile,
+  email: string | null,
+  remoteName: string | null
+): UserProfile {
+  const nextEmail = email ?? prev.email;
+  const cleanRemote = remoteName?.trim();
+  if (cleanRemote) {
+    return {
+      ...prev,
+      email: nextEmail,
+      name: cleanRemote,
+      initials: computeInitials(cleanRemote),
+    };
+  }
+  return { ...prev, email: nextEmail };
 }
 
 const HAS_CONVEX = Boolean(process.env.NEXT_PUBLIC_CONVEX_URL);
@@ -243,7 +249,7 @@ function useExpenseAndBookingActions(
 }
 
 export function FacieStoreProvider({ children }: { children: ReactNode }) {
-  const { isAuthenticated, userEmail } = useFacieAuth();
+  const { isAuthenticated, userEmail, userName } = useFacieAuth();
   const [trips, setTrips] = useState<TripRoom[]>([]);
   const [currentUser, setCurrentUser] = useState<UserProfile>(DEFAULT_USER);
   const [hasLiveRemote, setHasLiveRemote] = useState(false);
@@ -256,8 +262,8 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   }, [trips]);
 
   useEffect(() => {
-    setCurrentUser((prev) => deriveProfileFromEmail(prev, userEmail));
-  }, [userEmail]);
+    setCurrentUser((prev) => syncRemoteIdentity(prev, userEmail, userName));
+  }, [userEmail, userName]);
 
   const handleClientReady = useCallback((client: ConvexReactClient | null) => {
     convexRef.current = client;
@@ -307,6 +313,10 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
         });
         return next;
       });
+      if (prefs.name !== undefined) {
+        const remoteName = prefs.name.trim() === "Your friend" ? "" : prefs.name.trim();
+        syncProfileNameToConvex(convexRef.current, remoteName);
+      }
     },
     []
   );

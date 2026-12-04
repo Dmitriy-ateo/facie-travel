@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useConvexAuth } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 import {
   createContext,
   useCallback,
@@ -11,6 +11,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { getMeRef } from "./convex-sync";
 
 const LOCAL_AUTH_KEY = "facie_local_auth_email_v1";
 const CLOUD_EMAIL_KEY = "facie_cloud_auth_email_v1";
@@ -19,6 +20,7 @@ export interface FacieAuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   userEmail: string | null;
+  userName: string | null;
   isLocalDemoAuth: boolean;
   requestEmailOtp: (email: string) => Promise<void>;
   verifyEmailOtp: (email: string, code: string) => Promise<void>;
@@ -47,15 +49,19 @@ function writeSessionValue(key: string, value: string | null): void {
 export function ConvexBackedAuthProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const { signIn, signOut: convexSignOut } = useAuthActions();
-  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const remoteMe = useQuery(getMeRef, isAuthenticated ? {} : "skip");
+  const [sessionEmail, setSessionEmail] = useState<string | null>(null);
 
   useEffect(() => {
     if (isAuthenticated) {
-      setUserEmail(readSessionValue(CLOUD_EMAIL_KEY));
+      setSessionEmail(readSessionValue(CLOUD_EMAIL_KEY));
     } else if (!isLoading) {
-      setUserEmail(null);
+      setSessionEmail(null);
     }
   }, [isAuthenticated, isLoading]);
+
+  const userEmail = remoteMe?.email ?? sessionEmail;
+  const userName = remoteMe?.name ?? null;
 
   const requestEmailOtp = useCallback(
     async (email: string) => {
@@ -74,7 +80,7 @@ export function ConvexBackedAuthProvider({ children }: { children: ReactNode }) 
         throw new Error("Invalid or expired verification code. Please check and try again.");
       }
       writeSessionValue(CLOUD_EMAIL_KEY, cleanEmail);
-      setUserEmail(cleanEmail);
+      setSessionEmail(cleanEmail);
     },
     [signIn]
   );
@@ -82,7 +88,7 @@ export function ConvexBackedAuthProvider({ children }: { children: ReactNode }) 
   const signOut = useCallback(async () => {
     await convexSignOut();
     writeSessionValue(CLOUD_EMAIL_KEY, null);
-    setUserEmail(null);
+    setSessionEmail(null);
   }, [convexSignOut]);
 
   const value = useMemo<FacieAuthContextValue>(
@@ -90,12 +96,13 @@ export function ConvexBackedAuthProvider({ children }: { children: ReactNode }) 
       isAuthenticated,
       isLoading,
       userEmail,
+      userName,
       isLocalDemoAuth: false,
       requestEmailOtp,
       verifyEmailOtp,
       signOut,
     }),
-    [isAuthenticated, isLoading, userEmail, requestEmailOtp, verifyEmailOtp, signOut]
+    [isAuthenticated, isLoading, userEmail, userName, requestEmailOtp, verifyEmailOtp, signOut]
   );
 
   return <FacieAuthContext.Provider value={value}>{children}</FacieAuthContext.Provider>;
@@ -136,6 +143,7 @@ export function LocalDemoAuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: Boolean(userEmail),
       isLoading,
       userEmail,
+      userName: null,
       isLocalDemoAuth: true,
       requestEmailOtp,
       verifyEmailOtp,

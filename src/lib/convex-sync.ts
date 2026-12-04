@@ -29,6 +29,24 @@ export interface InvitePreviewPayload {
   onboardedFirstNames: string[];
 }
 
+export interface ConvexUserProfile {
+  userId: string;
+  email: string | null;
+  name: string | null;
+}
+
+export const getMeRef = makeFunctionReference<
+  "query",
+  Record<string, never>,
+  ConvexUserProfile | null
+>("users:getMe");
+
+export const updateMyProfileRef = makeFunctionReference<
+  "mutation",
+  { name: string },
+  { name: string | null }
+>("users:updateMyProfile");
+
 export const getInvitePreviewRef = makeFunctionReference<
   "query",
   { inviteSlug: string },
@@ -272,6 +290,14 @@ export function syncDisputeToConvex(
       .mutation(resolveDisputeRef, { tripId: trip.convexId, expenseId })
       .catch(() => undefined);
   }
+}
+
+export function syncProfileNameToConvex(
+  client: ConvexReactClient | null,
+  name: string
+): void {
+  if (!client) return;
+  void client.mutation(updateMyProfileRef, { name }).catch(() => undefined);
 }
 
 export function syncDeleteTripToConvex(
