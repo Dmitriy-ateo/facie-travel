@@ -10,6 +10,7 @@ import {
   type RegisteredQuery,
 } from "convex/server";
 import type { GenericId, ObjectType, PropertyValidators } from "convex/values";
+import { renderOtpVerificationEmail } from "./emailTemplates";
 import type schema from "./schema";
 
 const ResendEmailOtp = Email({
@@ -29,6 +30,13 @@ const ResendEmailOtp = Email({
       );
     }
 
+    const rendered = renderOtpVerificationEmail({
+      token,
+      email,
+      expiresMinutes: 15,
+      appUrl: process.env.SITE_URL || "https://facie.name",
+    });
+
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -38,8 +46,9 @@ const ResendEmailOtp = Email({
       body: JSON.stringify({
         from,
         to: [email],
-        subject: `${token} is your Facie Travel verification code`,
-        html: `<p>Your Facie Travel 6-digit verification code is:</p><h2 style="letter-spacing:4px;font-family:monospace;">${token}</h2><p>This code expires in 15 minutes.</p>`,
+        subject: rendered.subject,
+        html: rendered.html,
+        text: rendered.text,
       }),
     });
 

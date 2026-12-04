@@ -1,3 +1,8 @@
+import {
+  renderOtpVerificationEmail,
+  renderSettlementReminderEmail,
+  renderTripInviteEmail,
+} from "../convex/emailTemplates";
 import { describe, expect, it } from "vitest";
 import {
   computeBudgetConsensus,
@@ -662,5 +667,51 @@ describe("Co-Organizer AI Trigger & Privacy-Safe Fallback", () => {
     expect(reply).toContain("980");
     expect(reply).not.toContain("2450");
     expect(reply).not.toContain("2,450");
+  });
+});
+
+describe("Branded Facie Email Templates (HTML + Text + Security)", () => {
+  it("renders OTP verification email with Facie logo, formatted 6-digit code, and plain-text fallback", () => {
+    const email = renderOtpVerificationEmail({
+      token: "482910",
+      email: "alex@facie.name",
+      expiresMinutes: 15,
+      appUrl: "https://facie.name",
+    });
+
+    expect(email.subject).toBe("482910 is your Facie Travel verification code");
+    expect(email.html).toContain("https://facie.name/brand/facie_logo_hd_transparent.png");
+    expect(email.html).toContain("482 910");
+    expect(email.html).toContain("Expires in 15 minutes");
+    expect(email.html).toContain("Non-custodial");
+    expect(email.text).toContain("482910");
+  });
+
+  it("escapes HTML/XSS payloads and blocks non-http URLs in invite and settlement templates", () => {
+    const invite = renderTripInviteEmail({
+      hostName: "<script>alert(1)</script>",
+      tripTitle: "Sicily & Friends",
+      dateRangeLabel: "Oct 10-18",
+      inviteUrl: "javascript:alert(1)",
+      destinationNames: ["<b>Palermo</b>", "Taormina"],
+    });
+
+    expect(invite.html).not.toContain("<script>");
+    expect(invite.html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(invite.html).not.toContain("javascript:");
+    expect(invite.html).toContain("https://facie.name");
+    expect(invite.html).toContain("&lt;b&gt;Palermo&lt;/b&gt;");
+
+    const settlement = renderSettlementReminderEmail({
+      debtorName: "Marco",
+      creditorName: "Elena",
+      amountFormatted: "€142.50",
+      tripTitle: "Alpine Ski",
+      payUrl: "https://facie.to/pay/set_123",
+    });
+
+    expect(settlement.subject).toContain("€142.50");
+    expect(settlement.html).toContain("https://facie.to/pay/set_123");
+    expect(settlement.text).toContain("non-custodial");
   });
 });
