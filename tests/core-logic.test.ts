@@ -681,7 +681,7 @@ describe("Branded Facie Email Templates (HTML + Text + Security)", () => {
 
     expect(email.subject).toBe("482910 is your Facie Travel verification code");
     expect(email.html).toContain("https://facie.name/brand/facie_logo_hd_transparent.png");
-    expect(email.html).toContain("482 910");
+    expect(email.html).toContain("482910");
     expect(email.html).toContain("Expires in 15 minutes");
     expect(email.html).toContain("Non-custodial");
     expect(email.text).toContain("482910");

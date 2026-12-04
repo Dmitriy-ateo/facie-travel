@@ -21,6 +21,10 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+function sanitizeSubject(value: string): string {
+  return value.replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
 function sanitizeHttpUrl(rawUrl: string, fallback = DEFAULT_APP_URL): string {
   try {
     const parsed = new URL(rawUrl);
@@ -39,9 +43,11 @@ function renderEmailShell(args: {
   bodyHtml: string;
   footerNote: string;
   appUrl?: string;
+  year?: number;
 }): string {
   const baseUrl = sanitizeHttpUrl(args.appUrl || DEFAULT_APP_URL).replace(/\/$/, "");
   const logoUrl = `${baseUrl}/brand/facie_logo_hd_transparent.png`;
+  const copyrightYear = args.year ?? new Date().getUTCFullYear();
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -102,7 +108,7 @@ function renderEmailShell(args: {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;margin-top:16px;">
           <tr>
             <td align="center" style="font-size:11px;line-height:1.5;color:#8a726c;">
-              &copy; ${new Date().getUTCFullYear()} Facie Travel &middot; <a href="${escapeHtml(baseUrl)}" style="color:#006b5d;text-decoration:none;font-weight:600;">facie.name</a>
+              &copy; ${copyrightYear} Facie Travel &middot; <a href="${escapeHtml(baseUrl)}" style="color:#006b5d;text-decoration:none;font-weight:600;">facie.name</a>
             </td>
           </tr>
         </table>
@@ -124,7 +130,6 @@ export function renderOtpVerificationEmail(args: {
 }): RenderedEmail {
   const safeToken = args.token.trim();
   const expires = args.expiresMinutes ?? 15;
-  const formattedCode = safeToken.length === 6 ? `${safeToken.slice(0, 3)} ${safeToken.slice(3)}` : safeToken;
 
   const bodyHtml = `
     <h1 style="margin:0 0 10px 0;font-size:24px;line-height:1.25;font-weight:800;color:#161d1d;letter-spacing:-0.02em;">
@@ -140,8 +145,8 @@ export function renderOtpVerificationEmail(args: {
           <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#8a726c;margin-bottom:10px;">
             One-Time Verification Code
           </div>
-          <div style="font-family:'SFMono-Regular',Menlo,Monaco,Consolas,monospace;font-size:36px;line-height:1.1;font-weight:800;letter-spacing:0.22em;color:#a13e27;">
-            ${escapeHtml(formattedCode)}
+          <div style="font-family:'SFMono-Regular',Menlo,Monaco,Consolas,monospace;font-size:36px;line-height:1.1;font-weight:800;letter-spacing:0.25em;color:#a13e27;">
+            ${escapeHtml(safeToken)}
           </div>
           <div style="margin-top:14px;">
             <span style="display:inline-block;padding:4px 12px;border-radius:999px;background-color:#ffffff;border:1px solid #dfd8ca;font-size:12px;font-weight:600;color:#006b5d;">
@@ -177,7 +182,7 @@ export function renderOtpVerificationEmail(args: {
   ].join("\n");
 
   return {
-    subject: `${safeToken} is your Facie Travel verification code`,
+    subject: sanitizeSubject(`${safeToken} is your Facie Travel verification code`),
     html,
     text,
   };
@@ -272,7 +277,7 @@ export function renderTripInviteEmail(args: {
     .join("\n");
 
   return {
-    subject: `${safeHost} invited you to ${safeTitle}`,
+    subject: sanitizeSubject(`${safeHost} invited you to ${safeTitle}`),
     html,
     text,
   };
@@ -344,7 +349,7 @@ export function renderSettlementReminderEmail(args: {
   ].join("\n");
 
   return {
-    subject: `Settle ${args.amountFormatted} with ${args.creditorName} · ${args.tripTitle}`,
+    subject: sanitizeSubject(`Settle ${args.amountFormatted} with ${args.creditorName} · ${args.tripTitle}`),
     html,
     text,
   };
