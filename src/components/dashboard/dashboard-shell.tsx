@@ -12,7 +12,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
-  Settings,
+  User,
   Users,
   X,
 } from "lucide-react";
@@ -35,7 +35,6 @@ const NAV_ITEMS: ReadonlyArray<NavItemConfig> = [
   { href: "/dashboard", label: "Trips", icon: Luggage, exact: true },
   { href: "/dashboard/contacts", label: "Contacts", icon: Users },
   { href: "/dashboard/messages", label: "Messages", icon: MessageSquare },
-  { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 
 function isNavItemActive(item: NavItemConfig, pathname: string, isInRoom: boolean): boolean {
@@ -198,12 +197,17 @@ function DesktopSidebar({
       <div className="pt-4 border-t border-surface-container">
         <Link
           href="/dashboard/settings"
-          title={collapsed ? `${currentUser.name} · Settings` : undefined}
-          aria-label={collapsed ? `${currentUser.name} profile settings` : undefined}
+          aria-current={pathname.startsWith("/dashboard/settings") ? "page" : undefined}
+          title={collapsed ? `${currentUser.name} · Profile & Settings` : undefined}
+          aria-label={collapsed ? `${currentUser.name} profile and settings` : undefined}
           className={`group relative flex items-center rounded-xl transition-all ${
             collapsed
-              ? "justify-center p-1.5 hover:bg-surface-sandstone/70"
-              : "gap-2.5 p-2 bg-surface-sandstone/70 hover:bg-surface-sandstone ring-1 ring-border-stone/40"
+              ? pathname.startsWith("/dashboard/settings")
+                ? "justify-center p-1.5 bg-surface-sandstone ring-1 ring-primary/40"
+                : "justify-center p-1.5 hover:bg-surface-sandstone/70"
+              : pathname.startsWith("/dashboard/settings")
+                ? "gap-2.5 p-2 bg-surface-sandstone ring-1 ring-primary/40 shadow-xs"
+                : "gap-2.5 p-2 bg-surface-sandstone/70 hover:bg-surface-sandstone ring-1 ring-border-stone/40"
           }`}
         >
           <div className="relative shrink-0">
@@ -422,6 +426,16 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
+          <Link
+            href="/dashboard/settings"
+            aria-current={pathname.startsWith("/dashboard/settings") ? "page" : undefined}
+            className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[10px] font-semibold ${
+              pathname.startsWith("/dashboard/settings") ? "text-primary" : "text-on-surface-variant"
+            }`}
+          >
+            <User className="w-5 h-5" />
+            <span>Profile</span>
+          </Link>
         </nav>
       </div>
     </div>
