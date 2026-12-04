@@ -174,6 +174,6 @@ test.describe("Facie Travel Core E2E Flows", () => {
     await page.getByRole("button", { name: /verify & join trip room/i }).click();
 
     await expect(page.getByText(/welcome to the trip room/i)).toBeVisible();
-    await expect(page.getByText("Encrypted")).toBeVisible();
+    await expect(page.getByText("Encrypted", { exact: true })).toBeVisible();
   });
 });
