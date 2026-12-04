@@ -6,7 +6,6 @@ import {
   Check,
   Coffee,
   Copy,
-  Eye,
   Landmark,
   Mail,
   MessageCircle,
@@ -380,15 +379,7 @@ export function RoomCreatedShareCard({
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-        <Link
-          href={`/join/${draft.slug}`}
-          onClick={onOpenWorkspace}
-          className="text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1.5"
-        >
-          <Eye className="w-4 h-4" />
-          <span>Preview 60s Member Quiz</span>
-        </Link>
+      <div className="flex justify-end">
         <Link
           href={`/dashboard/rooms/${draft.slug}`}
           onClick={onOpenWorkspace}
