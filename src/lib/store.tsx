@@ -80,7 +80,7 @@ interface FacieStoreValue {
     slug: string,
     participant: TripParticipant,
     customDestinations?: string[]
-  ) => void;
+  ) => Promise<void>;
   voteOnPoll: (slug: string, pollId: string, optionId: string) => void;
   lockPollWinner: (slug: string, pollId: string, optionId?: string) => void;
   addRoomMessage: (slug: string, content: string, asAi?: boolean) => void;
@@ -379,7 +379,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   const submitMemberOnboarding = useCallback(
     (slug: string, participant: TripParticipant, customDestinations: string[] = []) => {
       updateTrip(slug, (trip) => applyMemberOnboarding(trip, participant, customDestinations));
-      syncOnboardingToConvex(convexRef.current, slug, participant, customDestinations);
+      return syncOnboardingToConvex(convexRef.current, slug, participant, customDestinations);
     },
     [updateTrip]
   );

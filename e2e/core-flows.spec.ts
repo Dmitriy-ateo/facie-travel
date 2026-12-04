@@ -175,5 +175,9 @@ test.describe("Facie Travel Core E2E Flows", () => {
 
     await expect(page.getByText(/welcome to the trip room/i)).toBeVisible();
     await expect(page.getByText("Encrypted", { exact: true })).toBeVisible();
+
+    // After verification the invitee is persisted and auto-redirected into the room
+    await expect(page).toHaveURL(/\/dashboard\/rooms\/med-escape-123$/, { timeout: 10_000 });
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 });

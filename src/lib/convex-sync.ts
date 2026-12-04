@@ -200,9 +200,12 @@ export function syncOnboardingToConvex(
   slug: string,
   participant: TripParticipant,
   customDestinations: string[]
-): void {
-  if (!client || typeof participant.budgetMaxPrivate !== "number") return;
-  void client
+): Promise<void> {
+  if (!client) return Promise.resolve();
+  if (typeof participant.budgetMaxPrivate !== "number") {
+    return Promise.reject(new Error("Please set your private budget ceiling before joining."));
+  }
+  return client
     .mutation(submitOnboardingRef, {
       inviteSlug: slug,
       name: participant.name,
@@ -217,7 +220,7 @@ export function syncOnboardingToConvex(
       budgetMaxPrivate: participant.budgetMaxPrivate,
       customDestinations: customDestinations.length > 0 ? customDestinations : undefined,
     })
-    .catch(() => undefined);
+    .then(() => undefined);
 }
 
 export function syncPollVoteToConvex(

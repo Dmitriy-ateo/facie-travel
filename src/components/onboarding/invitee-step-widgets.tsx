@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import {
+  AlertCircle,
   ArrowRight,
   Check,
   Coffee,
   Copy,
   Landmark,
   Leaf,
+  Loader2,
   Lock,
   Mountain,
   PartyPopper,
@@ -26,6 +28,7 @@ import { DestinationCardGrid } from "@/components/onboarding/widgets/destination
 import { getWindowDaysInMonth } from "@/lib/organizer-agent";
 import type { InviteeDraft, InviteeStep } from "@/lib/invitee-agent";
 import type { TripRoom } from "@/lib/types";
+import type { InviteeJoinState } from "@/components/onboarding/use-invitee-join";
 
 const INVITEE_VIBE_OPTIONS: ReadonlyArray<VibeCardOption> = [
   { id: "Relax & Coastal", label: "Relax & Coastal", subtitle: "Sun, sea & coves", icon: () => <Waves className="w-4 h-4" /> },
@@ -200,17 +203,68 @@ export function InviteeVibeWidget({
   );
 }
 
+const JOIN_CTA_CLASS =
+  "w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-semibold shadow hover:bg-on-primary-fixed-variant transition-all hover:scale-[1.01] active:scale-95";
+
+function InviteeJoinCta({
+  joinState,
+  roomPath,
+  onRetryJoin,
+}: {
+  joinState: InviteeJoinState;
+  roomPath: string;
+  onRetryJoin: () => void;
+}) {
+  if (joinState.status === "saving") {
+    return (
+      <span role="status" className={`${JOIN_CTA_CLASS} opacity-80 cursor-wait`}>
+        <Loader2 className="w-4 h-4 animate-spin" />
+        <span>Joining the trip room...</span>
+      </span>
+    );
+  }
+  if (joinState.status === "error") {
+    return (
+      <div className="w-full sm:w-auto flex flex-col items-stretch sm:items-end gap-1.5">
+        <p role="alert" className="text-[11px] font-semibold text-error flex items-center gap-1">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+          {joinState.message}
+        </p>
+        <button type="button" onClick={onRetryJoin} className={JOIN_CTA_CLASS}>
+          <span>Retry joining</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+    );
+  }
+  return (
+    <Link href={roomPath} className={JOIN_CTA_CLASS}>
+      {joinState.status === "redirecting" && <Loader2 className="w-4 h-4 animate-spin" />}
+      <span>
+        {joinState.status === "redirecting" ? "Opening your trip room..." : "Go to Trip Room"}
+      </span>
+      <ArrowRight className="w-4 h-4" />
+    </Link>
+  );
+}
+
 export function InviteeCompleteCard({
   trip,
   draft,
   dateSummary,
   copiedSummary,
+  joinState,
+  roomPath,
+  onRetryJoin,
   onCopySummary,
 }: {
   trip: TripRoom;
   draft: InviteeDraft;
   dateSummary: string;
   copiedSummary: boolean;
+  joinState: InviteeJoinState;
+  roomPath: string;
+  onRetryJoin: () => void;
   onCopySummary: () => void;
 }) {
   const safeName = draft.guestName.trim() || "Guest Traveler";
@@ -313,13 +367,7 @@ export function InviteeCompleteCard({
           <span>{copiedSummary ? "Summary Copied!" : "Copy My Invite Summary"}</span>
         </button>
 
-        <Link
-          href={`/dashboard/rooms/${trip.slug}`}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-semibold shadow hover:bg-on-primary-fixed-variant transition-all hover:scale-[1.01] active:scale-95"
-        >
-          <span>Go to Trip Workspace &amp; Live Dashboard</span>
-          <ArrowRight className="w-4 h-4" />
-        </Link>
+        <InviteeJoinCta joinState={joinState} roomPath={roomPath} onRetryJoin={onRetryJoin} />
       </div>
     </div>
   );
@@ -335,6 +383,9 @@ export function InviteeStepWidget({
   addingRestriction,
   restrictionInput,
   copiedSummary,
+  joinState,
+  roomPath,
+  onRetryJoin,
   onUpdateDraft,
   onSetAddingRestriction,
   onRestrictionInputChange,
@@ -352,6 +403,9 @@ export function InviteeStepWidget({
   addingRestriction: boolean;
   restrictionInput: string;
   copiedSummary: boolean;
+  joinState: InviteeJoinState;
+  roomPath: string;
+  onRetryJoin: () => void;
   onUpdateDraft: (updater: (d: InviteeDraft) => InviteeDraft) => void;
   onSetAddingRestriction: (adding: boolean) => void;
   onRestrictionInputChange: (val: string) => void;
@@ -541,6 +595,9 @@ export function InviteeStepWidget({
       draft={draft}
       dateSummary={dateSummary}
       copiedSummary={copiedSummary}
+      joinState={joinState}
+      roomPath={roomPath}
+      onRetryJoin={onRetryJoin}
       onCopySummary={onCopySummary}
     />
   );

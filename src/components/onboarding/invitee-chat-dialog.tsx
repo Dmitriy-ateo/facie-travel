@@ -23,6 +23,7 @@ import {
 } from "@/lib/invitee-agent";
 import { useFacieStore } from "@/lib/store";
 import type { TripRoom } from "@/lib/types";
+import { useInviteeJoinRedirect } from "@/components/onboarding/use-invitee-join";
 
 const STEP_PLACEHOLDERS: Record<InviteeStep, string> = {
   dates: "e.g. '14-18 works for me' or tap dates above...",
@@ -212,6 +213,8 @@ export function InviteeChatDialog({
   const { isAuthenticated, userEmail } = useFacieAuth();
   const scrollBottomRef = useRef<HTMLDivElement>(null);
   const pendingAuthEmailRef = useRef<string | null>(null);
+  const finalDraftRef = useRef<InviteeDraft | null>(null);
+  const { joinState, joinAndRedirect, roomPath } = useInviteeJoinRedirect(trip.slug);
 
   const [draft, setDraft] = useInviteeSessionDraft(trip);
   const [guestGreeting, setGuestGreeting] = useState(
@@ -235,7 +238,12 @@ export function InviteeChatDialog({
 
   const commitToStore = (finalDraft: InviteeDraft) => {
     const participant = buildInviteeParticipant(finalDraft, trip);
-    submitMemberOnboarding(trip.slug, participant, finalDraft.customDestinations);
+    return submitMemberOnboarding(trip.slug, participant, finalDraft.customDestinations);
+  };
+
+  const joinRoom = (finalDraft: InviteeDraft) => {
+    finalDraftRef.current = finalDraft;
+    void joinAndRedirect(() => commitToStore(finalDraft));
   };
 
   const handleStart = (e: FormEvent) => {
@@ -280,8 +288,10 @@ export function InviteeChatDialog({
 
     setDraft(nextDraft);
     setCurrentStep(nextStep);
-    if (activeStep === "complete" || nextStep === "complete") {
-      commitToStore(nextDraft);
+    if (activeStep === "complete") {
+      commitToStore(nextDraft).catch(() => undefined);
+    } else if (nextStep === "complete") {
+      joinRoom(nextDraft);
     }
     const newTurns = buildInviteeReplyTurns(
       activeStep, nextStep, sanitized, fromControl, budgetUpdated, agentNote, trip, nextDraft, Date.now()
@@ -295,7 +305,7 @@ export function InviteeChatDialog({
     pendingAuthEmailRef.current = null;
     const finalDraft: InviteeDraft = { ...draft, guestEmail: verifiedEmail };
     setDraft(finalDraft);
-    commitToStore(finalDraft);
+    joinRoom(finalDraft);
     setCurrentStep("complete");
     setTurns((prev) => [
       ...prev,
@@ -356,6 +366,11 @@ export function InviteeChatDialog({
                       addingRestriction={addingRestriction}
                       restrictionInput={restrictionInput}
                       copiedSummary={copiedSummary}
+                      joinState={joinState}
+                      roomPath={roomPath}
+                      onRetryJoin={() => {
+                        if (finalDraftRef.current) joinRoom(finalDraftRef.current);
+                      }}
                       onUpdateDraft={setDraft}
                       onSetAddingRestriction={setAddingRestriction}
                       onRestrictionInputChange={setRestrictionInput}
