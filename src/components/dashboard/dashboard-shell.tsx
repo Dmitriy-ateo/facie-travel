@@ -3,12 +3,14 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ChevronsUpDown,
   Luggage,
   Menu,
   MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Settings,
   Users,
@@ -18,29 +20,47 @@ import {
   NotificationsButton,
   WorkspaceSearchBox,
 } from "@/components/dashboard/workspace-header-tools";
-import { useFacieStore } from "@/lib/store";
+import { useFacieStore, type UserProfile } from "@/lib/store";
 
-const NAV_ITEMS = [
+const SIDEBAR_STORAGE_KEY = "facie_sidebar_collapsed_v1";
+
+interface NavItemConfig {
+  href: string;
+  label: string;
+  icon: typeof Luggage;
+  exact?: boolean;
+}
+
+const NAV_ITEMS: ReadonlyArray<NavItemConfig> = [
   { href: "/dashboard", label: "Trips", icon: Luggage, exact: true },
   { href: "/dashboard/contacts", label: "Contacts", icon: Users },
-  { href: "/dashboard/messages", label: "Messages", icon: MessageSquare, badge: 3 },
+  { href: "/dashboard/messages", label: "Messages", icon: MessageSquare },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 
-export function DashboardShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const { currentUser } = useFacieStore();
-  const [drawerOpen, setDrawerOpen] = useState(false);
+function isNavItemActive(item: NavItemConfig, pathname: string, isInRoom: boolean): boolean {
+  return item.exact ? pathname === item.href || isInRoom : pathname.startsWith(item.href);
+}
 
-  const isInRoom = pathname.startsWith("/dashboard/rooms/");
-
-  const renderNavLinks = (onNavigate?: () => void) => (
-    <nav className="flex flex-col gap-1" aria-label="Main workspace navigation">
+function SidebarNavList({
+  pathname,
+  isInRoom,
+  collapsed,
+  activeTripCount,
+  onNavigate,
+}: {
+  pathname: string;
+  isInRoom: boolean;
+  collapsed: boolean;
+  activeTripCount: number;
+  onNavigate?: () => void;
+}) {
+  return (
+    <nav className="flex flex-col gap-1.5" aria-label="Main workspace navigation">
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
-        const active = item.exact
-          ? pathname === item.href || isInRoom
-          : pathname.startsWith(item.href);
+        const active = isNavItemActive(item, pathname, isInRoom);
+        const badgeCount = item.href === "/dashboard" && activeTripCount > 0 ? activeTripCount : 0;
 
         return (
           <Link
@@ -48,19 +68,53 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             href={item.href}
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
-            className={`flex items-center justify-between px-4 py-2 rounded-lg transition-colors ${
+            aria-label={collapsed ? item.label : undefined}
+            title={collapsed ? item.label : undefined}
+            className={`group relative flex items-center rounded-xl transition-all duration-200 ${
+              collapsed ? "justify-center w-11 h-11 mx-auto" : "justify-between px-3.5 py-2.5"
+            } ${
               active
-                ? "bg-surface-sandstone text-on-surface font-semibold shadow-[0_1px_8px_rgba(0,0,0,0.04)]"
-                : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+                ? "bg-surface-sandstone/90 text-on-surface font-semibold shadow-xs ring-1 ring-border-stone/60"
+                : "text-on-surface-variant hover:bg-surface-container-high/80 hover:text-on-surface"
             }`}
           >
-            <div className="flex items-center gap-3">
-              <Icon className="w-5 h-5" />
-              <span className="font-display text-[15px]">{item.label}</span>
+            {active && !collapsed && (
+              <span
+                className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-primary"
+                aria-hidden="true"
+              />
+            )}
+
+            <div className={`flex items-center ${collapsed ? "justify-center" : "gap-3 min-w-0"}`}>
+              <Icon
+                className={`w-[19px] h-[19px] shrink-0 transition-colors ${
+                  active ? "text-primary" : "text-on-surface-variant group-hover:text-on-surface"
+                }`}
+              />
+              {!collapsed && (
+                <span className="font-display text-sm truncate">{item.label}</span>
+              )}
             </div>
-            {item.badge && (
-              <span className="w-5 h-5 flex items-center justify-center rounded-full bg-primary-container text-on-primary text-[11px] font-semibold">
-                {item.badge}
+
+            {badgeCount > 0 && !collapsed && (
+              <span className="px-2 py-0.5 rounded-full bg-primary-fixed/80 text-on-primary-fixed text-[11px] font-bold tabular-nums">
+                {badgeCount}
+              </span>
+            )}
+
+            {badgeCount > 0 && collapsed && (
+              <span
+                className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary ring-2 ring-surface-container-low"
+                aria-hidden="true"
+              />
+            )}
+
+            {collapsed && (
+              <span
+                role="tooltip"
+                className="pointer-events-none absolute left-full ml-3 px-2.5 py-1 rounded-lg bg-inverse-surface text-inverse-on-surface text-xs font-semibold whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-150 shadow-md z-50"
+              >
+                {item.label}
               </span>
             )}
           </Link>
@@ -68,57 +122,181 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       })}
     </nav>
   );
+}
 
+function DesktopSidebar({
+  pathname,
+  isInRoom,
+  collapsed,
+  activeTripCount,
+  currentUser,
+  onToggleCollapse,
+}: {
+  pathname: string;
+  isInRoom: boolean;
+  collapsed: boolean;
+  activeTripCount: number;
+  currentUser: UserProfile;
+  onToggleCollapse: () => void;
+}) {
   return (
-    <div className="min-h-screen flex bg-background text-on-surface">
-      {/* Desktop Left Persistent Sidebar (w-64) */}
-      <aside className="hidden lg:flex fixed left-0 top-0 h-screen w-64 bg-surface-container-low z-50 flex-col justify-between p-4 shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-        <div className="flex flex-col gap-6">
-          <div className="flex items-center justify-between px-1">
-            <Link href="/" className="flex items-center gap-2">
+    <aside
+      className={`hidden lg:flex fixed left-0 top-0 h-screen bg-surface-container-lowest/95 backdrop-blur-md border-r border-border-stone/60 z-50 flex-col justify-between transition-all duration-300 motion-reduce:transition-none ${
+        collapsed ? "w-[76px] px-3 py-4" : "w-64 p-4"
+      }`}
+    >
+      {/* Floating Edge Collapse/Expand Toggle */}
+      <button
+        type="button"
+        onClick={onToggleCollapse}
+        aria-expanded={!collapsed}
+        aria-label={collapsed ? "Expand sidebar (Cmd+B)" : "Collapse sidebar (Cmd+B)"}
+        title={collapsed ? "Expand sidebar (⌘B)" : "Collapse sidebar (⌘B)"}
+        className="absolute -right-3.5 top-6 w-7 h-7 rounded-full bg-surface-container-lowest ring-1 ring-border-stone/80 shadow-sm text-on-surface-variant hover:text-primary hover:ring-primary/40 flex items-center justify-center transition-all z-50"
+      >
+        {collapsed ? (
+          <PanelLeftOpen className="w-3.5 h-3.5" />
+        ) : (
+          <PanelLeftClose className="w-3.5 h-3.5" />
+        )}
+      </button>
+
+      <div className="flex flex-col gap-6">
+        <div
+          className={`flex items-center ${collapsed ? "justify-center" : "justify-between px-1.5"}`}
+        >
+          <Link href="/" className="flex items-center gap-2 group" aria-label="Facie Travel Home">
+            {collapsed ? (
+              <Image
+                src="/brand/facie_icon_hd_transparent.png"
+                alt="Facie"
+                width={32}
+                height={32}
+                className="w-8 h-8 object-contain transition-transform group-hover:scale-105"
+              />
+            ) : (
               <Image
                 src="/brand/facie_logo_hd_transparent.png"
                 alt="Facie"
-                width={96}
+                width={102}
                 height={32}
-                className="h-7 w-auto object-contain"
+                className="h-7 w-auto object-contain transition-transform group-hover:scale-[1.02]"
               />
-            </Link>
-            <span className="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-semibold uppercase tracking-wider">
-              AI Travel
-            </span>
-          </div>
-          {renderNavLinks()}
-        </div>
-
-        <div className="flex flex-col gap-2 pt-4">
-          <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container">
-            <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-tertiary-container" />
-              <span className="text-[11px] font-semibold text-on-surface-variant">PWA Ready</span>
-            </div>
-            <span className="text-[11px] font-semibold text-tertiary">Offline Sync</span>
-          </div>
-          <Link
-            href="/dashboard/settings"
-            className="flex items-center gap-2.5 p-2 rounded-xl bg-surface-sandstone hover:bg-surface-sandstone/80 transition-colors"
-          >
-            <div className="relative">
-              <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold">
-                {currentUser.initials}
-              </div>
-              <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-tertiary-container ring-2 ring-surface-sandstone" />
-            </div>
-            <div className="flex flex-col min-w-0 flex-1">
-              <span className="font-display text-sm font-semibold text-on-surface truncate">
-                {currentUser.name}
-              </span>
-              <span className="text-[11px] text-on-surface-variant">{currentUser.roleLabel}</span>
-            </div>
-            <ChevronsUpDown className="w-4 h-4 text-on-surface-variant" />
+            )}
           </Link>
         </div>
-      </aside>
+
+        <SidebarNavList
+          pathname={pathname}
+          isInRoom={isInRoom}
+          collapsed={collapsed}
+          activeTripCount={activeTripCount}
+        />
+      </div>
+
+      {/* Bottom Profile Card */}
+      <div className="pt-4 border-t border-surface-container">
+        <Link
+          href="/dashboard/settings"
+          title={collapsed ? `${currentUser.name} · Settings` : undefined}
+          aria-label={collapsed ? `${currentUser.name} profile settings` : undefined}
+          className={`group relative flex items-center rounded-xl transition-all ${
+            collapsed
+              ? "justify-center p-1.5 hover:bg-surface-sandstone/70"
+              : "gap-2.5 p-2 bg-surface-sandstone/70 hover:bg-surface-sandstone ring-1 ring-border-stone/40"
+          }`}
+        >
+          <div className="relative shrink-0">
+            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-primary-container flex items-center justify-center text-white text-xs font-bold shadow-xs">
+              {currentUser.initials}
+            </div>
+            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-secondary ring-2 ring-surface-container-lowest" />
+          </div>
+          {!collapsed && (
+            <>
+              <div className="flex flex-col min-w-0 flex-1">
+                <span className="font-display text-sm font-semibold text-on-surface truncate">
+                  {currentUser.name}
+                </span>
+                <span className="text-[11px] text-on-surface-variant truncate">
+                  {currentUser.email || currentUser.roleLabel}
+                </span>
+              </div>
+              <ChevronsUpDown className="w-4 h-4 text-on-surface-variant shrink-0" />
+            </>
+          )}
+          {collapsed && (
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute left-full ml-3 px-2.5 py-1 rounded-lg bg-inverse-surface text-inverse-on-surface text-xs font-semibold whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-150 shadow-md z-50"
+            >
+              {currentUser.name} · Settings
+            </span>
+          )}
+        </Link>
+      </div>
+    </aside>
+  );
+}
+
+export function DashboardShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const { currentUser, trips } = useFacieStore();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+  const isInRoom = pathname.startsWith("/dashboard/rooms/");
+  const activeTripCount = trips.filter(
+    (t) => t.status !== "settled" && t.status !== "archived"
+  ).length;
+
+  useEffect(() => {
+    try {
+      setCollapsed(window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1");
+    } catch {
+      // Ignore storage errors in private browsing
+    }
+  }, []);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "b") return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      toggleCollapsed();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  return (
+    <div className="min-h-screen flex bg-background text-on-surface">
+      <DesktopSidebar
+        pathname={pathname}
+        isInRoom={isInRoom}
+        collapsed={collapsed}
+        activeTripCount={activeTripCount}
+        currentUser={currentUser}
+        onToggleCollapse={toggleCollapsed}
+      />
 
       {/* Mobile Slide-Over Drawer */}
       {drawerOpen && (
@@ -127,7 +305,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             className="fixed inset-0 bg-on-surface/40 backdrop-blur-xs"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className="relative w-72 max-w-[82vw] h-full bg-surface-container-low p-4 flex flex-col justify-between shadow-2xl z-10">
+          <aside className="relative w-72 max-w-[82vw] h-full bg-surface-container-lowest p-4 flex flex-col justify-between shadow-2xl z-10">
             <div className="flex flex-col gap-6">
               <div className="flex items-center justify-between">
                 <Link href="/" onClick={() => setDrawerOpen(false)}>
@@ -148,22 +326,44 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              {renderNavLinks(() => setDrawerOpen(false))}
+              <SidebarNavList
+                pathname={pathname}
+                isInRoom={isInRoom}
+                collapsed={false}
+                activeTripCount={activeTripCount}
+                onNavigate={() => setDrawerOpen(false)}
+              />
             </div>
 
-            <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-surface-container text-xs">
-              <span className="text-on-surface-variant font-semibold">PWA Offline Sync</span>
-              <span className="text-tertiary font-semibold">Active</span>
-            </div>
+            <Link
+              href="/dashboard/settings"
+              onClick={() => setDrawerOpen(false)}
+              className="flex items-center gap-2.5 p-2.5 rounded-xl bg-surface-sandstone/70 text-xs"
+            >
+              <div className="w-8 h-8 rounded-full bg-primary text-white font-bold flex items-center justify-center">
+                {currentUser.initials}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="font-display font-semibold text-on-surface truncate">
+                  {currentUser.name}
+                </div>
+                <div className="text-[11px] text-on-surface-variant truncate">
+                  {currentUser.email || "Profile & Settings"}
+                </div>
+              </div>
+            </Link>
           </aside>
         </div>
       )}
 
       {/* Main Content Shell */}
-      <div className="lg:pl-64 min-h-screen flex-1 flex flex-col w-full bg-background pb-16 lg:pb-0">
-        {/* Top Global Header Bar (shown directly on non-room pages; rooms render dual-row header in RoomShell) */}
+      <div
+        className={`min-h-screen flex-1 flex flex-col w-full bg-background pb-16 lg:pb-0 transition-all duration-300 motion-reduce:transition-none ${
+          collapsed ? "lg:pl-[76px]" : "lg:pl-64"
+        }`}
+      >
         {!isInRoom && (
-          <header className="sticky top-0 z-40 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+          <header className="sticky top-0 z-40 bg-surface/85 backdrop-blur-xl border-b border-border-stone/40">
             <div className="h-16 w-full px-4 sm:px-8 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 flex-1">
                 <button
@@ -180,15 +380,19 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <div className="flex items-center gap-3">
                 <Link
                   href="/"
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary-container text-on-primary font-display text-sm font-semibold hover:bg-primary transition-colors shadow-xs"
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-container text-on-primary font-display text-sm font-semibold hover:brightness-105 transition-all shadow-xs"
                 >
                   <Plus className="w-4 h-4" />
                   <span className="hidden sm:inline">New trip</span>
                 </Link>
                 <NotificationsButton />
-                <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold">
+                <Link
+                  href="/dashboard/settings"
+                  aria-label="Open profile settings"
+                  className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary-container flex items-center justify-center text-white text-xs font-bold shadow-xs"
+                >
                   {currentUser.initials}
-                </div>
+                </Link>
               </div>
             </div>
           </header>
@@ -203,13 +407,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         >
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const active = item.exact
-              ? pathname === item.href || isInRoom
-              : pathname.startsWith(item.href);
+            const active = isNavItemActive(item, pathname, isInRoom);
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[10px] font-semibold ${
                   active ? "text-primary" : "text-on-surface-variant"
                 }`}
