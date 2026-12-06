@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Bell, CalendarDays, CheckCircle2, Search, Vote, X } from "lucide-react";
 import { useFacieStore } from "@/lib/store";
@@ -170,8 +170,11 @@ function NotificationsDrawer({
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    if (open) closeBtnRef.current?.focus();
+  }, [open]);
+
+  useEffect(() => {
     if (!open) return;
-    closeBtnRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
@@ -220,7 +223,7 @@ function NotificationsDrawer({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4">
           {items.length === 0 ? (
             <div className="h-full min-h-[260px] flex flex-col items-center justify-center text-center px-6 gap-3">
               <div className="w-12 h-12 rounded-2xl bg-secondary-container/50 text-secondary flex items-center justify-center">
@@ -306,10 +309,10 @@ export function NotificationsButton({ compact = false }: { compact?: boolean }) 
     return list.slice(0, 8);
   }, [trips]);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     setOpen(false);
     triggerRef.current?.focus();
-  };
+  }, []);
 
   return (
     <>
