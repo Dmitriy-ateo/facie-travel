@@ -11,7 +11,11 @@ import {
   redactCardPanStrings,
 } from "@/lib/consensus-math";
 import { computeMemberBalances, simplifyDebts } from "@/lib/debt-simplification";
-import { buildLocalCoOrganizerReply, shouldTriggerCoOrganizer } from "@/lib/co-organizer";
+import {
+  buildLocalCoOrganizerReply,
+  extractNaturalExpenseIntent,
+  shouldTriggerCoOrganizer,
+} from "@/lib/co-organizer";
 import { mapConvexSnapshotToTripRoom } from "@/lib/convex-mapper";
 import { isConvexDocumentId } from "@/lib/convex-sync";
 import { generateTripIcs } from "@/lib/export-ics";
@@ -253,9 +257,10 @@ describe("Schedule ICS Export", () => {
 describe("Trip Reducers: Security, RBAC & State Machine", () => {
   const actor = { userId: "user_dmitri", name: "Dmitri K.", initials: "DK" };
 
-  it("redacts card PANs in chat and ignores casual prose while accepting /paid commands", () => {
+  it("redacts card PANs in chat, never auto-mutates expenses, and keeps team chat free of unprompted bot replies", () => {
     const trip = SEED_TRIPS[0];
     const initialExpenses = trip.expenses.length;
+    const initialMessages = trip.messages.length;
 
     const afterProse = applyRoomMessage(
       trip,
@@ -265,11 +270,13 @@ describe("Trip Reducers: Security, RBAC & State Machine", () => {
       1000
     );
     expect(afterProse.expenses).toHaveLength(initialExpenses);
-    expect(afterProse.messages[afterProse.messages.length - 2].content).toContain("[REDACTED-CARD]");
+    expect(afterProse.messages).toHaveLength(initialMessages + 1);
+    expect(afterProse.messages[afterProse.messages.length - 1].content).toContain("[REDACTED-CARD]");
 
-    const afterCommand = applyRoomMessage(trip, "/paid 90 gelato", actor, false, 2000);
-    expect(afterCommand.expenses).toHaveLength(initialExpenses + 1);
-    expect(afterCommand.expenses[afterCommand.expenses.length - 1].amount).toBe(90);
+    // Legacy slash commands no longer auto-mutate the ledger from chat prose
+    const afterSlash = applyRoomMessage(trip, "/paid 90 gelato", actor, false, 2000);
+    expect(afterSlash.expenses).toHaveLength(initialExpenses);
+    expect(afterSlash.messages).toHaveLength(initialMessages + 1);
   });
 
   it("enforces two-phase settlement state machine and RBAC", () => {
@@ -651,12 +658,14 @@ describe("Convex Client Snapshot Mapper & ID Guard", () => {
   });
 });
 
-describe("Co-Organizer AI Trigger & Privacy-Safe Fallback", () => {
-  it("ignores /paid commands, triggers on AI questions, and never reveals individual private budgets", () => {
+describe("Co-Organizer @facie Trigger, Natural Expense Intent & Privacy", () => {
+  it("only triggers on explicit @facie mentions and stays silent on normal team chat", () => {
+    expect(shouldTriggerCoOrganizer("Where should we stay?")).toBe(false);
+    expect(shouldTriggerCoOrganizer("Suggest dinner under budget")).toBe(false);
     expect(shouldTriggerCoOrganizer("/paid 90 gelato")).toBe(false);
-    expect(shouldTriggerCoOrganizer("/expense 45 taxi")).toBe(false);
-    expect(shouldTriggerCoOrganizer("Suggest dinner under floor cap")).toBe(true);
-    expect(shouldTriggerCoOrganizer("Where should we stay?")).toBe(true);
+    expect(shouldTriggerCoOrganizer("Hey team, landed in Vienna!")).toBe(false);
+    expect(shouldTriggerCoOrganizer("@facie Please calculate the dinner spending")).toBe(true);
+    expect(shouldTriggerCoOrganizer("Hey @Facie can you summarize our plan?")).toBe(true);
 
     const trip = {
       ...SEED_TRIPS[0],
@@ -665,10 +674,31 @@ describe("Co-Organizer AI Trigger & Privacy-Safe Fallback", () => {
         { ...SEED_TRIPS[0].participants[1], budgetMaxPrivate: 980 },
       ],
     };
-    const reply = buildLocalCoOrganizerReply(trip, "Summarize budget and consensus");
+    const reply = buildLocalCoOrganizerReply(trip, "@facie Summarize budget and consensus");
     expect(reply).toContain("980");
     expect(reply).not.toContain("2450");
     expect(reply).not.toContain("2,450");
+  });
+
+  it("extracts natural expense drafts only on @facie mentions with a valid amount", () => {
+    expect(extractNaturalExpenseIntent("I paid €90 for dinner", "EUR")).toBeNull();
+    expect(
+      extractNaturalExpenseIntent("@facie Please calculate the dinner spending", "EUR")
+    ).toBeNull();
+    expect(extractNaturalExpenseIntent("@facie I paid €0 for nothing", "EUR")).toBeNull();
+
+    expect(extractNaturalExpenseIntent("@facie I paid €90 for dinner", "EUR")).toEqual({
+      amount: 90,
+      currency: "EUR",
+      description: "Dinner",
+    });
+    expect(
+      extractNaturalExpenseIntent("@facie split 120.50 dollars for airport taxi", "EUR")
+    ).toEqual({
+      amount: 120.5,
+      currency: "USD",
+      description: "Airport taxi",
+    });
   });
 });
 

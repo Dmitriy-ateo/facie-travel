@@ -236,9 +236,9 @@ export function applyPollLock(
 }
 
 /**
- * Appends a chat message with mandatory card PAN redaction.
- * Only explicit `/paid <amount> <description>` or `/expense <amount> <description>`
- * commands mutate the expense ledger, preventing untrusted prose from triggering mutations.
+ * Appends a team chat or Facie AI message with mandatory card PAN redaction.
+ * Free-form chat prose NEVER auto-mutates the expense ledger; expense logging happens
+ * strictly through interactive confirmation cards or the Bookings/Ledger modal.
  */
 export function applyRoomMessage(
   trip: TripRoom,
@@ -250,85 +250,20 @@ export function applyRoomMessage(
   const sanitized = redactCardPanStrings(rawContent.trim());
   if (!sanitized) return trip;
 
-  const userMsg: TripMessage = {
-    id: `msg_${now}`,
+  const nextMsg: TripMessage = {
+    id: asAi ? `msg_ai_${now}` : `msg_${now}`,
     scope: "room_chat",
     senderId: asAi ? "ai_agent" : actor.userId,
     senderName: asAi ? "Facie AI" : actor.name,
     senderInitials: asAi ? undefined : actor.initials,
-    senderRole: asAi ? "Co-organizer" : "organizer",
+    senderRole: asAi ? "Co-organizer" : "member",
     timestampLabel: "Just now",
     content: sanitized,
   };
 
-  if (asAi) {
-    return { ...trip, messages: [...trip.messages, userMsg] };
-  }
-
-  const symbol = getCurrencySymbol(trip.currency);
-  const commandMatch = sanitized.match(
-    /^\/(?:paid|expense)\s+[€$£]?(\d+(?:\.\d{1,2})?)\s*(?:eur|usd|gbp|€|\$|£)?\s*(?:for\s+)?(.+)?$/i
-  );
-
-  let nextExpenses = trip.expenses;
-  let nextSettlements = trip.settlements;
-  let aiReplyContent =
-    "Got it! I've noted that in the trip context and synced it with all room members.";
-  let cardType: TripMessage["cardType"] = undefined;
-
-  if (commandMatch) {
-    const amount = Number(commandMatch[1]);
-    if (Number.isFinite(amount) && amount > 0 && amount <= 100000) {
-      const desc = redactCardPanStrings((commandMatch[2] || "Group expense").trim());
-      const activeIds = trip.participants.filter((p) => !p.leftAt).map((p) => p.userId);
-      nextExpenses = [
-        ...trip.expenses,
-        {
-          id: `exp_${now}`,
-          payerId: actor.userId,
-          payerName: actor.name,
-          amount,
-          currency: trip.currency,
-          description: desc,
-          splitType: "equal",
-          taggedParticipantIds: activeIds,
-          status: "logged",
-          incurredAt: now,
-        },
-      ];
-      nextSettlements = recomputeSettlements(trip, nextExpenses);
-      const perPerson =
-        activeIds.length > 0 ? (amount / activeIds.length).toFixed(2) : amount.toFixed(2);
-      aiReplyContent = `Logged ${symbol}${amount.toFixed(2)} for "${desc}" paid by ${actor.name} (${symbol}${perPerson}/pp across ${activeIds.length} travelers). Shared ledger recalculated!`;
-      cardType = "ledger_update";
-    } else {
-      aiReplyContent = "Please provide a positive expense amount (e.g. `/paid 90 gelato`).";
-    }
-  } else if (/budget|cost|floor|cap/i.test(sanitized)) {
-    aiReplyContent = `Group target stays strictly within our anonymized ${symbol}${trip.budgetRule.floorCapComputed.toLocaleString("en-US")}/pp floor-bound cap. Individual ceilings remain encrypted.`;
-  } else if (/luggage|van|car|drive|flight|transport/i.test(sanitized)) {
-    const vehicle = trip.bookings.find((b) => b.category === "vehicle");
-    aiReplyContent = vehicle
-      ? `Checked transport manifest: ${vehicle.title} (${vehicle.bookingRef}) is confirmed for ${trip.participants.length} travelers.`
-      : `Transport manifest synced for ${trip.participants.length} travelers across ${trip.transportLegs.length} route legs.`;
-  }
-
-  const aiMsg: TripMessage = {
-    id: `msg_ai_${now + 1}`,
-    scope: "room_chat",
-    senderId: "ai_agent",
-    senderName: "Facie AI",
-    senderRole: "Co-organizer",
-    timestampLabel: "Just now",
-    content: aiReplyContent,
-    cardType,
-  };
-
   return {
     ...trip,
-    expenses: nextExpenses,
-    settlements: nextSettlements,
-    messages: [...trip.messages, userMsg, aiMsg],
+    messages: [...trip.messages, nextMsg],
   };
 }
 

@@ -16,7 +16,7 @@ export const logExpense = appMutation({
     receiptFileId: v.optional(v.id("_storage")),
   },
   handler: async (ctx, args) => {
-    const { identity } = await assertRoomAccess(ctx, args.tripId, { requireActive: true });
+    const { identity, membership } = await assertRoomAccess(ctx, args.tripId, { requireActive: true });
     if (!Number.isFinite(args.amount) || args.amount <= 0 || args.amount > 100000) {
       throw new Error("Expense amount must be a positive finite number.");
     }
@@ -42,10 +42,11 @@ export const logExpense = appMutation({
     }
 
     const now = Date.now();
-    return await ctx.db.insert("expenses", {
+    const roundedAmount = Math.round(args.amount * 100) / 100;
+    const expenseId = await ctx.db.insert("expenses", {
       tripId: args.tripId,
       payerId: identity.subject,
-      amount: Math.round(args.amount * 100) / 100,
+      amount: roundedAmount,
       currency: args.currency,
       fxRate: args.fxRate ?? 1,
       description: cleanDescription,
@@ -56,6 +57,21 @@ export const logExpense = appMutation({
       incurredAt: now,
       createdAt: now,
     });
+
+    const perPerson = (roundedAmount / uniqueTagged.length).toFixed(2);
+    const travelerWord = uniqueTagged.length === 1 ? "traveler" : "travelers";
+    await ctx.db.insert("messages", {
+      tripId: args.tripId,
+      scope: "room_chat",
+      senderId: "ai_agent",
+      senderName: "Facie AI",
+      senderRole: "Co-organizer",
+      content: `Added ${args.currency} ${roundedAmount.toFixed(2)} for "${cleanDescription}" paid by ${membership.name} (${args.currency} ${perPerson}/pp across ${uniqueTagged.length} ${travelerWord}).`,
+      cardType: "ledger_update",
+      createdAt: now + 1,
+    });
+
+    return expenseId;
   },
 });
 

@@ -28,7 +28,7 @@ export const getAnonymizedRoomContext = internalQueryGeneric({
     const trip = await typedCtx.db.get(args.tripId);
     if (!trip) throw new Error("Trip room not found.");
 
-    const [participants, polls, messages] = await Promise.all([
+    const [participants, polls, messages, expenses] = await Promise.all([
       typedCtx.db
         .query("trip_participants")
         .withIndex("by_trip", (q) => q.eq("tripId", args.tripId))
@@ -43,6 +43,10 @@ export const getAnonymizedRoomContext = internalQueryGeneric({
           q.eq("tripId", args.tripId).eq("scope", "room_chat")
         )
         .collect(),
+      typedCtx.db
+        .query("expenses")
+        .withIndex("by_trip", (q) => q.eq("tripId", args.tripId))
+        .collect(),
     ]);
 
     const active = participants.filter((p) => p.leftAt === undefined);
@@ -52,6 +56,11 @@ export const getAnonymizedRoomContext = internalQueryGeneric({
     );
     const dietaryTags = Array.from(new Set(active.flatMap((p) => p.dietaryTags)));
     const vibeTags = Array.from(new Set(active.flatMap((p) => p.travelVibe))).slice(0, 6);
+    const validExpenses = expenses.filter((e) => e.status !== "disputed");
+    const totalSpent =
+      Math.round(validExpenses.reduce((sum, e) => sum + e.amount, 0) * 100) / 100;
+    const perPersonSpent =
+      active.length > 0 ? Math.round((totalSpent / active.length) * 100) / 100 : totalSpent;
 
     return {
       title: trip.title,
@@ -78,6 +87,17 @@ export const getAnonymizedRoomContext = internalQueryGeneric({
           title: p.title,
           options: p.options.map((o) => `${o.label} (${o.voterUserIds.length} votes)`),
         })),
+      expensesSummary: {
+        totalSpent,
+        perPersonSpent,
+        count: validExpenses.length,
+        items: validExpenses.slice(-12).map((e) => ({
+          description: redactCardPanStrings(e.description),
+          amount: e.amount,
+          currency: e.currency,
+          splitAcross: e.taggedParticipantIds.length,
+        })),
+      },
       recentMessages: messages.slice(-8).map((m) => ({
         sender: m.senderId === "ai_agent" ? "Facie AI" : m.senderName.split(" ")[0],
         content: redactCardPanStrings(m.content),

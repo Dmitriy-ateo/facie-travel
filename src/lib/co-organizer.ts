@@ -1,20 +1,101 @@
 import { computeBudgetConsensus, redactCardPanStrings } from "./consensus-math";
 import type { TripRoom } from "./types";
 
+const FACIE_MENTION_RE = /(?:^|\s)@facie\b/i;
+
+export interface NaturalExpenseDraft {
+  amount: number;
+  currency: string;
+  description: string;
+}
+
+const SYMBOL_TO_CURRENCY: Record<string, string> = {
+  "€": "EUR",
+  $: "USD",
+  "£": "GBP",
+};
+
+const LOG_EXPENSE_VERB_RE =
+  /\b(paid|pay|spent|log|add|record|split|covered|bought|bill(?:ed)?|cost)\b/i;
+
+const CURRENCY_AMOUNT_RE =
+  /(?:([€$£])\s*(\d+(?:[.,]\d{1,2})?)|(\d+(?:[.,]\d{1,2})?)\s*(€|\$|£|\beur(?:os?)?\b|\busd\b|\bdollars?\b|\bgbp\b|\bpounds?\b|\bchf\b))/i;
+
 /**
- * Determines whether a room chat message should trigger a Co-Organizer AI reply.
- * Explicit ledger commands (`/paid`, `/expense`) are handled deterministically by the reducer.
+ * Returns true ONLY when the message explicitly mentions `@facie`.
+ * Normal team chat messages stay human-to-human without AI interruptions.
  */
 export function shouldTriggerCoOrganizer(message: string): boolean {
-  const trimmed = message.trim();
-  if (!trimmed || /^\/(?:paid|expense)\b/i.test(trimmed)) return false;
-  return (
-    /^\/ask\b/i.test(trimmed) ||
-    /\b(facie|@ai|suggest|recommend|itinerary|dinner|restaurant|consensus|summarize|summary|plan|budget)\b/i.test(
-      trimmed
-    ) ||
-    trimmed.endsWith("?")
-  );
+  return FACIE_MENTION_RE.test(message.trim());
+}
+
+/**
+ * Strips leading/inline `@facie` mentions so the AI prompt or description stays clean.
+ */
+export function stripFacieMention(message: string): string {
+  return message.replace(/(?:^|\s)@facie\b[:,]?\s*/gi, " ").trim();
+}
+
+function normalizeCurrencyCode(rawToken: string | undefined, fallback: string): string {
+  if (!rawToken) return fallback;
+  const token = rawToken.trim().toLowerCase();
+  if (SYMBOL_TO_CURRENCY[token]) return SYMBOL_TO_CURRENCY[token];
+  if (token.startsWith("eur")) return "EUR";
+  if (token === "usd" || token.startsWith("dollar")) return "USD";
+  if (token === "gbp" || token.startsWith("pound")) return "GBP";
+  if (token === "chf") return "CHF";
+  return fallback;
+}
+
+function extractExpenseDescription(cleanedBody: string, matchedAmountText: string): string {
+  const withoutAmount = cleanedBody.replace(matchedAmountText, " ");
+  const forMatch = withoutAmount.match(/\b(?:for|on)\s+([^.?!,]{2,60})/i);
+  if (forMatch?.[1]) {
+    return (
+      forMatch[1]
+        .replace(/\b(please|with everyone|equally|among us|between us)\b/gi, "")
+        .trim() || "Group expense"
+    );
+  }
+  const stripped = withoutAmount
+    .replace(
+      /\b(i|we|just|please|can you|could you|paid|pay|spent|log|add|record|split|covered|bought|bill|billed|cost|the|a|an|my|our|expense|spending|equally|with|everyone|for|on)\b/gi,
+      " "
+    )
+    .replace(/[^a-zA-Z0-9\s&'-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return stripped.slice(0, 60) || "Group expense";
+}
+
+/**
+ * Detects natural-language expense logging intent inside an `@facie` mention
+ * (e.g. `@facie I paid €90 for dinner`, `@facie split 120 euros for taxi`).
+ * Returns a draft for interactive user confirmation — never mutates the ledger automatically.
+ */
+export function extractNaturalExpenseIntent(
+  message: string,
+  defaultCurrency = "EUR"
+): NaturalExpenseDraft | null {
+  if (!shouldTriggerCoOrganizer(message)) return null;
+  const sanitized = redactCardPanStrings(stripFacieMention(message));
+  if (!sanitized || !LOG_EXPENSE_VERB_RE.test(sanitized)) return null;
+
+  const match = sanitized.match(CURRENCY_AMOUNT_RE);
+  if (!match) return null;
+
+  const rawNum = (match[2] || match[3] || "").replace(",", ".");
+  const amount = Number(rawNum);
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) return null;
+
+  const currency = normalizeCurrencyCode(match[1] || match[4], defaultCurrency);
+  const description = redactCardPanStrings(extractExpenseDescription(sanitized, match[0]));
+
+  return {
+    amount: Math.round(amount * 100) / 100,
+    currency,
+    description: description.charAt(0).toUpperCase() + description.slice(1),
+  };
 }
 
 /**
@@ -22,7 +103,7 @@ export function shouldTriggerCoOrganizer(message: string): boolean {
  * Strictly never exposes individual `budgetMaxPrivate` ceilings.
  */
 export function buildLocalCoOrganizerReply(trip: TripRoom, prompt: string): string {
-  const clean = redactCardPanStrings(prompt.trim()).toLowerCase();
+  const clean = redactCardPanStrings(stripFacieMention(prompt)).toLowerCase();
   const active = trip.participants.filter((p) => !p.leftAt);
   const consensus = computeBudgetConsensus(active);
   const floorCap =
@@ -35,22 +116,32 @@ export function buildLocalCoOrganizerReply(trip: TripRoom, prompt: string): stri
   const dietaryNote =
     dietaryTags.length > 0 ? ` (with ${dietaryTags.join(", ")} options included)` : "";
 
+  if (/spend|spending|expense|total|split|calculate|owe|cost so far/.test(clean)) {
+    const validExpenses = trip.expenses.filter((e) => e.status !== "disputed");
+    const total = validExpenses.reduce((sum, e) => sum + e.amount, 0);
+    const perPerson = active.length > 0 ? total / active.length : total;
+    if (validExpenses.length === 0) {
+      return `No shared expenses have been logged for ${trip.title} yet. Mention @facie with an amount (like "@facie I paid €90 for dinner") anytime to add one.`;
+    }
+    return `Total logged spending for ${trip.title} is ${trip.currency} ${total.toFixed(2)} across ${validExpenses.length} items — about ${trip.currency} ${perPerson.toFixed(2)} per person for ${active.length} travelers.`;
+  }
+
   if (/dinner|food|restaurant|eat|lunch/.test(clean)) {
-    return `For ${active.length} travelers in ${topDest}${dietaryNote}, book a shared €35–€50/pp local spot so total trip spend stays comfortably under your anonymized ${trip.currency} ${floorCap}/pp floor-bound cap.`;
+    return `For ${active.length} travelers in ${topDest}${dietaryNote}, aim for a shared €35–€50/pp local spot so total trip spend stays comfortably under your anonymized ${trip.currency} ${floorCap}/pp group budget.`;
   }
 
-  if (/budget|cost|price|cap/.test(clean)) {
-    return `Your anonymized floor-bound group target for ${trip.title} is ${trip.currency} ${floorCap}/pp across ${active.length} active members. Individual ceilings stay strictly encrypted (Self + AI only).`;
+  if (/budget|price|cap/.test(clean)) {
+    return `Your anonymized group budget target for ${trip.title} is ${trip.currency} ${floorCap}/pp across ${active.length} active travelers. Individual ceilings stay strictly encrypted.`;
   }
 
-  if (/summary|summarize|consensus|status|poll/.test(clean)) {
+  if (/summary|summarize|consensus|status|poll|recap/.test(clean)) {
     const openPolls = trip.polls.filter((p) => p.status === "open");
     const pollNote =
       openPolls.length > 0
         ? ` Open vote: "${openPolls[0].title}".`
-        : " All polls are locked.";
-    return `Consensus update for ${trip.title}: ${topDest} leads for ${trip.dateRangeLabel} (${active.length}/${trip.expectedGroupSize} members aligned, floor cap ≤ ${trip.currency} ${floorCap}/pp).${pollNote}`;
+        : " No open polls right now.";
+    return `Here's where ${trip.title} stands: ${topDest} leads for ${trip.dateRangeLabel} (${active.length}/${trip.expectedGroupSize} joined, group budget ≤ ${trip.currency} ${floorCap}/pp).${pollNote}`;
   }
 
-  return `Got it! Keeping ${trip.title} (${topDest}, ${trip.dateRangeLabel}) aligned with your group's ${trip.currency} ${floorCap}/pp floor-bound cap${dietaryNote}. Tip: use "/paid 90 dinner" anytime to log a shared expense.`;
+  return `Happy to help with ${trip.title} (${topDest}, ${trip.dateRangeLabel}) within your ${trip.currency} ${floorCap}/pp group budget${dietaryNote}. Mention @facie anytime to plan, calculate spending, or split a cost.`;
 }

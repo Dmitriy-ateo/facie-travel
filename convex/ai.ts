@@ -16,6 +16,17 @@ interface AnonymizedRoomContext {
   dietaryTags: string[];
   vibeTags: string[];
   openPolls: Array<{ title: string; options: string[] }>;
+  expensesSummary: {
+    totalSpent: number;
+    perPersonSpent: number;
+    count: number;
+    items: Array<{
+      description: string;
+      amount: number;
+      currency: string;
+      splitAcross: number;
+    }>;
+  };
   recentMessages: Array<{ sender: string; content: string }>;
 }
 
@@ -54,21 +65,22 @@ async function callVercelAiGateway(
   const model = process.env.FACIE_COORGANIZER_MODEL || "google/gemini-2.5-flash";
 
   const systemPrompt = [
-    "You are Facie AI, a concise, warm Mediterranean group travel Co-Organizer.",
+    "You are Facie AI, a concise, warm group travel teammate who only speaks when mentioned via @facie.",
     "STRICT RULES:",
-    "1. Reply in 2-3 crisp sentences (under 80 words).",
-    "2. ONLY reference the anonymized group floor-bound cap; NEVER ask for or reveal individual budgets.",
-    "3. NEVER claim to have logged an expense or processed money; remind users to use `/paid <amount> <item>` for expenses.",
+    "1. Reply in 2-3 crisp, natural sentences (under 85 words). Avoid jargon or slash commands.",
+    "2. ONLY reference the anonymized group budget cap; NEVER ask for or reveal individual private budgets.",
+    "3. Use `expensesSummary` to calculate shared spending or category totals accurately when asked. NEVER claim to have processed money or logged an unconfirmed expense; users confirm new expenses in the confirmation card or Bookings/Ledger.",
     `ROOM CONTEXT: ${JSON.stringify({
       title: context.title,
       currency: context.currency,
-      floorCapPerPerson: context.floorCapPerPerson,
+      groupBudgetPerPerson: context.floorCapPerPerson,
       members: `${context.activeMemberCount}/${context.expectedGroupSize}`,
       destinations: context.destinations,
       windows: context.windows,
       dietaryTags: context.dietaryTags,
       vibeTags: context.vibeTags,
       openPolls: context.openPolls,
+      expensesSummary: context.expensesSummary,
     })}`,
   ].join("\n");
 

@@ -1,0 +1,343 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { AtSign, Lock, MessageCircle, Send, Sparkles } from "lucide-react";
+import {
+  ChatMessageList,
+  ExpenseConfirmationCard,
+  type PendingExpensePrompt,
+} from "@/components/dashboard/room-chat-parts";
+import {
+  extractNaturalExpenseIntent,
+  shouldTriggerCoOrganizer,
+  type NaturalExpenseDraft,
+} from "@/lib/co-organizer";
+import {
+  formatCurrencyExact,
+  resolveHostDisplay,
+  type ViewerIdentity,
+} from "@/lib/trip-card-display";
+import type { TripRoom } from "@/lib/types";
+
+const QUICK_ASK_CHIPS = [
+  { label: "Dinner ideas", prompt: "@facie Suggest a great dinner spot within our group budget" },
+  { label: "Trip recap", prompt: "@facie Summarize where our group stands right now" },
+  { label: "Spending check", prompt: "@facie Please calculate our shared spending so far" },
+] as const;
+
+function RoomChatComposer({
+  inputRef,
+  chatInput,
+  aiThinking,
+  aiError,
+  mentionsFacie,
+  showMentionHint,
+  onInputChange,
+  onKeyDown,
+  onSubmit,
+  onInsertMention,
+  onQuickAsk,
+}: {
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  chatInput: string;
+  aiThinking: boolean;
+  aiError: string | null;
+  mentionsFacie: boolean;
+  showMentionHint: boolean;
+  onInputChange: (value: string) => void;
+  onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => void;
+  onSubmit: (e: FormEvent) => void;
+  onInsertMention: () => void;
+  onQuickAsk: (prompt: string) => void;
+}) {
+  return (
+    <div className="relative p-3 bg-surface-container-lowest border-t border-border-stone/50 flex flex-col gap-2">
+      {showMentionHint && (
+        <div className="absolute bottom-full left-3 right-3 mb-1.5 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/80 shadow-lg p-1 z-20">
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              onInsertMention();
+            }}
+            className="w-full px-2.5 py-2 rounded-lg hover:bg-surface-sandstone/70 flex items-center justify-between gap-2 text-left transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center">
+                <Sparkles className="w-3.5 h-3.5" />
+              </span>
+              <div>
+                <div className="text-xs font-bold text-on-surface">@facie</div>
+                <div className="text-[10px] text-on-surface-variant">
+                  Ask for ideas, recaps, or spending calculations
+                </div>
+              </div>
+            </div>
+            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-sandstone text-on-surface-variant">
+              Tab
+            </kbd>
+          </button>
+        </div>
+      )}
+
+      {aiError && (
+        <p role="alert" className="text-[11px] font-semibold text-error px-1">
+          {aiError}
+        </p>
+      )}
+
+      {mentionsFacie && (
+        <div className="flex items-center gap-1.5 px-1 text-[11px] font-semibold text-secondary">
+          <Sparkles className="w-3 h-3" />
+          <span>Facie AI will reply to this message</span>
+        </div>
+      )}
+
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        {QUICK_ASK_CHIPS.map((chip) => (
+          <button
+            key={chip.label}
+            type="button"
+            disabled={aiThinking}
+            onClick={() => onQuickAsk(chip.prompt)}
+            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-sandstone/75 hover:bg-secondary-container/60 text-[11px] font-medium text-on-surface transition-colors disabled:opacity-50"
+          >
+            <AtSign className="w-3 h-3 text-secondary" />
+            <span>{chip.label}</span>
+          </button>
+        ))}
+      </div>
+
+      <form onSubmit={onSubmit} className="flex items-center gap-1.5">
+        <input
+          ref={inputRef}
+          type="text"
+          value={chatInput}
+          onChange={(e) => onInputChange(e.target.value)}
+          onKeyDown={onKeyDown}
+          placeholder="Message your crew, or type @facie..."
+          aria-label="Trip chat message"
+          className={`flex-1 px-3 py-2 rounded-xl bg-surface-container-low text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none transition-all ${
+            mentionsFacie
+              ? "ring-2 ring-secondary/50 bg-surface-container-lowest"
+              : "ring-1 ring-border-stone/50 focus:ring-2 focus:ring-primary/30"
+          }`}
+        />
+        <button
+          type="submit"
+          disabled={!chatInput.trim() || aiThinking}
+          aria-label="Send message"
+          className={`w-9 h-9 rounded-xl text-white transition-colors flex items-center justify-center shrink-0 disabled:opacity-45 ${
+            mentionsFacie
+              ? "bg-secondary hover:bg-on-secondary-container"
+              : "bg-primary hover:bg-on-primary-fixed-variant"
+          }`}
+        >
+          <Send className="w-4 h-4" />
+        </button>
+      </form>
+
+      <div className="flex items-center justify-between px-1 text-[10px] text-on-surface-variant">
+        <span>Type @facie to ask AI</span>
+        <span className="text-secondary font-medium inline-flex items-center gap-1">
+          <Lock className="w-3 h-3" /> Private budgets stay hidden
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function RoomChatPanel({
+  trip,
+  currentUser,
+  effectiveUserId,
+  isOrganizer,
+  onVote,
+  onLockWinner,
+  onSendMessage,
+  onAskCoOrganizer,
+  onConfirmExpense,
+}: {
+  trip: TripRoom;
+  currentUser: ViewerIdentity;
+  effectiveUserId: string;
+  isOrganizer: boolean;
+  onVote: (pollId: string, optionId: string) => void;
+  onLockWinner: (pollId: string) => void;
+  onSendMessage: (content: string, asAi?: boolean) => void;
+  onAskCoOrganizer: (prompt: string) => Promise<{ error?: string }>;
+  onConfirmExpense: (draft: NaturalExpenseDraft) => void;
+}) {
+  const [chatInput, setChatInput] = useState("");
+  const [aiThinking, setAiThinking] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [pendingExpense, setPendingExpense] = useState<PendingExpensePrompt | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const scrollEndRef = useRef<HTMLDivElement>(null);
+
+  const { participants } = resolveHostDisplay(trip, currentUser);
+  const activeCount = trip.participants.filter((p) => !p.leftAt).length;
+  const mentionsFacie = shouldTriggerCoOrganizer(chatInput);
+  const showMentionHint =
+    /(?:^|\s)@(?:f(?:a(?:c(?:i(?:e)?)?)?)?)?$/i.test(chatInput) && !mentionsFacie;
+
+  useEffect(() => {
+    scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [trip.messages.length, pendingExpense, aiThinking]);
+
+  const invokeAi = async (prompt: string) => {
+    setAiThinking(true);
+    setAiError(null);
+    try {
+      const res = await onAskCoOrganizer(prompt);
+      if (res.error) setAiError(res.error);
+    } finally {
+      setAiThinking(false);
+    }
+  };
+
+  const dispatchMessage = async (raw: string) => {
+    const clean = raw.trim();
+    if (!clean) return;
+    setAiError(null);
+    onSendMessage(clean);
+    if (!shouldTriggerCoOrganizer(clean)) return;
+
+    const expenseDraft = extractNaturalExpenseIntent(clean, trip.currency);
+    if (expenseDraft) {
+      setPendingExpense({ draft: expenseDraft, originalMessage: clean });
+      return;
+    }
+    await invokeAi(clean);
+  };
+
+  const insertFacieMention = () => {
+    setChatInput((prev) => {
+      if (shouldTriggerCoOrganizer(prev)) return prev;
+      const stripped = prev.replace(/(?:^|\s)@[a-z]*$/i, (m) => (m.startsWith(" ") ? " " : ""));
+      const prefix = stripped.trimEnd();
+      return prefix ? `${prefix} @facie ` : "@facie ";
+    });
+    inputRef.current?.focus();
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (showMentionHint && (e.key === "Tab" || e.key === "Enter")) {
+      e.preventDefault();
+      insertFacieMention();
+    }
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!chatInput.trim() || aiThinking) return;
+    const msg = chatInput;
+    setChatInput("");
+    void dispatchMessage(msg);
+  };
+
+  const handleConfirmPendingExpense = () => {
+    if (!pendingExpense) return;
+    const { draft } = pendingExpense;
+    setPendingExpense(null);
+    onConfirmExpense(draft);
+    const divisor = Math.max(1, activeCount);
+    const perPerson = draft.amount / divisor;
+    onSendMessage(
+      `Added ${formatCurrencyExact(draft.amount, draft.currency)} for "${draft.description}" (${formatCurrencyExact(perPerson, draft.currency)}/pp across ${divisor} ${divisor === 1 ? "traveler" : "travelers"}).`,
+      true
+    );
+  };
+
+  return (
+    <div className="bg-surface-container-lowest rounded-2xl shadow-xs ring-1 ring-border-stone/50 flex flex-col h-[580px] overflow-hidden">
+      <div className="px-4 py-3 bg-surface-sandstone/50 border-b border-border-stone/50 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/60 text-primary flex items-center justify-center shrink-0">
+            <MessageCircle className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="font-display text-sm font-bold text-on-surface leading-tight">
+              Trip Chat
+            </div>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <div className="flex -space-x-1.5">
+                {participants.slice(0, 3).map((p) => (
+                  <span
+                    key={p.userId}
+                    title={p.name}
+                    className="w-4 h-4 rounded-full bg-primary text-white text-[8px] font-bold flex items-center justify-center ring-1 ring-surface-container-lowest"
+                  >
+                    {p.initials}
+                  </span>
+                ))}
+              </div>
+              <span className="text-[11px] text-on-surface-variant truncate">
+                {activeCount} {activeCount === 1 ? "traveler" : "travelers"}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={insertFacieMention}
+          title="Mention @facie to ask AI for help"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container/75 hover:bg-secondary-container text-on-secondary-container text-[11px] font-semibold transition-colors shrink-0"
+        >
+          <Sparkles className="w-3 h-3" />
+          <span>@facie</span>
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-3.5 flex flex-col gap-3 text-[13px]">
+        <ChatMessageList
+          trip={trip}
+          effectiveUserId={effectiveUserId}
+          isOrganizer={isOrganizer}
+          hasPendingExpense={Boolean(pendingExpense)}
+          onVote={onVote}
+          onLockWinner={onLockWinner}
+          onInsertMention={insertFacieMention}
+        />
+
+        {pendingExpense && (
+          <ExpenseConfirmationCard
+            pending={pendingExpense}
+            payerName={currentUser.name}
+            activeCount={activeCount}
+            onConfirm={handleConfirmPendingExpense}
+            onAskInstead={() => {
+              const original = pendingExpense.originalMessage;
+              setPendingExpense(null);
+              void invokeAi(original);
+            }}
+            onDismiss={() => setPendingExpense(null)}
+          />
+        )}
+
+        {aiThinking && (
+          <div className="flex items-center gap-2 text-xs text-secondary font-medium px-1">
+            <Sparkles className="w-3.5 h-3.5 animate-pulse" />
+            <span>Facie is replying...</span>
+          </div>
+        )}
+        <div ref={scrollEndRef} />
+      </div>
+
+      <RoomChatComposer
+        inputRef={inputRef}
+        chatInput={chatInput}
+        aiThinking={aiThinking}
+        aiError={aiError}
+        mentionsFacie={mentionsFacie}
+        showMentionHint={showMentionHint}
+        onInputChange={setChatInput}
+        onKeyDown={handleKeyDown}
+        onSubmit={handleSubmit}
+        onInsertMention={insertFacieMention}
+        onQuickAsk={(prompt) => void dispatchMessage(prompt)}
+      />
+    </div>
+  );
+}

@@ -53,6 +53,18 @@ export function formatCurrencyAmount(amount: number, currency = "EUR"): string {
 }
 
 /**
+ * Formats an exact currency amount preserving cents (e.g. €45.50, €0.00).
+ */
+export function formatCurrencyExact(amount: number, currency = "EUR"): string {
+  const code = currency.trim().toUpperCase();
+  const symbol = CURRENCY_SYMBOLS[code] ?? `${code} `;
+  return `${symbol}${amount.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+/**
  * Computes an accurate night count from ISO start/end dates or a fallback window label.
  */
 export function computeNightsCount(
