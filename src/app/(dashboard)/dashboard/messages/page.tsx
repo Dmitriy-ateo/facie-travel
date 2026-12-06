@@ -106,8 +106,16 @@ export default function MessagesInboxPage() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setDrawerRosterOpen(false);
     };
+    const xlQuery = window.matchMedia("(min-width: 1280px)");
+    const onMediaChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setDrawerRosterOpen(false);
+    };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    xlQuery.addEventListener("change", onMediaChange);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      xlQuery.removeEventListener("change", onMediaChange);
+    };
   }, [drawerRosterOpen]);
 
   if (isTripsLoading && trips.length === 0) {

@@ -195,15 +195,18 @@ export function RoomChatPanel({
     /(?:^|\s)@(?:f(?:a(?:c(?:i(?:e)?)?)?)?)?$/i.test(chatInput) && !mentionsFacie;
 
   useEffect(() => {
+    const el = feedRef.current;
     if (!hasMountedRef.current) {
       hasMountedRef.current = true;
+      if (layout === "inbox" && el) {
+        el.scrollTop = el.scrollHeight;
+      }
       return;
     }
-    const el = feedRef.current;
     if (el) {
       el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
     }
-  }, [trip.messages.length, pendingExpense, aiThinking]);
+  }, [layout, trip.messages.length, pendingExpense, aiThinking]);
 
   const invokeAi = async (prompt: string) => {
     setAiThinking(true);

@@ -56,8 +56,14 @@ export function MessagesRoomsColumn({
     [trips]
   );
 
+  const hasActive = activeTrips.length > 0;
   const hasPast = pastTrips.length > 0;
-  const effectiveFilter: RoomFilter = filter === "past" && !hasPast ? "active" : filter;
+  const effectiveFilter: RoomFilter =
+    filter === "past" && !hasPast
+      ? "active"
+      : filter === "active" && !hasActive && hasPast
+        ? "past"
+        : filter;
 
   const visibleTrips = useMemo(() => {
     const base = effectiveFilter === "active" ? activeTrips : pastTrips;
@@ -87,7 +93,7 @@ export function MessagesRoomsColumn({
             </span>
           </div>
 
-          {hasPast && (
+          {hasActive && hasPast && (
             <div className="inline-flex items-center p-0.5 rounded-lg bg-surface-sandstone/80 text-[11px] font-semibold">
               {(["active", "past"] as const).map((tab) => (
                 <button
