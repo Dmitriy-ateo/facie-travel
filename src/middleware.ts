@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const SHORTLINK_PREFIXES = [
+  { prefix: "/j/", target: "/api/join/" },
   { prefix: "/join/", target: "/api/join/" },
   { prefix: "/go/", target: "/api/go/" },
   { prefix: "/pay/", target: "/api/pay/" },
@@ -34,5 +35,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/join/:path*", "/go/:path*", "/pay/:path*"],
+  matcher: ["/j/:path*", "/join/:path*", "/go/:path*", "/pay/:path*"],
 };

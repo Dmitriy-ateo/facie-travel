@@ -25,6 +25,7 @@ import {
   SharedVibeCardGrid,
   type VibeCardOption,
 } from "@/components/onboarding/shared-dialog-chrome";
+import { buildShortInviteUrl } from "@/lib/short-code";
 import type { OrganizerDraft } from "@/lib/organizer-agent";
 
 const VIBE_OPTIONS: ReadonlyArray<VibeCardOption> = [
@@ -269,7 +270,8 @@ export function RoomCreatedShareCard({
   onCopyInvite: () => void;
   onOpenWorkspace: () => void;
 }) {
-  const inviteUrl = `https://facie.to/join/${draft.slug}`;
+  const inviteUrl = buildShortInviteUrl(draft.slug);
+  const displayInvite = inviteUrl.replace(/^https?:\/\//, "");
   const lockedCount = draft.windows.filter((w) => w.locked).length;
 
   return (
@@ -296,7 +298,7 @@ export function RoomCreatedShareCard({
             <p className="text-xs text-on-surface-variant mt-0.5">
               Room Link:{" "}
               <span className="font-mono text-on-surface font-medium">
-                facie.to/join/{draft.slug}
+                {displayInvite}
               </span>
             </p>
           </div>

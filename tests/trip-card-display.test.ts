@@ -6,10 +6,12 @@ import {
   computeNightsCount,
   formatCurrencyAmount,
   formatTripDateLine,
+  getTripInviteCode,
   pickCoverGradient,
   pickTripNextStep,
   resolveHostDisplay,
 } from "@/lib/trip-card-display";
+import { generateShortCode, isShortCode } from "@/lib/short-code";
 import { SEED_TRIPS } from "@/lib/seed-data";
 
 describe("trip-card-display helpers", () => {
@@ -170,6 +172,17 @@ describe("trip-card-display helpers", () => {
     const gradB = pickCoverGradient("christmas-markets");
     expect(gradA).toBe(gradB);
     expect(gradA).not.toContain("from-primary/90");
-    expect(buildShortInviteUrl("my trip/1")).toBe("https://facie.to/join/my%20trip%2F1");
+    expect(buildShortInviteUrl("my trip/1")).toBe("https://facie.to/j/my%20trip%2F1");
+  });
+
+  it("generates unambiguous 7-char short codes and prefers trip.shortCode over legacy slugs", () => {
+    const code = generateShortCode();
+    expect(code).toMatch(/^[a-hjkmnpqrstuvwxyz2-9]{7}$/);
+    expect(isShortCode(code)).toBe(true);
+    expect(isShortCode("central-european-christmas-markets-2026")).toBe(false);
+    expect(
+      getTripInviteCode({ slug: "central-european-christmas-markets-2026", shortCode: "k7m4p9x" })
+    ).toBe("k7m4p9x");
+    expect(getTripInviteCode({ slug: "k7m4p9x" })).toBe("k7m4p9x");
   });
 });

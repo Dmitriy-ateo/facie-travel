@@ -260,12 +260,12 @@ function ActiveChecklistStepRow({
 }
 
 export function RoomGuidedChecklist({
-  slug,
+  inviteCode,
   checklist,
   copiedInvite,
   onCopyInvite,
 }: {
-  slug: string;
+  inviteCode: string;
   checklist: RoomChecklistState;
   copiedInvite: boolean;
   onCopyInvite: () => void;
@@ -293,7 +293,7 @@ export function RoomGuidedChecklist({
     );
   }
 
-  const inviteUrl = buildShortInviteUrl(slug);
+  const inviteUrl = buildShortInviteUrl(inviteCode);
 
   return (
     <section

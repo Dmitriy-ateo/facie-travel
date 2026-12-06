@@ -4,6 +4,7 @@ import {
   TRIP_PRESETS,
   type TripPreset,
 } from "./setup-presets";
+import { buildShortInviteUrl, generateShortCode } from "./short-code";
 import type { DestinationCandidate, TravelWindow } from "./types";
 
 export type IntakeStep = "where" | "when" | "who" | "budget" | "auth" | "ready";
@@ -233,7 +234,7 @@ export function createInitialDraft(
   return {
     initialPrompt: prompt,
     title: signals.customPlace && !signals.preset ? `${signals.customPlace} Group Trip` : preset.title,
-    slug: `${preset.slugPrefix}-${slugSeed}`,
+    slug: generateShortCode(),
     windows,
     selectedDays: getSelectedDaysFromWindows(windows),
     destinations: destinations.slice(0, 4),
@@ -345,7 +346,7 @@ function applyPostReadyRefinement(
   return {
     nextDraft,
     nextStep: "ready",
-    agentNote: `Updated your room and re-synced https://facie.to/join/${nextDraft.slug}.`,
+    agentNote: `Updated your room and re-synced ${buildShortInviteUrl(nextDraft.slug)}.`,
   };
 }
 

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { parseBudgetMaxFromPrompt } from "@/lib/setup-presets";
+import { generateShortCode } from "@/lib/short-code";
 import type { DestinationCandidate, TravelWindow } from "@/lib/types";
 
 interface SetupRequest {
@@ -19,15 +20,6 @@ interface SetupPlanPayload {
 
 const VALID_ICONS = new Set(["sunny", "restaurant", "hiking", "waves", "wine"]);
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function slugifyTitle(title: string, suffix: number): string {
-  const base = title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 28);
-  return `${base || "facie-trip"}-${suffix}`;
-}
 
 function nonEmpty(value: unknown, fallback: string): string {
   return typeof value === "string" && value.trim() ? value.trim() : fallback;
@@ -87,8 +79,7 @@ function sanitizeGatewayDestinations(
 
 function parseGatewayPlan(
   rawContent: string,
-  budgetRange: { min: number; max: number; currency: string },
-  uniqueSuffix: number
+  budgetRange: { min: number; max: number; currency: string }
 ): SetupPlanPayload | null {
   const jsonText = rawContent.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
   const parsed = JSON.parse(jsonText) as Partial<SetupPlanPayload>;
@@ -109,7 +100,7 @@ function parseGatewayPlan(
 
   return {
     title,
-    slug: slugifyTitle(title, uniqueSuffix),
+    slug: generateShortCode(),
     windows,
     destinations,
     budgetRange,
@@ -145,7 +136,6 @@ export async function POST(request: NextRequest) {
   const targetMax = parseBudgetMaxFromPrompt(prompt);
   const targetMin = Math.min(targetMax, Math.max(150, Math.round((targetMax * 0.78) / 50) * 50));
   const budgetRange = { min: targetMin, max: targetMax, currency: "EUR" };
-  const uniqueSuffix = Math.floor(100 + Math.random() * 900);
 
   const rawGateway = (process.env.VERCEL_AI_GATEWAY_URL || "https://ai-gateway.vercel.sh/v1").trim();
   const gatewayUrl = rawGateway.endsWith("/chat/completions")
@@ -197,7 +187,7 @@ export async function POST(request: NextRequest) {
       choices?: Array<{ message?: { content?: string } }>;
     };
     const rawContent = completion.choices?.[0]?.message?.content?.trim();
-    const livePlan = rawContent ? parseGatewayPlan(rawContent, budgetRange, uniqueSuffix) : null;
+    const livePlan = rawContent ? parseGatewayPlan(rawContent, budgetRange) : null;
 
     if (!livePlan) {
       console.error("[setup] AI Gateway returned unparseable plan");

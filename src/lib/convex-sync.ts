@@ -12,6 +12,7 @@ import type {
 export interface InvitePreviewPayload {
   tripId: string;
   inviteSlug: string;
+  shortCode?: string;
   title: string;
   organizerName: string;
   hostNote?: string;
@@ -76,6 +77,12 @@ export const restoreTripRef = makeFunctionReference<
   { tripId: string; targetStatus?: "planning" | "settled" },
   void
 >("trips:restoreTrip");
+
+export const ensureShortCodeRef = makeFunctionReference<
+  "mutation",
+  { tripId: string },
+  string
+>("trips:ensureShortCode");
 
 export const createRoomRef = makeFunctionReference<
   "mutation",
@@ -330,6 +337,15 @@ export function syncRestoreTripToConvex(
     void client
       .mutation(restoreTripRef, { tripId: trip.convexId, targetStatus })
       .catch(() => undefined);
+  }
+}
+
+export function syncEnsureShortCodeToConvex(
+  client: ConvexReactClient | null,
+  tripId: string | undefined
+): void {
+  if (client && isConvexDocumentId(tripId)) {
+    void client.mutation(ensureShortCodeRef, { tripId }).catch(() => undefined);
   }
 }
 

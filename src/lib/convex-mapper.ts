@@ -21,6 +21,7 @@ export interface ConvexRoomSnapshot {
   trip: {
     _id: string;
     inviteSlug: string;
+    shortCode?: string;
     title: string;
     regionLabel?: string;
     locationSummary?: string;
@@ -410,6 +411,7 @@ export function mapConvexSnapshotToTripRoom(snapshot: ConvexRoomSnapshot): TripR
   return {
     convexId: trip._id,
     slug: trip.inviteSlug,
+    shortCode: trip.shortCode,
     title: trip.title,
     regionLabel: meta.regionLabel,
     locationSummary: meta.locationSummary,

@@ -32,6 +32,7 @@ import { useFacieAuth } from "@/lib/auth-state";
 import { useFacieStore } from "@/lib/store";
 import { createDraftTripRoom } from "@/lib/trip-factory";
 import { copyToClipboard } from "@/lib/clipboard";
+import { buildShortInviteUrl } from "@/lib/short-code";
 
 const STEP_PLACEHOLDERS: Record<IntakeStep, string> = {
   where: "Type a destination (e.g. 'Add Porto') or say 'Looks good' to continue...",
@@ -317,7 +318,7 @@ function buildOrganizerReplyTurns(
       {
         id: `a_ref_${now + 1}`,
         role: "agent",
-        text: agentNote || `Synced updates to facie.to/join/${nextDraft.slug}.`,
+        text: agentNote || `Synced updates to ${buildShortInviteUrl(nextDraft.slug).replace(/^https?:\/\//, "")}.`,
         turnLabel: "Live Sync",
       },
     ];
@@ -538,7 +539,7 @@ export function OrganizerChatDialog({
   };
 
   const handleCopyInvite = async () => {
-    if (!draft || !(await copyToClipboard(`https://facie.to/join/${draft.slug}`))) return;
+    if (!draft || !(await copyToClipboard(buildShortInviteUrl(draft.slug)))) return;
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2000);
   };

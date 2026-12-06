@@ -21,6 +21,7 @@ function mapPreviewToTripRoom(preview: InvitePreviewPayload): TripRoom {
   return {
     convexId: preview.tripId,
     slug: preview.inviteSlug,
+    shortCode: preview.shortCode,
     title: preview.title,
     regionLabel: topDest?.subRegion || "Group Trip",
     locationSummary: topDest?.name || preview.title,

@@ -7,6 +7,7 @@ export default defineSchema({
   // Public room state — subscribed by all room members (NEVER stores private individual budgets)
   trips: defineTable({
     inviteSlug: v.string(),
+    shortCode: v.optional(v.string()),
     title: v.string(),
     regionLabel: v.optional(v.string()),
     locationSummary: v.optional(v.string()),
@@ -99,7 +100,9 @@ export default defineSchema({
     consensusDeadlockAt: v.optional(v.number()),
     organizerSuccessionTriggered: v.optional(v.boolean()),
     createdAt: v.number(),
-  }).index("by_invite_slug", ["inviteSlug"]),
+  })
+    .index("by_invite_slug", ["inviteSlug"])
+    .index("by_short_code", ["shortCode"]),
 
   // Private participant profiles — budgetMaxPrivate is strictly stripped for other users
   trip_participants: defineTable({

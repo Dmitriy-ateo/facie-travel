@@ -1,4 +1,6 @@
 import { ConvexError, v } from "convex/values";
+import type { DataModelFromSchemaDefinition, GenericDatabaseReader } from "convex/server";
+import type schema from "./schema";
 import {
   appMutation,
   appQuery,
@@ -7,6 +9,43 @@ import {
   maskParticipantBudgets,
   redactCardPanStrings,
 } from "./auth";
+import { generateConvexShortCode, isCompactShortCode } from "./shortCode";
+
+type AppDbReader = GenericDatabaseReader<DataModelFromSchemaDefinition<typeof schema>>;
+
+async function findTripByInviteKey(db: AppDbReader, rawKey: string) {
+  const key = rawKey.trim().toLowerCase();
+  if (!key) return null;
+  const byShort = await db
+    .query("trips")
+    .withIndex("by_short_code", (q) => q.eq("shortCode", key))
+    .unique();
+  if (byShort) return byShort;
+  return db
+    .query("trips")
+    .withIndex("by_invite_slug", (q) => q.eq("inviteSlug", key))
+    .unique();
+}
+
+async function allocateUniqueShortCode(db: AppDbReader, preferred?: string): Promise<string> {
+  if (preferred && isCompactShortCode(preferred)) {
+    const clean = preferred.trim().toLowerCase();
+    const conflict = await db
+      .query("trips")
+      .withIndex("by_short_code", (q) => q.eq("shortCode", clean))
+      .first();
+    if (!conflict) return clean;
+  }
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const candidate = generateConvexShortCode();
+    const conflict = await db
+      .query("trips")
+      .withIndex("by_short_code", (q) => q.eq("shortCode", candidate))
+      .first();
+    if (!conflict) return candidate;
+  }
+  return generateConvexShortCode(9);
+}
 
 /**
  * Public-safe invite preview for `/join/[slug]`.
@@ -15,10 +54,7 @@ import {
 export const getInvitePreview = appQuery({
   args: { inviteSlug: v.string() },
   handler: async (ctx, args) => {
-    const trip = await ctx.db
-      .query("trips")
-      .withIndex("by_invite_slug", (q) => q.eq("inviteSlug", args.inviteSlug))
-      .unique();
+    const trip = await findTripByInviteKey(ctx.db, args.inviteSlug);
     if (!trip) return null;
 
     const participants = await ctx.db
@@ -29,6 +65,7 @@ export const getInvitePreview = appQuery({
     return {
       tripId: trip._id,
       inviteSlug: trip.inviteSlug,
+      shortCode: trip.shortCode,
       title: trip.title,
       organizerName: trip.organizerName,
       hostNote: trip.hostNote,
@@ -253,8 +290,10 @@ export const createRoom = appMutation({
 
     const now = Date.now();
     const organizerName = cleanOrganizerName;
+    const shortCode = await allocateUniqueShortCode(ctx.db, cleanSlug);
     const tripId = await ctx.db.insert("trips", {
       inviteSlug: cleanSlug,
+      shortCode,
       title: args.title,
       organizerId: identity.subject,
       organizerName,
@@ -301,7 +340,7 @@ export const createRoom = appMutation({
       senderId: "ai_agent",
       senderName: "Facie AI",
       senderRole: "Co-organizer",
-      content: `Trip room "${args.title}" is live! Share facie.to/join/${args.inviteSlug} to collect 60s alignment votes.`,
+      content: `Trip room "${args.title}" is live! Share facie.to/j/${shortCode} to collect 60s alignment votes.`,
       createdAt: now,
     });
 
@@ -387,10 +426,7 @@ export const submitOnboarding = appMutation({
       throw new ConvexError("Please verify your email with the 6-digit code before joining this trip room.");
     }
 
-    const trip = await ctx.db
-      .query("trips")
-      .withIndex("by_invite_slug", (q) => q.eq("inviteSlug", args.inviteSlug.trim().toLowerCase()))
-      .unique();
+    const trip = await findTripByInviteKey(ctx.db, args.inviteSlug);
     if (!trip) {
       throw new ConvexError("This trip room no longer exists. Ask the organizer for a new invite link.");
     }
@@ -609,5 +645,22 @@ export const restoreTrip = appMutation({
     const trip = await ctx.db.get(args.tripId);
     if (!trip) throw new Error("Trip not found.");
     await ctx.db.patch(args.tripId, { status: args.targetStatus ?? "settled" });
+  },
+});
+
+/**
+ * Lazily assigns a permanent 7-character shortCode to legacy trips created with long slugs.
+ * Strictly guarded by room membership and idempotent once assigned.
+ */
+export const ensureShortCode = appMutation({
+  args: { tripId: v.id("trips") },
+  handler: async (ctx, args) => {
+    await assertRoomAccess(ctx, args.tripId);
+    const trip = await ctx.db.get(args.tripId);
+    if (!trip) throw new Error("Trip not found.");
+    if (trip.shortCode) return trip.shortCode;
+    const shortCode = await allocateUniqueShortCode(ctx.db, trip.inviteSlug);
+    await ctx.db.patch(args.tripId, { shortCode });
+    return shortCode;
   },
 });

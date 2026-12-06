@@ -23,6 +23,7 @@ import {
   buildShortInviteUrl,
   formatCurrencyAmount,
   formatTripDateLine,
+  getTripInviteCode,
   pickCoverGradient,
   pickTripNextStep,
   resolveHostDisplay,
@@ -74,7 +75,7 @@ export function ActiveTripCard({
   const roomHref = `/dashboard/rooms/${encodeURIComponent(trip.slug)}`;
 
   const handleCopyInvite = async () => {
-    const ok = await copyToClipboard(buildShortInviteUrl(trip.slug));
+    const ok = await copyToClipboard(buildShortInviteUrl(getTripInviteCode(trip)));
     if (ok) {
       setCopiedInvite(true);
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);

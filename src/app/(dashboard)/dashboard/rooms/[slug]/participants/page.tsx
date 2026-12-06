@@ -11,6 +11,7 @@ import {
 import { useFacieStore } from "@/lib/store";
 import { maskRosterForViewer } from "@/lib/consensus-math";
 import { copyToClipboard } from "@/lib/clipboard";
+import { buildShortInviteUrl, getTripInviteCode } from "@/lib/short-code";
 
 export default function RoomParticipantsPage() {
   const params = useParams<{ slug: string }>();
@@ -42,7 +43,7 @@ export default function RoomParticipantsPage() {
   const driversCount = participants.filter((p) => p.isDriver).length;
 
   const handleCopyInvite = async () => {
-    const ok = await copyToClipboard(`https://facie.to/join/${trip.slug}`);
+    const ok = await copyToClipboard(buildShortInviteUrl(getTripInviteCode(trip)));
     if (ok) {
       setCopiedInvite(true);
       window.setTimeout(() => setCopiedInvite(false), 2000);

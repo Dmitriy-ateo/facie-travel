@@ -1,4 +1,7 @@
+import { buildShortInviteUrl, getTripInviteCode } from "./short-code";
 import type { TripParticipant, TripRoom } from "./types";
+
+export { buildShortInviteUrl, getTripInviteCode };
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
   EUR: "€",
@@ -243,11 +246,4 @@ export function buildTripsOverviewSubtitle(activeTrips: TripRoom[]): string {
   }
 
   return parts.join(" · ");
-}
-
-/**
- * Builds the canonical short invite URL (`https://facie.to/join/<slug>`).
- */
-export function buildShortInviteUrl(slug: string): string {
-  return `https://facie.to/join/${encodeURIComponent(slug)}`;
 }

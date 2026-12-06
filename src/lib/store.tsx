@@ -19,6 +19,7 @@ import {
   syncArchiveTripToConvex,
   syncDeleteTripToConvex,
   syncDisputeToConvex,
+  syncEnsureShortCodeToConvex,
   syncExpenseToConvex,
   syncMessageToConvex,
   syncOnboardingToConvex,
@@ -39,6 +40,7 @@ import {
   applyRoomMessage,
   applySettlementTransition,
 } from "./trip-reducers";
+import { isShortCode } from "./short-code";
 import type {
   SettlementTransfer,
   TripBooking,
@@ -177,6 +179,7 @@ function ConvexSyncBridge({
 }) {
   const convex = useConvex();
   const remoteSnapshots = useQuery(listMyTripsRef, {});
+  const requestedShortCodesRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     onClientReady(convex);
@@ -193,8 +196,18 @@ function ConvexSyncBridge({
       return;
     }
     onLoadingChange(false);
+    for (const snap of remoteSnapshots) {
+      if (
+        !snap.trip.shortCode &&
+        !isShortCode(snap.trip.inviteSlug) &&
+        !requestedShortCodesRef.current.has(snap.trip._id)
+      ) {
+        requestedShortCodesRef.current.add(snap.trip._id);
+        syncEnsureShortCodeToConvex(convex, snap.trip._id);
+      }
+    }
     onRemoteTrips(remoteSnapshots.map(mapConvexSnapshotToTripRoom));
-  }, [isAuthenticated, remoteSnapshots, onRemoteTrips, onLoadingChange]);
+  }, [isAuthenticated, remoteSnapshots, convex, onRemoteTrips, onLoadingChange]);
 
   return null;
 }

@@ -10,7 +10,7 @@ import {
 import { copyToClipboard } from "@/lib/clipboard";
 import { buildRoomChecklist } from "@/lib/room-overview-guide";
 import { useFacieStore } from "@/lib/store";
-import { buildShortInviteUrl } from "@/lib/trip-card-display";
+import { buildShortInviteUrl, getTripInviteCode } from "@/lib/trip-card-display";
 
 export default function RoomOverviewPage() {
   const params = useParams<{ slug: string }>();
@@ -30,10 +30,11 @@ export default function RoomOverviewPage() {
   if (!trip) return null;
 
   const basePath = `/dashboard/rooms/${encodeURIComponent(trip.slug)}`;
+  const inviteCode = getTripInviteCode(trip);
   const checklist = buildRoomChecklist(trip, basePath);
 
   const handleCopyInvite = async () => {
-    const ok = await copyToClipboard(buildShortInviteUrl(trip.slug));
+    const ok = await copyToClipboard(buildShortInviteUrl(inviteCode));
     if (ok) {
       setCopiedInvite(true);
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
@@ -52,7 +53,7 @@ export default function RoomOverviewPage() {
       />
 
       <RoomGuidedChecklist
-        slug={trip.slug}
+        inviteCode={inviteCode}
         checklist={checklist}
         copiedInvite={copiedInvite}
         onCopyInvite={() => void handleCopyInvite()}

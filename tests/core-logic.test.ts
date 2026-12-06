@@ -370,7 +370,7 @@ describe("Organizer Step-by-Step Conversational Agent", () => {
     expect(budapestSignals.groupSize).toBe(3);
 
     const draft = createInitialDraft("Warm beach trip to Portugal", "EUR", 555);
-    expect(draft.slug).toBe("med-escape-555");
+    expect(draft.slug).toMatch(/^[a-hjkmnpqrstuvwxyz2-9]{7}$/);
 
     const step1 = applyUserStepReply(draft, "where", "Add Algarve", 1000);
     expect(step1.nextStep).toBe("when");
