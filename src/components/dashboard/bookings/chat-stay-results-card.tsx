@@ -11,6 +11,10 @@ import {
   Star,
   Users,
 } from "lucide-react";
+import {
+  getPartnerBrandStyle,
+  getStayFitBadgeClass,
+} from "@/components/dashboard/bookings/booking-ui-tokens";
 import type { StayCandidate, StaySearchCardPayload } from "@/lib/affiliate/types";
 import type { StayOptionInput } from "@/lib/stay-shortlist";
 import { formatCurrencyExact } from "@/lib/trip-card-display";
@@ -45,19 +49,6 @@ function parseStaySearchPayload(raw: Record<string, unknown> | undefined): StayS
     partnerLinks,
     checkedAt: typeof raw.checkedAt === "number" ? raw.checkedAt : 0,
   };
-}
-
-const PARTNER_DOT_COLORS: Record<string, string> = {
-  booking: "bg-[#003B95]",
-  vrbo: "bg-[#153E5C]",
-  expedia: "bg-[#1F2A56]",
-  agoda: "bg-[#C9443A]",
-};
-
-function fitBadgeClass(fitStatus: StayCandidate["fitStatus"]): string {
-  if (fitStatus === "fits") return "bg-secondary-container/70 text-on-secondary-container";
-  if (fitStatus === "close") return "bg-surface-sandstone text-on-surface";
-  return "bg-warning-ochre/15 text-warning-ochre";
 }
 
 interface ChatStayResultsCardProps {
@@ -167,7 +158,7 @@ export function ChatStayResultsCard({
 
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${fitBadgeClass(c.fitStatus)}`}
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${getStayFitBadgeClass(c.fitStatus)}`}
                   >
                     {c.fitLabel}
                   </span>
@@ -238,7 +229,7 @@ export function ChatStayResultsCard({
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-sandstone/75 hover:bg-secondary-container/60 text-[11px] font-semibold text-on-surface transition-colors"
               >
                 <span
-                  className={`w-2 h-2 rounded-full shrink-0 ${PARTNER_DOT_COLORS[link.partner] ?? "bg-primary"}`}
+                  className={`w-2 h-2 rounded-full shrink-0 ${getPartnerBrandStyle(link.partner).dotBg}`}
                 />
                 <span>{link.partnerLabel}</span>
                 <ExternalLink className="w-2.5 h-2.5 text-on-surface-variant" />

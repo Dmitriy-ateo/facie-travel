@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowUpRight,
   Building2,
@@ -19,6 +19,10 @@ import {
   Users,
   X,
 } from "lucide-react";
+import {
+  getProviderCoverGradient,
+  getStayFitBadgeClass,
+} from "@/components/dashboard/bookings/booking-ui-tokens";
 import { computeStayBudgetFit } from "@/lib/affiliate/deeplinks";
 import { computeNetVotes } from "@/lib/stay-shortlist";
 import { formatCurrencyExact } from "@/lib/trip-card-display";
@@ -40,28 +44,25 @@ interface ShortlistStayCardProps {
   onConfirm: () => void;
 }
 
-function fitBadgeStyle(fitStatus: "fits" | "close" | "above"): string {
-  if (fitStatus === "fits") return "bg-secondary-container/80 text-on-secondary-container";
-  if (fitStatus === "close") return "bg-surface-sandstone text-on-surface";
-  return "bg-warning-ochre/15 text-warning-ochre";
-}
-
-function providerAccent(provider: string): string {
-  const p = provider.toLowerCase();
-  if (p.includes("booking")) return "from-[#003B95]/90 to-[#0A53C2]/80";
-  if (p.includes("vrbo")) return "from-[#153E5C]/90 to-[#27668F]/80";
-  if (p.includes("airbnb")) return "from-[#E04F5F]/90 to-[#C83E52]/80";
-  if (p.includes("expedia")) return "from-[#1F2A56]/90 to-[#36488A]/80";
-  if (p.includes("agoda")) return "from-[#C9443A]/90 to-[#E06458]/80";
-  return "from-primary/85 to-on-primary-fixed-variant/85";
-}
-
 function StayVisualTile({ stay }: { stay: TripBooking }) {
-  if (stay.imageUrl) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [stay.imageUrl]);
+
+  if (stay.imageUrl && !imgFailed) {
     return (
       <div className="relative w-full sm:w-28 h-28 sm:h-auto sm:min-h-[112px] rounded-xl overflow-hidden shrink-0 bg-surface-sandstone">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={stay.imageUrl} alt={stay.title} className="w-full h-full object-cover" />
+        <img
+          src={stay.imageUrl}
+          alt={stay.title}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className="w-full h-full object-cover"
+        />
         <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-black/65 text-white text-[10px] font-semibold backdrop-blur-xs">
           {stay.provider}
         </span>
@@ -70,7 +71,7 @@ function StayVisualTile({ stay }: { stay: TripBooking }) {
   }
   return (
     <div
-      className={`w-full sm:w-24 h-20 sm:h-auto sm:min-h-[104px] rounded-xl bg-gradient-to-br ${providerAccent(stay.provider)} text-white p-3 flex sm:flex-col items-center sm:items-start justify-between shrink-0`}
+      className={`w-full sm:w-24 h-20 sm:h-auto sm:min-h-[104px] rounded-xl bg-gradient-to-br ${getProviderCoverGradient(stay.provider)} text-white p-3 flex sm:flex-col items-center sm:items-start justify-between shrink-0`}
     >
       <div className="w-8 h-8 rounded-lg bg-white/15 backdrop-blur-xs flex items-center justify-center">
         <Building2 className="w-4 h-4" />
@@ -117,7 +118,7 @@ function ShortlistCardBody({
               </span>
             )}
             <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${fitBadgeStyle(fit.fitStatus)}`}
+              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${getStayFitBadgeClass(fit.fitStatus)}`}
             >
               {fit.fitLabel}
             </span>

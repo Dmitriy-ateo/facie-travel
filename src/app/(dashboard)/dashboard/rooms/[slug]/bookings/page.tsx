@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useCallback, useMemo, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import {
   Bookmark,
@@ -212,9 +212,17 @@ function ShortlistCompareBanner({
   currency: string;
 }) {
   if (shortlist.length < 2) return null;
-  const topVoted = [...shortlist].sort((a, b) => computeNetVotes(b) - computeNetVotes(a))[0];
+  const sortedByVotes = [...shortlist].sort((a, b) => computeNetVotes(b) - computeNetVotes(a));
+  const topVoted = sortedByVotes[0];
   const lowestPrice = [...shortlist].sort((a, b) => a.perPersonCost - b.perPersonCost)[0];
   const topVotes = computeNetVotes(topVoted);
+  const tiedCount = sortedByVotes.filter((s) => computeNetVotes(s) === topVotes).length;
+  const voteLabel =
+    topVotes <= 0
+      ? "No votes yet"
+      : tiedCount > 1
+        ? `Tied (+${topVotes})`
+        : `+${topVotes} ${topVotes === 1 ? "vote" : "votes"}`;
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -223,11 +231,11 @@ function ShortlistCompareBanner({
           <div className="text-[10px] font-bold uppercase tracking-wider text-secondary flex items-center gap-1">
             <Sparkles className="w-3 h-3" /> Leading Vote
           </div>
-          <div className="text-xs font-bold text-on-surface truncate mt-0.5">{topVoted.title}</div>
+          <div className="text-xs font-bold text-on-surface truncate mt-0.5">
+            {tiedCount > 1 && topVotes > 0 ? `${tiedCount} options tied` : topVoted.title}
+          </div>
         </div>
-        <span className="text-xs font-bold text-secondary shrink-0 tabular-nums">
-          {topVotes > 0 ? `+${topVotes} votes` : "Tie"}
-        </span>
+        <span className="text-xs font-bold text-secondary shrink-0 tabular-nums">{voteLabel}</span>
       </div>
       <div className="rounded-xl bg-surface-sandstone/70 ring-1 ring-border-stone/50 px-3.5 py-2.5 flex items-center justify-between gap-2">
         <div className="min-w-0">
@@ -250,7 +258,7 @@ function ShortlistMiniGuide() {
   const steps = [
     { num: "1", title: "Browse or ask @facie", desc: "Open any partner above with dates prefilled." },
     { num: "2", title: "Paste top picks", desc: "Drop Airbnb, Booking, or Vrbo links above." },
-    { num: "3", title: "Vote & lock winner", desc: "Compare €/pp, leave notes, and confirm." },
+    { num: "3", title: "Vote & lock winner", desc: "Compare per-person cost, leave notes, and confirm." },
   ];
   return (
     <div className="rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/55 p-5 flex flex-col gap-3">
@@ -277,6 +285,52 @@ function ShortlistMiniGuide() {
             </div>
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+function ShortlistToolbar({
+  totalCount,
+  filterMode,
+  sortMode,
+  onFilterChange,
+  onSortChange,
+}: {
+  totalCount: number;
+  filterMode: ShortlistFilterMode;
+  sortMode: ShortlistSortMode;
+  onFilterChange: (mode: ShortlistFilterMode) => void;
+  onSortChange: (mode: ShortlistSortMode) => void;
+}) {
+  if (totalCount === 0) return null;
+  return (
+    <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
+      <h2 className="font-display text-base font-bold text-on-surface">
+        Group Shortlist ({totalCount})
+      </h2>
+      <div className="flex items-center gap-2">
+        <select
+          aria-label="Filter shortlisted stays"
+          value={filterMode}
+          onChange={(e) => onFilterChange(e.target.value as ShortlistFilterMode)}
+          className="px-2.5 py-1.5 rounded-lg border border-border-stone bg-surface-container-lowest text-xs text-on-surface"
+        >
+          <option value="all">All ({totalCount})</option>
+          <option value="ai">From @facie</option>
+          <option value="crew">From crew</option>
+        </select>
+        <select
+          aria-label="Sort shortlisted stays"
+          value={sortMode}
+          onChange={(e) => onSortChange(e.target.value as ShortlistSortMode)}
+          className="px-2.5 py-1.5 rounded-lg border border-border-stone bg-surface-container-lowest text-xs text-on-surface"
+        >
+          <option value="votes">Top Voted</option>
+          <option value="price_asc">Lowest /pp</option>
+          <option value="rating">Highest Rated</option>
+          <option value="recent">Newest</option>
+        </select>
       </div>
     </div>
   );
@@ -323,6 +377,11 @@ export default function RoomBookingsPage() {
     [shortlistRaw, sortMode, filterMode]
   );
 
+  const handleStaySearch = useCallback(
+    (p: Parameters<typeof searchStays>[1]) => searchStays(trip?.slug || slug, p),
+    [searchStays, trip?.slug, slug]
+  );
+
   if (!trip) return null;
 
   const activeCount = Math.max(1, trip.participants.filter((p) => !p.leftAt).length);
@@ -365,47 +424,37 @@ export default function RoomBookingsPage() {
             key={trip.slug}
             trip={trip}
             existingBookings={trip.bookings}
-            onSearch={(p) => searchStays(trip.slug, p)}
+            onSearch={handleStaySearch}
             onSaveCandidate={(input) => saveStayOption(trip.slug, input)}
           />
 
           <QuickPasteUrlBar onSubmitUrl={(url) => openNewStayModal(url || undefined)} />
 
-          {shortlistRaw.length > 0 && (
-            <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
-              <h2 className="font-display text-base font-bold text-on-surface">
-                Group Shortlist ({shortlistRaw.length})
-              </h2>
-              <div className="flex items-center gap-2">
-                <select
-                  aria-label="Filter shortlisted stays"
-                  value={filterMode}
-                  onChange={(e) => setFilterMode(e.target.value as ShortlistFilterMode)}
-                  className="px-2.5 py-1.5 rounded-lg border border-border-stone bg-surface-container-lowest text-xs text-on-surface"
-                >
-                  <option value="all">All ({shortlistRaw.length})</option>
-                  <option value="ai">From @facie</option>
-                  <option value="crew">From crew</option>
-                </select>
-                <select
-                  aria-label="Sort shortlisted stays"
-                  value={sortMode}
-                  onChange={(e) => setSortMode(e.target.value as ShortlistSortMode)}
-                  className="px-2.5 py-1.5 rounded-lg border border-border-stone bg-surface-container-lowest text-xs text-on-surface"
-                >
-                  <option value="votes">Top Voted</option>
-                  <option value="price_asc">Lowest /pp</option>
-                  <option value="rating">Highest Rated</option>
-                  <option value="recent">Newest</option>
-                </select>
-              </div>
-            </div>
-          )}
+          <ShortlistToolbar
+            totalCount={shortlistRaw.length}
+            filterMode={filterMode}
+            sortMode={sortMode}
+            onFilterChange={setFilterMode}
+            onSortChange={setSortMode}
+          />
 
           <ShortlistCompareBanner shortlist={shortlistRaw} currency={trip.currency} />
 
-          {visibleShortlist.length === 0 ? (
+          {shortlistRaw.length === 0 ? (
             <ShortlistMiniGuide />
+          ) : visibleShortlist.length === 0 ? (
+            <div className="rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/60 p-6 text-center flex flex-col items-center gap-2.5">
+              <p className="text-xs text-on-surface-variant">
+                No shortlisted stays match this filter.
+              </p>
+              <button
+                type="button"
+                onClick={() => setFilterMode("all")}
+                className="px-3.5 py-1.5 rounded-lg bg-surface-sandstone text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors"
+              >
+                Show all options ({shortlistRaw.length})
+              </button>
+            </div>
           ) : (
             <div className="flex flex-col gap-3">
               {visibleShortlist.map((stay) => (

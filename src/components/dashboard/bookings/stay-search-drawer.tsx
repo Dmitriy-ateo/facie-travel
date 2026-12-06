@@ -14,9 +14,12 @@ import {
   Star,
   Users,
 } from "lucide-react";
+import {
+  getPartnerBrandStyle,
+  getStayFitBadgeClass,
+} from "@/components/dashboard/bookings/booking-ui-tokens";
 import { buildMultiPartnerStayLinks } from "@/lib/affiliate/deeplinks";
 import type {
-  AffiliatePartnerId,
   PartnerDeepLink,
   StayCandidate,
   StayPropertyType,
@@ -36,53 +39,6 @@ const STYLE_OPTIONS: ReadonlyArray<{ value: StayPropertyType; label: string }> =
   { value: "boutique", label: "Boutique" },
   { value: "hostel", label: "Hostels" },
 ];
-
-const PARTNER_STYLES: Record<
-  string,
-  { badgeBg: string; badgeText: string; monogram: string; shortNote: string }
-> = {
-  booking: {
-    badgeBg: "bg-[#003B95]",
-    badgeText: "text-white",
-    monogram: "B.",
-    shortNote: "Hotels, apartments & free cancel",
-  },
-  vrbo: {
-    badgeBg: "bg-[#153E5C]",
-    badgeText: "text-white",
-    monogram: "V",
-    shortNote: "Whole villas & group homes",
-  },
-  expedia: {
-    badgeBg: "bg-[#1F2A56]",
-    badgeText: "text-[#FFD140]",
-    monogram: "E",
-    shortNote: "Boutique stays & flexible rates",
-  },
-  agoda: {
-    badgeBg: "bg-[#C9443A]",
-    badgeText: "text-white",
-    monogram: "A",
-    shortNote: "Multi-room group deals",
-  },
-};
-
-function getPartnerStyle(partner: AffiliatePartnerId) {
-  return (
-    PARTNER_STYLES[partner] ?? {
-      badgeBg: "bg-primary",
-      badgeText: "text-white",
-      monogram: "S",
-      shortNote: "Compare live rates",
-    }
-  );
-}
-
-function fitChipClass(status: StayCandidate["fitStatus"]): string {
-  if (status === "fits") return "bg-secondary-container text-on-secondary-container";
-  if (status === "close") return "bg-surface-sandstone text-on-surface";
-  return "bg-warning-ochre/15 text-warning-ochre";
-}
 
 function LiveStayResultsGrid({
   result,
@@ -133,7 +89,7 @@ function LiveStayResultsGrid({
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${fitChipClass(c.fitStatus)}`}
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${getStayFitBadgeClass(c.fitStatus)}`}
                   >
                     {c.fitLabel}
                   </span>
@@ -195,7 +151,7 @@ function BrandedPartnerStrip({ links }: { links: PartnerDeepLink[] }) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
       {links.map((link) => {
-        const style = getPartnerStyle(link.partner);
+        const style = getPartnerBrandStyle(link.partner);
         const href = link.goPath.startsWith("/api/go/")
           ? `${link.goPath}?src=search_drawer`
           : link.goPath;
@@ -388,40 +344,32 @@ export function StaySearchStudio({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<StaySearchResult | null>(null);
+  const onSearchRef = useRef(onSearch);
   const autoFetchedSlugRef = useRef<string | null>(null);
 
   useEffect(() => {
-    setDestination(defaults.destination);
-    setCheckIn(defaults.checkIn || "");
-    setCheckOut(defaults.checkOut || "");
-    setGuests(String(defaults.guests));
-    setPropertyType("any");
-    setError(null);
-    setResult(null);
+    onSearchRef.current = onSearch;
+  }, [onSearch]);
 
+  useEffect(() => {
     if (autoFetchedSlugRef.current === trip.slug) return;
     autoFetchedSlugRef.current = trip.slug;
     let cancelled = false;
-    void onSearch({
-      destination: defaults.destination,
-      checkIn: defaults.checkIn,
-      checkOut: defaults.checkOut,
-      guests: defaults.guests,
-      propertyType: "any",
-    }).then((res) => {
-      if (!cancelled && res.result) setResult(res.result);
-    });
+    void onSearchRef
+      .current({
+        destination: defaults.destination,
+        checkIn: defaults.checkIn,
+        checkOut: defaults.checkOut,
+        guests: defaults.guests,
+        propertyType: "any",
+      })
+      .then((res) => {
+        if (!cancelled && res.result) setResult(res.result);
+      });
     return () => {
       cancelled = true;
     };
-  }, [
-    trip.slug,
-    defaults.destination,
-    defaults.checkIn,
-    defaults.checkOut,
-    defaults.guests,
-    onSearch,
-  ]);
+  }, [trip.slug, defaults.destination, defaults.checkIn, defaults.checkOut, defaults.guests]);
 
   const instantPartnerLinks = useMemo<PartnerDeepLink[]>(() => {
     if (result?.partnerLinks?.length) return result.partnerLinks;
