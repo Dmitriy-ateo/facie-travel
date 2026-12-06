@@ -111,6 +111,7 @@ export function ExpenseConfirmationCard({
 export function ChatMessageList({
   trip,
   effectiveUserId,
+  fallbackUserId,
   isOrganizer,
   hasPendingExpense,
   onVote,
@@ -119,6 +120,7 @@ export function ChatMessageList({
 }: {
   trip: TripRoom;
   effectiveUserId: string;
+  fallbackUserId: string;
   isOrganizer: boolean;
   hasPendingExpense: boolean;
   onVote: (pollId: string, optionId: string) => void;
@@ -141,7 +143,7 @@ export function ChatMessageList({
 
       {trip.messages.map((msg) => {
         const isAi = msg.senderId === "ai_agent";
-        const isMe = msg.senderId === effectiveUserId;
+        const isMe = msg.senderId === effectiveUserId || msg.senderId === fallbackUserId;
         return (
           <div key={msg.id} className={`flex gap-2 items-end ${isMe ? "justify-end" : ""}`}>
             {!isMe && (

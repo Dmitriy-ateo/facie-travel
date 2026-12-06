@@ -173,7 +173,8 @@ export function RoomChatPanel({
   const [aiError, setAiError] = useState<string | null>(null);
   const [pendingExpense, setPendingExpense] = useState<PendingExpensePrompt | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const scrollEndRef = useRef<HTMLDivElement>(null);
+  const feedRef = useRef<HTMLDivElement>(null);
+  const hasMountedRef = useRef(false);
 
   const { participants } = resolveHostDisplay(trip, currentUser);
   const activeCount = trip.participants.filter((p) => !p.leftAt).length;
@@ -182,7 +183,14 @@ export function RoomChatPanel({
     /(?:^|\s)@(?:f(?:a(?:c(?:i(?:e)?)?)?)?)?$/i.test(chatInput) && !mentionsFacie;
 
   useEffect(() => {
-    scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+    const el = feedRef.current;
+    if (el) {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }
   }, [trip.messages.length, pendingExpense, aiThinking]);
 
   const invokeAi = async (prompt: string) => {
@@ -290,10 +298,11 @@ export function RoomChatPanel({
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3.5 flex flex-col gap-3 text-[13px]">
+      <div ref={feedRef} className="flex-1 overflow-y-auto p-3.5 flex flex-col gap-3 text-[13px]">
         <ChatMessageList
           trip={trip}
           effectiveUserId={effectiveUserId}
+          fallbackUserId={currentUser.userId}
           isOrganizer={isOrganizer}
           hasPendingExpense={Boolean(pendingExpense)}
           onVote={onVote}
@@ -322,7 +331,6 @@ export function RoomChatPanel({
             <span>Facie is replying...</span>
           </div>
         )}
-        <div ref={scrollEndRef} />
       </div>
 
       <RoomChatComposer

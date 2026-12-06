@@ -207,6 +207,7 @@ export function RoomRightRail({ trip, variant = "overview" }: RoomRightRailProps
       />
 
       <RoomChatPanel
+        key={trip.slug}
         trip={trip}
         currentUser={currentUser}
         effectiveUserId={effectiveUserId}

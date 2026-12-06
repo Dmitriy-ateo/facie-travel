@@ -685,12 +685,28 @@ describe("Co-Organizer @facie Trigger, Natural Expense Intent & Privacy", () => 
     expect(
       extractNaturalExpenseIntent("@facie Please calculate the dinner spending", "EUR")
     ).toBeNull();
+    expect(
+      extractNaturalExpenseIntent("@facie Suggest a dinner that won't cost more than €50?", "EUR")
+    ).toBeNull();
+    expect(
+      extractNaturalExpenseIntent("@facie What would a €120 train split cost?", "EUR")
+    ).toBeNull();
     expect(extractNaturalExpenseIntent("@facie I paid €0 for nothing", "EUR")).toBeNull();
 
     expect(extractNaturalExpenseIntent("@facie I paid €90 for dinner", "EUR")).toEqual({
       amount: 90,
       currency: "EUR",
       description: "Dinner",
+    });
+    expect(extractNaturalExpenseIntent("@facie I paid €1,250 for the villa", "EUR")).toEqual({
+      amount: 1250,
+      currency: "EUR",
+      description: "The villa",
+    });
+    expect(extractNaturalExpenseIntent("@facie I paid 1.250,50 € for flights", "EUR")).toEqual({
+      amount: 1250.5,
+      currency: "EUR",
+      description: "Flights",
     });
     expect(
       extractNaturalExpenseIntent("@facie split 120.50 dollars for airport taxi", "EUR")

@@ -15,11 +15,29 @@ const SYMBOL_TO_CURRENCY: Record<string, string> = {
   "£": "GBP",
 };
 
-const LOG_EXPENSE_VERB_RE =
-  /\b(paid|pay|spent|log|add|record|split|covered|bought|bill(?:ed)?|cost)\b/i;
+const LOG_EXPENSE_VERB_RE = /\b(paid|spent|log|add|record|split|covered|bought)\b/i;
 
-const CURRENCY_AMOUNT_RE =
-  /(?:([€$£])\s*(\d+(?:[.,]\d{1,2})?)|(\d+(?:[.,]\d{1,2})?)\s*(€|\$|£|\beur(?:os?)?\b|\busd\b|\bdollars?\b|\bgbp\b|\bpounds?\b|\bchf\b))/i;
+const QUESTION_OR_HYPOTHETICAL_RE =
+  /\?|^(?:what|how|could|would|should|can you suggest|suggest|recommend|find)\b|\b(?:under|less than|more than|max|budget|would cost|estimate)\b/i;
+
+const AMOUNT_TOKEN =
+  "\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?";
+
+const CURRENCY_AMOUNT_RE = new RegExp(
+  `(?:([€$£])\\s*(${AMOUNT_TOKEN})|(${AMOUNT_TOKEN})\\s*(€|\\$|£|\\beur(?:os?)?\\b|\\busd\\b|\\bdollars?\\b|\\bgbp\\b|\\bpounds?\\b|\\bchf\\b))`,
+  "i"
+);
+
+function parseFormattedAmount(raw: string): number {
+  const trimmed = raw.trim();
+  if (/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(trimmed)) {
+    return Number(trimmed.replace(/,/g, ""));
+  }
+  if (/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(trimmed)) {
+    return Number(trimmed.replace(/\./g, "").replace(",", "."));
+  }
+  return Number(trimmed.replace(",", "."));
+}
 
 /**
  * Returns true ONLY when the message explicitly mentions `@facie`.
@@ -79,13 +97,13 @@ export function extractNaturalExpenseIntent(
 ): NaturalExpenseDraft | null {
   if (!shouldTriggerCoOrganizer(message)) return null;
   const sanitized = redactCardPanStrings(stripFacieMention(message));
-  if (!sanitized || !LOG_EXPENSE_VERB_RE.test(sanitized)) return null;
+  if (!sanitized || QUESTION_OR_HYPOTHETICAL_RE.test(sanitized)) return null;
+  if (!LOG_EXPENSE_VERB_RE.test(sanitized)) return null;
 
   const match = sanitized.match(CURRENCY_AMOUNT_RE);
   if (!match) return null;
 
-  const rawNum = (match[2] || match[3] || "").replace(",", ".");
-  const amount = Number(rawNum);
+  const amount = parseFormattedAmount(match[2] || match[3] || "");
   if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) return null;
 
   const currency = normalizeCurrencyCode(match[1] || match[4], defaultCurrency);
