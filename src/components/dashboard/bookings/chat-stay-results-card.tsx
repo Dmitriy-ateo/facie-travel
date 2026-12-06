@@ -47,6 +47,13 @@ function parseStaySearchPayload(raw: Record<string, unknown> | undefined): StayS
   };
 }
 
+const PARTNER_DOT_COLORS: Record<string, string> = {
+  booking: "bg-[#003B95]",
+  vrbo: "bg-[#153E5C]",
+  expedia: "bg-[#1F2A56]",
+  agoda: "bg-[#C9443A]",
+};
+
 function fitBadgeClass(fitStatus: StayCandidate["fitStatus"]): string {
   if (fitStatus === "fits") return "bg-secondary-container/70 text-on-secondary-container";
   if (fitStatus === "close") return "bg-surface-sandstone text-on-surface";
@@ -219,7 +226,7 @@ export function ChatStayResultsCard({
       {payload.partnerLinks.length > 0 && (
         <div className="flex flex-col gap-1.5 pt-1 border-t border-border-stone/40">
           <div className="text-[10px] font-semibold text-on-surface-variant">
-            Compare live availability across partners:
+            Browse prefilled options:
           </div>
           <div className="flex flex-wrap gap-1.5">
             {payload.partnerLinks.map((link) => (
@@ -228,16 +235,19 @@ export function ChatStayResultsCard({
                 href={`${link.goPath}?src=chat_card`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-sandstone/75 hover:bg-secondary-container/60 text-[11px] font-semibold text-on-surface transition-colors"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-sandstone/75 hover:bg-secondary-container/60 text-[11px] font-semibold text-on-surface transition-colors"
               >
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${PARTNER_DOT_COLORS[link.partner] ?? "bg-primary"}`}
+                />
                 <span>{link.partnerLabel}</span>
                 <ExternalLink className="w-2.5 h-2.5 text-on-surface-variant" />
               </a>
             ))}
           </div>
           <p className="text-[9px] text-on-surface-variant/85">
-            Partner links support Facie at no extra cost. Found a spot on Airbnb or a direct site?
-            Paste its link in Bookings to compare &amp; vote with the crew.
+            Partner links may earn a small commission. Paste any Airbnb link in Bookings to compare
+            &amp; vote.
           </p>
         </div>
       )}

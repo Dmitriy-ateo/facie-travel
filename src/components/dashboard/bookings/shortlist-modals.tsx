@@ -24,7 +24,13 @@ interface EditorFormState {
 
 function buildInitialEditorForm(
   editingStay: TripBooking | null,
-  defaults: { location: string; checkIn?: string; checkOut?: string; guests: number }
+  defaults: {
+    location: string;
+    checkIn?: string;
+    checkOut?: string;
+    guests: number;
+    initialUrl?: string;
+  }
 ): EditorFormState {
   if (editingStay) {
     return {
@@ -42,7 +48,7 @@ function buildInitialEditorForm(
     };
   }
   return {
-    externalUrl: "",
+    externalUrl: defaults.initialUrl || "",
     title: "",
     provider: "",
     locationLabel: defaults.location,
@@ -236,6 +242,7 @@ function StayEditorFields({
 interface StayOptionEditorModalProps {
   open: boolean;
   editingStay: TripBooking | null;
+  initialUrl?: string;
   defaultLocation: string;
   defaultCheckIn?: string;
   defaultCheckOut?: string;
@@ -250,6 +257,7 @@ interface StayOptionEditorModalProps {
 export function StayOptionEditorModal({
   open,
   editingStay,
+  initialUrl,
   defaultLocation,
   defaultCheckIn,
   defaultCheckOut,
@@ -266,6 +274,7 @@ export function StayOptionEditorModal({
       checkIn: defaultCheckIn,
       checkOut: defaultCheckOut,
       guests: defaultGuests,
+      initialUrl,
     })
   );
 
@@ -277,9 +286,10 @@ export function StayOptionEditorModal({
         checkIn: defaultCheckIn,
         checkOut: defaultCheckOut,
         guests: defaultGuests,
+        initialUrl,
       })
     );
-  }, [open, editingStay, defaultLocation, defaultCheckIn, defaultCheckOut, defaultGuests]);
+  }, [open, editingStay, initialUrl, defaultLocation, defaultCheckIn, defaultCheckOut, defaultGuests]);
 
   const detected = detectPartnerFromUrl(form.externalUrl);
 

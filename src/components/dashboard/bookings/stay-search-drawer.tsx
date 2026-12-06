@@ -1,19 +1,22 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
+  ArrowUpRight,
   Bookmark,
   BookmarkCheck,
+  Calendar,
   ExternalLink,
-  Link2,
   Loader2,
+  MapPin,
   Search,
   ShieldCheck,
-  Sparkles,
   Star,
-  X,
+  Users,
 } from "lucide-react";
+import { buildMultiPartnerStayLinks } from "@/lib/affiliate/deeplinks";
 import type {
+  AffiliatePartnerId,
   PartnerDeepLink,
   StayCandidate,
   StayPropertyType,
@@ -26,20 +29,53 @@ import {
 import { formatCurrencyExact } from "@/lib/trip-card-display";
 import type { TripBooking, TripRoom } from "@/lib/types";
 
-interface StaySearchDrawerProps {
-  open: boolean;
-  trip: TripRoom;
-  existingBookings: TripBooking[];
-  onClose: () => void;
-  onSearch: (params: {
-    destination?: string;
-    checkIn?: string;
-    checkOut?: string;
-    guests?: number;
-    propertyType?: StayPropertyType;
-  }) => Promise<{ result?: StaySearchResult; error?: string }>;
-  onSaveCandidate: (input: StayOptionInput) => void;
-  onOpenCustomLink: () => void;
+const STYLE_OPTIONS: ReadonlyArray<{ value: StayPropertyType; label: string }> = [
+  { value: "any", label: "All stays" },
+  { value: "apartment_villa", label: "Villas & Apts" },
+  { value: "hotel", label: "Hotels" },
+  { value: "boutique", label: "Boutique" },
+  { value: "hostel", label: "Hostels" },
+];
+
+const PARTNER_STYLES: Record<
+  string,
+  { badgeBg: string; badgeText: string; monogram: string; shortNote: string }
+> = {
+  booking: {
+    badgeBg: "bg-[#003B95]",
+    badgeText: "text-white",
+    monogram: "B.",
+    shortNote: "Hotels, apartments & free cancel",
+  },
+  vrbo: {
+    badgeBg: "bg-[#153E5C]",
+    badgeText: "text-white",
+    monogram: "V",
+    shortNote: "Whole villas & group homes",
+  },
+  expedia: {
+    badgeBg: "bg-[#1F2A56]",
+    badgeText: "text-[#FFD140]",
+    monogram: "E",
+    shortNote: "Boutique stays & flexible rates",
+  },
+  agoda: {
+    badgeBg: "bg-[#C9443A]",
+    badgeText: "text-white",
+    monogram: "A",
+    shortNote: "Multi-room group deals",
+  },
+};
+
+function getPartnerStyle(partner: AffiliatePartnerId) {
+  return (
+    PARTNER_STYLES[partner] ?? {
+      badgeBg: "bg-primary",
+      badgeText: "text-white",
+      monogram: "S",
+      shortNote: "Compare live rates",
+    }
+  );
 }
 
 function fitChipClass(status: StayCandidate["fitStatus"]): string {
@@ -48,117 +84,7 @@ function fitChipClass(status: StayCandidate["fitStatus"]): string {
   return "bg-warning-ochre/15 text-warning-ochre";
 }
 
-function StaySearchForm({
-  destination,
-  checkIn,
-  checkOut,
-  guests,
-  propertyType,
-  loading,
-  onDestinationChange,
-  onCheckInChange,
-  onCheckOutChange,
-  onGuestsChange,
-  onPropertyTypeChange,
-  onSubmit,
-}: {
-  destination: string;
-  checkIn: string;
-  checkOut: string;
-  guests: string;
-  propertyType: StayPropertyType;
-  loading: boolean;
-  onDestinationChange: (v: string) => void;
-  onCheckInChange: (v: string) => void;
-  onCheckOutChange: (v: string) => void;
-  onGuestsChange: (v: string) => void;
-  onPropertyTypeChange: (v: StayPropertyType) => void;
-  onSubmit: (e: FormEvent) => void;
-}) {
-  return (
-    <form onSubmit={onSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
-      <div className="lg:col-span-2">
-        <label className="text-[11px] font-semibold text-on-surface-variant block mb-1">
-          Destination / Area
-        </label>
-        <input
-          type="text"
-          required
-          value={destination}
-          onChange={(e) => onDestinationChange(e.target.value)}
-          placeholder="e.g. Old Town Prague"
-          className="w-full px-3 py-2 rounded-xl border border-border-stone bg-surface-container-low/60 text-xs text-on-surface focus:outline-none focus:border-primary"
-        />
-      </div>
-      <div>
-        <label className="text-[11px] font-semibold text-on-surface-variant block mb-1">
-          Check-in
-        </label>
-        <input
-          type="date"
-          value={checkIn}
-          onChange={(e) => onCheckInChange(e.target.value)}
-          className="w-full px-2.5 py-2 rounded-xl border border-border-stone bg-surface-container-low/60 text-xs text-on-surface focus:outline-none focus:border-primary"
-        />
-      </div>
-      <div>
-        <label className="text-[11px] font-semibold text-on-surface-variant block mb-1">
-          Check-out
-        </label>
-        <input
-          type="date"
-          value={checkOut}
-          onChange={(e) => onCheckOutChange(e.target.value)}
-          className="w-full px-2.5 py-2 rounded-xl border border-border-stone bg-surface-container-low/60 text-xs text-on-surface focus:outline-none focus:border-primary"
-        />
-      </div>
-      <div>
-        <label className="text-[11px] font-semibold text-on-surface-variant block mb-1">
-          Guests &amp; Style
-        </label>
-        <div className="flex gap-1.5">
-          <input
-            type="number"
-            min={1}
-            max={30}
-            aria-label="Number of guests"
-            value={guests}
-            onChange={(e) => onGuestsChange(e.target.value)}
-            className="w-16 px-2.5 py-2 rounded-xl border border-border-stone bg-surface-container-low/60 text-xs text-on-surface tabular-nums"
-          />
-          <select
-            aria-label="Property style"
-            value={propertyType}
-            onChange={(e) => onPropertyTypeChange(e.target.value as StayPropertyType)}
-            className="flex-1 min-w-0 px-2 py-2 rounded-xl border border-border-stone bg-surface-container-low/60 text-xs text-on-surface"
-          >
-            <option value="any">Any stay</option>
-            <option value="apartment_villa">Villa / Apt</option>
-            <option value="hotel">Hotel</option>
-            <option value="boutique">Boutique</option>
-            <option value="hostel">Hostel</option>
-          </select>
-        </div>
-      </div>
-      <div className="flex items-end">
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant transition-colors disabled:opacity-50"
-        >
-          {loading ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          ) : (
-            <Search className="w-3.5 h-3.5" />
-          )}
-          <span>{loading ? "Searching..." : "Search Stays"}</span>
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function LiveCandidatesGrid({
+function LiveStayResultsGrid({
   result,
   isSaved,
   onSave,
@@ -169,13 +95,13 @@ function LiveCandidatesGrid({
 }) {
   if (result.candidates.length === 0) return null;
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2.5 pt-3 border-t border-border-stone/45">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-display text-sm font-bold text-on-surface">
-          Live stay options ({result.candidates.length})
+          Live stays in {result.query.destination} ({result.candidates.length})
         </h3>
         <span className="text-[11px] text-on-surface-variant">
-          {result.nights} nights · {result.query.guests} travelers
+          {result.nights}n · {result.query.guests} guests
         </span>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -184,7 +110,7 @@ function LiveCandidatesGrid({
           return (
             <div
               key={c.id}
-              className="rounded-xl bg-surface-sandstone/40 border border-border-stone/50 p-3.5 flex flex-col justify-between gap-3"
+              className="rounded-xl bg-surface-container-low/65 ring-1 ring-border-stone/50 p-3.5 flex flex-col justify-between gap-3"
             >
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-start justify-between gap-2">
@@ -219,13 +145,12 @@ function LiveCandidatesGrid({
                   )}
                   {c.freeCancellationUntil && (
                     <span className="inline-flex items-center gap-1 text-[10px] font-medium text-secondary">
-                      <ShieldCheck className="w-3 h-3" /> Free cancel until{" "}
-                      {c.freeCancellationUntil}
+                      <ShieldCheck className="w-3 h-3" /> Free cancel
                     </span>
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-2 pt-1">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   disabled={saved}
@@ -239,7 +164,7 @@ function LiveCandidatesGrid({
                   {saved ? (
                     <>
                       <BookmarkCheck className="w-3.5 h-3.5" />
-                      <span>Saved to Shortlist</span>
+                      <span>Saved</span>
                     </>
                   ) : (
                     <>
@@ -266,68 +191,194 @@ function LiveCandidatesGrid({
   );
 }
 
-function PartnerLinksGrid({
-  partnerLinks,
-  onOpenCustomLink,
-}: {
-  partnerLinks: PartnerDeepLink[];
-  onOpenCustomLink: () => void;
-}) {
+function BrandedPartnerStrip({ links }: { links: PartnerDeepLink[] }) {
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h3 className="font-display text-sm font-bold text-on-surface">
-          Compare directly on affiliate partners
-        </h3>
-        <button
-          type="button"
-          onClick={onOpenCustomLink}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-        >
-          <Link2 className="w-3.5 h-3.5" />
-          <span>Paste Airbnb or listing URL</span>
-        </button>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-        {partnerLinks.map((link) => (
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      {links.map((link) => {
+        const style = getPartnerStyle(link.partner);
+        const href = link.goPath.startsWith("/api/go/")
+          ? `${link.goPath}?src=search_drawer`
+          : link.goPath;
+        return (
           <a
-            key={link.dealId}
-            href={
-              link.goPath.startsWith("/api/go/")
-                ? `${link.goPath}?src=search_drawer`
-                : link.goPath
-            }
+            key={link.partner}
+            href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="p-3 rounded-xl bg-surface-sandstone/45 hover:bg-secondary-container/40 border border-border-stone/50 flex flex-col justify-between gap-2 transition-colors group"
+            className="group p-3 rounded-xl bg-surface-container-low/60 hover:bg-surface-sandstone/75 ring-1 ring-border-stone/50 hover:ring-primary/35 flex flex-col gap-2 transition-all"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-display text-xs font-bold text-on-surface">
-                {link.partnerLabel}
-              </span>
-              <ExternalLink className="w-3.5 h-3.5 text-on-surface-variant group-hover:text-primary" />
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className={`w-6 h-6 rounded-lg ${style.badgeBg} ${style.badgeText} text-[11px] font-extrabold flex items-center justify-center shrink-0 shadow-2xs`}
+                >
+                  {style.monogram}
+                </span>
+                <span className="font-display text-xs font-bold text-on-surface truncate">
+                  {link.partnerLabel}
+                </span>
+              </div>
+              <ArrowUpRight className="w-3.5 h-3.5 text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
             </div>
-            <p className="text-[11px] text-on-surface-variant leading-snug">{link.tagline}</p>
+            <p className="text-[11px] text-on-surface-variant leading-snug line-clamp-2">
+              {style.shortNote}
+            </p>
           </a>
-        ))}
-      </div>
-      <p className="text-[11px] text-on-surface-variant">
-        Partner links open with your dates &amp; crew size prefilled and support Facie at no extra
-        cost. Save any listing you like to the shortlist below so the group can review and vote.
-      </p>
+        );
+      })}
     </div>
   );
 }
 
-export function StaySearchDrawer({
-  open,
+function StaySearchStudioForm({
+  destination,
+  checkIn,
+  checkOut,
+  guests,
+  propertyType,
+  loading,
+  onDestinationChange,
+  onCheckInChange,
+  onCheckOutChange,
+  onGuestsChange,
+  onPropertyTypeChange,
+  onSubmit,
+}: {
+  destination: string;
+  checkIn: string;
+  checkOut: string;
+  guests: string;
+  propertyType: StayPropertyType;
+  loading: boolean;
+  onDestinationChange: (v: string) => void;
+  onCheckInChange: (v: string) => void;
+  onCheckOutChange: (v: string) => void;
+  onGuestsChange: (v: string) => void;
+  onPropertyTypeChange: (v: StayPropertyType) => void;
+  onSubmit: (e: FormEvent) => void;
+}) {
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+        <div className="sm:col-span-4 relative">
+          <label className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block mb-1">
+            Where
+          </label>
+          <div className="relative">
+            <MapPin className="w-3.5 h-3.5 text-primary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              required
+              value={destination}
+              onChange={(e) => onDestinationChange(e.target.value)}
+              placeholder="City or neighborhood"
+              className="w-full pl-8 pr-3 py-2 rounded-xl border border-border-stone bg-surface-container-low/50 text-xs font-medium text-on-surface focus:outline-none focus:border-primary focus:bg-surface-container-lowest"
+            />
+          </div>
+        </div>
+
+        <div className="sm:col-span-3">
+          <label className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block mb-1">
+            Check-in
+          </label>
+          <div className="relative">
+            <Calendar className="w-3.5 h-3.5 text-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:block" />
+            <input
+              type="date"
+              value={checkIn}
+              onChange={(e) => onCheckInChange(e.target.value)}
+              className="w-full px-2.5 sm:pl-8 py-2 rounded-xl border border-border-stone bg-surface-container-low/50 text-xs font-medium text-on-surface focus:outline-none focus:border-primary focus:bg-surface-container-lowest"
+            />
+          </div>
+        </div>
+
+        <div className="sm:col-span-3">
+          <label className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block mb-1">
+            Check-out
+          </label>
+          <input
+            type="date"
+            value={checkOut}
+            onChange={(e) => onCheckOutChange(e.target.value)}
+            className="w-full px-2.5 py-2 rounded-xl border border-border-stone bg-surface-container-low/50 text-xs font-medium text-on-surface focus:outline-none focus:border-primary focus:bg-surface-container-lowest"
+          />
+        </div>
+
+        <div className="sm:col-span-2">
+          <label className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block mb-1">
+            Guests
+          </label>
+          <div className="relative">
+            <Users className="w-3.5 h-3.5 text-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="number"
+              min={1}
+              max={30}
+              value={guests}
+              onChange={(e) => onGuestsChange(e.target.value)}
+              className="w-full pl-8 pr-2.5 py-2 rounded-xl border border-border-stone bg-surface-container-low/50 text-xs font-semibold text-on-surface tabular-nums focus:outline-none focus:border-primary focus:bg-surface-container-lowest"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-2.5 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Stay style">
+          {STYLE_OPTIONS.map((opt) => {
+            const active = propertyType === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => onPropertyTypeChange(opt.value)}
+                className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition-colors ${
+                  active
+                    ? "bg-on-surface text-surface-container-lowest"
+                    : "bg-surface-sandstone/70 text-on-surface-variant hover:text-on-surface hover:bg-surface-sandstone"
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant transition-colors shrink-0 disabled:opacity-50 shadow-2xs"
+        >
+          {loading ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <Search className="w-3.5 h-3.5" />
+          )}
+          <span>{loading ? "Checking rates..." : "Search live rates"}</span>
+        </button>
+      </div>
+    </form>
+  );
+}
+
+interface StaySearchStudioProps {
+  trip: TripRoom;
+  existingBookings: TripBooking[];
+  onSearch: (params: {
+    destination?: string;
+    checkIn?: string;
+    checkOut?: string;
+    guests?: number;
+    propertyType?: StayPropertyType;
+  }) => Promise<{ result?: StaySearchResult; error?: string }>;
+  onSaveCandidate: (input: StayOptionInput) => void;
+}
+
+export function StaySearchStudio({
   trip,
   existingBookings,
-  onClose,
   onSearch,
   onSaveCandidate,
-  onOpenCustomLink,
-}: StaySearchDrawerProps) {
+}: StaySearchStudioProps) {
   const defaults = deriveDefaultStaySearchParams(trip);
   const [destination, setDestination] = useState(defaults.destination);
   const [checkIn, setCheckIn] = useState(defaults.checkIn || "");
@@ -337,6 +388,7 @@ export function StaySearchDrawer({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<StaySearchResult | null>(null);
+  const autoFetchedSlugRef = useRef<string | null>(null);
 
   useEffect(() => {
     setDestination(defaults.destination);
@@ -346,9 +398,47 @@ export function StaySearchDrawer({
     setPropertyType("any");
     setError(null);
     setResult(null);
-  }, [trip.slug, defaults.destination, defaults.checkIn, defaults.checkOut, defaults.guests]);
 
-  if (!open) return null;
+    if (autoFetchedSlugRef.current === trip.slug) return;
+    autoFetchedSlugRef.current = trip.slug;
+    let cancelled = false;
+    void onSearch({
+      destination: defaults.destination,
+      checkIn: defaults.checkIn,
+      checkOut: defaults.checkOut,
+      guests: defaults.guests,
+      propertyType: "any",
+    }).then((res) => {
+      if (!cancelled && res.result) setResult(res.result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    trip.slug,
+    defaults.destination,
+    defaults.checkIn,
+    defaults.checkOut,
+    defaults.guests,
+    onSearch,
+  ]);
+
+  const instantPartnerLinks = useMemo<PartnerDeepLink[]>(() => {
+    if (result?.partnerLinks?.length) return result.partnerLinks;
+    const raw = buildMultiPartnerStayLinks(
+      {
+        destination: destination.trim() || defaults.destination,
+        checkIn: checkIn || undefined,
+        checkOut: checkOut || undefined,
+        guests: Math.max(1, Number(guests) || defaults.guests),
+        currency: trip.currency,
+        propertyType,
+      },
+      {},
+      trip.slug
+    );
+    return raw.map((l) => ({ ...l, dealId: `instant_${l.partner}`, goPath: l.targetUrl }));
+  }, [result, destination, checkIn, checkOut, guests, propertyType, trip.currency, trip.slug, defaults]);
 
   const isSaved = (c: StayCandidate) =>
     existingBookings.some(
@@ -405,44 +495,36 @@ export function StaySearchDrawer({
 
   return (
     <section
-      aria-label="Search stays across partners"
-      className="rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/70 shadow-sm p-5 flex flex-col gap-4"
+      aria-label="Search stays"
+      className="rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/65 shadow-xs p-4 sm:p-5 flex flex-col gap-3.5"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-secondary">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Multi-Partner Stay Finder</span>
-          </div>
-          <h2 className="font-display text-lg font-bold text-on-surface mt-0.5">
-            Find places to stay for your crew
-          </h2>
-          <p className="text-xs text-on-surface-variant">
-            Prefilled from your trip dates, crew size, and anonymized group budget ceiling.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close stay finder"
-          className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-sandstone/70"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
-
-      <StaySearchForm
+      <StaySearchStudioForm
         destination={destination}
         checkIn={checkIn}
         checkOut={checkOut}
         guests={guests}
         propertyType={propertyType}
         loading={loading}
-        onDestinationChange={setDestination}
-        onCheckInChange={setCheckIn}
-        onCheckOutChange={setCheckOut}
-        onGuestsChange={setGuests}
-        onPropertyTypeChange={setPropertyType}
+        onDestinationChange={(v) => {
+          setDestination(v);
+          setResult(null);
+        }}
+        onCheckInChange={(v) => {
+          setCheckIn(v);
+          setResult(null);
+        }}
+        onCheckOutChange={(v) => {
+          setCheckOut(v);
+          setResult(null);
+        }}
+        onGuestsChange={(v) => {
+          setGuests(v);
+          setResult(null);
+        }}
+        onPropertyTypeChange={(v) => {
+          setPropertyType(v);
+          setResult(null);
+        }}
         onSubmit={handleSubmit}
       />
 
@@ -452,15 +534,21 @@ export function StaySearchDrawer({
         </p>
       )}
 
-      {result && (
-        <div className="flex flex-col gap-4 pt-2 border-t border-border-stone/50">
-          <LiveCandidatesGrid result={result} isSaved={isSaved} onSave={handleSave} />
-          <PartnerLinksGrid
-            partnerLinks={result.partnerLinks}
-            onOpenCustomLink={onOpenCustomLink}
-          />
+      {result && <LiveStayResultsGrid result={result} isSaved={isSaved} onSave={handleSave} />}
+
+      <div className="flex flex-col gap-2 pt-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold text-on-surface-variant">
+            Browse prefilled results on trusted booking sites
+          </span>
+          {result && (
+            <span className="text-[10px] font-semibold text-secondary">
+              Tracked links updated
+            </span>
+          )}
         </div>
-      )}
+        <BrandedPartnerStrip links={instantPartnerLinks} />
+      </div>
     </section>
   );
 }

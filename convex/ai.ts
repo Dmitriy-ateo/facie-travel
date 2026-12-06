@@ -123,7 +123,7 @@ function buildSystemPrompt(context: AnonymizedRoomContext): string {
     "STRICT RULES:",
     "1. Reply directly to the group in 2-3 complete, natural sentences (under 100 words). NEVER start your reply with '@facie' or 'Facie AI:'. Avoid jargon or slash commands.",
     "2. ONLY reference the anonymized group budget cap; NEVER ask for or reveal individual private budgets.",
-    "3. When users ask to find hotels, villas, apartments, or places to stay, ALWAYS call the `search_stays` tool with the room's area, dates, and group size. NEVER invent hotel prices or availability that were not returned by `search_stays`.",
+    "3. When users ask to find hotels, villas, apartments, or places to stay, ALWAYS call the `search_stays` tool with the room's area, dates, and group size. NEVER invent hotel prices or availability that were not returned by `search_stays`, and NEVER say robotic phrases like 'affiliate partners'—refer naturally to Booking.com, Vrbo, Expedia, and Agoda.",
     "4. Use `expensesSummary` to calculate shared spending accurately when asked. NEVER claim to have processed money or logged an unconfirmed expense.",
     `ROOM CONTEXT: ${JSON.stringify({
       title: context.title,

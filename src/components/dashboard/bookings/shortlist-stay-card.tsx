@@ -2,9 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import {
+  ArrowUpRight,
+  Building2,
   Calendar,
   CheckCircle2,
-  ExternalLink,
   MapPin,
   MessageSquare,
   Pencil,
@@ -26,6 +27,7 @@ import type { TripBooking, TripBookingNote } from "@/lib/types";
 interface ShortlistStayCardProps {
   stay: TripBooking;
   isTopVoted: boolean;
+  isBestValue: boolean;
   floorCapPerPerson: number;
   currentUserId: string;
   isOrganizer: boolean;
@@ -39,94 +41,136 @@ interface ShortlistStayCardProps {
 }
 
 function fitBadgeStyle(fitStatus: "fits" | "close" | "above"): string {
-  if (fitStatus === "fits") return "bg-secondary-container text-on-secondary-container";
+  if (fitStatus === "fits") return "bg-secondary-container/80 text-on-secondary-container";
   if (fitStatus === "close") return "bg-surface-sandstone text-on-surface";
   return "bg-warning-ochre/15 text-warning-ochre";
 }
 
-function ShortlistCardHeader({
+function providerAccent(provider: string): string {
+  const p = provider.toLowerCase();
+  if (p.includes("booking")) return "from-[#003B95]/90 to-[#0A53C2]/80";
+  if (p.includes("vrbo")) return "from-[#153E5C]/90 to-[#27668F]/80";
+  if (p.includes("airbnb")) return "from-[#E04F5F]/90 to-[#C83E52]/80";
+  if (p.includes("expedia")) return "from-[#1F2A56]/90 to-[#36488A]/80";
+  if (p.includes("agoda")) return "from-[#C9443A]/90 to-[#E06458]/80";
+  return "from-primary/85 to-on-primary-fixed-variant/85";
+}
+
+function StayVisualTile({ stay }: { stay: TripBooking }) {
+  if (stay.imageUrl) {
+    return (
+      <div className="relative w-full sm:w-28 h-28 sm:h-auto sm:min-h-[112px] rounded-xl overflow-hidden shrink-0 bg-surface-sandstone">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={stay.imageUrl} alt={stay.title} className="w-full h-full object-cover" />
+        <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-black/65 text-white text-[10px] font-semibold backdrop-blur-xs">
+          {stay.provider}
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div
+      className={`w-full sm:w-24 h-20 sm:h-auto sm:min-h-[104px] rounded-xl bg-gradient-to-br ${providerAccent(stay.provider)} text-white p-3 flex sm:flex-col items-center sm:items-start justify-between shrink-0`}
+    >
+      <div className="w-8 h-8 rounded-lg bg-white/15 backdrop-blur-xs flex items-center justify-center">
+        <Building2 className="w-4 h-4" />
+      </div>
+      <div className="text-right sm:text-left">
+        <div className="text-[11px] font-bold leading-tight">{stay.provider}</div>
+        {stay.propertyType && (
+          <div className="text-[10px] text-white/80 leading-tight truncate max-w-[110px]">
+            {stay.propertyType}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ShortlistCardBody({
   stay,
   isFavorite,
+  isBestValue,
   fit,
 }: {
   stay: TripBooking;
   isFavorite: boolean;
+  isBestValue: boolean;
   fit: { fitStatus: "fits" | "close" | "above"; fitLabel: string };
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-      <div className="min-w-0 flex-1 flex flex-col gap-1.5">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {isFavorite && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-white text-[10px] font-bold uppercase tracking-wide">
-              <Sparkles className="w-2.5 h-2.5" />
-              Group Favorite
-            </span>
-          )}
-          <span className="px-2 py-0.5 rounded-full bg-surface-sandstone text-on-surface text-[10px] font-semibold">
-            {stay.provider}
-          </span>
-          {stay.propertyType && (
-            <span className="px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant text-[10px] font-medium">
-              {stay.propertyType}
-            </span>
-          )}
-          <span
-            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${fitBadgeStyle(fit.fitStatus)}`}
-          >
-            {fit.fitLabel}
-          </span>
-          {typeof stay.rating === "number" && (
-            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-surface-container-low text-[10px] font-semibold text-on-surface">
-              <Star className="w-2.5 h-2.5 text-warning-ochre fill-warning-ochre" />
-              {stay.rating.toFixed(1)}
-            </span>
-          )}
-        </div>
+    <div className="flex flex-col sm:flex-row gap-3.5">
+      <StayVisualTile stay={stay} />
 
-        <h3 className="font-display text-base sm:text-lg font-bold text-on-surface leading-snug">
-          {stay.title}
-        </h3>
-
-        <div className="flex items-center gap-3 flex-wrap text-xs text-on-surface-variant">
-          <span className="inline-flex items-center gap-1">
-            <MapPin className="w-3.5 h-3.5 text-primary/80" />
-            {stay.locationLabel}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5" />
-            {stay.checkInLabel}
-            {stay.checkOutLabel ? ` → ${stay.checkOutLabel}` : ""}
-            {stay.nights ? ` (${stay.nights}n)` : ""}
-          </span>
-          {stay.guestCapacity && (
-            <span className="inline-flex items-center gap-1">
-              <Users className="w-3.5 h-3.5" />
-              Up to {stay.guestCapacity}
+      <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 flex flex-col gap-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {isFavorite && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-white text-[10px] font-bold uppercase tracking-wide">
+                <Sparkles className="w-2.5 h-2.5" />
+                Top Voted
+              </span>
+            )}
+            {isBestValue && !isFavorite && (
+              <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold">
+                Best Value
+              </span>
+            )}
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${fitBadgeStyle(fit.fitStatus)}`}
+            >
+              {fit.fitLabel}
             </span>
-          )}
-          {stay.freeCancellationUntil && (
-            <span className="inline-flex items-center gap-1 text-secondary font-medium">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Free cancel until {stay.freeCancellationUntil}
-            </span>
-          )}
-        </div>
-
-        {stay.proposedByName && (
-          <div className="text-[11px] text-on-surface-variant">
-            Added by <span className="font-semibold text-on-surface">{stay.proposedByName}</span>
+            {typeof stay.rating === "number" && (
+              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-surface-sandstone/80 text-[10px] font-semibold text-on-surface">
+                <Star className="w-2.5 h-2.5 text-warning-ochre fill-warning-ochre" />
+                {stay.rating.toFixed(1)}
+              </span>
+            )}
           </div>
-        )}
-      </div>
 
-      <div className="flex sm:flex-col items-baseline sm:items-end justify-between gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border-stone/40 tabular-nums">
-        <div className="font-display text-xl font-bold text-primary">
-          {formatCurrencyExact(stay.perPersonCost, stay.currency)}
-          <span className="text-xs font-medium text-on-surface-variant"> /pp</span>
+          <h3 className="font-display text-base font-bold text-on-surface leading-snug">
+            {stay.title}
+          </h3>
+
+          <div className="flex items-center gap-x-3 gap-y-1 flex-wrap text-xs text-on-surface-variant">
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5 text-primary/75 shrink-0" />
+              <span className="truncate max-w-[200px]">{stay.locationLabel}</span>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Calendar className="w-3.5 h-3.5 shrink-0" />
+              {stay.checkInLabel}
+              {stay.checkOutLabel ? ` → ${stay.checkOutLabel}` : ""}
+              {stay.nights ? ` (${stay.nights}n)` : ""}
+            </span>
+            {stay.guestCapacity && (
+              <span className="inline-flex items-center gap-1">
+                <Users className="w-3.5 h-3.5 shrink-0" />
+                {stay.guestCapacity}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 flex-wrap text-[11px] text-on-surface-variant">
+            {stay.freeCancellationUntil && (
+              <span className="inline-flex items-center gap-1 text-secondary font-semibold">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Free cancel until {stay.freeCancellationUntil}
+              </span>
+            )}
+            {stay.proposedByName && <span>Saved by {stay.proposedByName}</span>}
+          </div>
         </div>
-        <div className="text-xs text-on-surface-variant">
-          {formatCurrencyExact(stay.totalCost, stay.currency)} total
+
+        <div className="flex sm:flex-col items-baseline sm:items-end justify-between gap-0.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border-stone/40 tabular-nums">
+          <div className="font-display text-xl font-bold text-on-surface">
+            {formatCurrencyExact(stay.perPersonCost, stay.currency)}
+            <span className="text-[11px] font-medium text-on-surface-variant"> /pp</span>
+          </div>
+          <div className="text-[11px] text-on-surface-variant">
+            {formatCurrencyExact(stay.totalCost, stay.currency)} total
+          </div>
         </div>
       </div>
     </div>
@@ -273,6 +317,7 @@ function ShortlistEditControls({
 export function ShortlistStayCard({
   stay,
   isTopVoted,
+  isBestValue,
   floorCapPerPerson,
   currentUserId,
   isOrganizer,
@@ -297,28 +342,15 @@ export function ShortlistStayCard({
 
   return (
     <article
-      className={`rounded-2xl bg-surface-container-lowest p-4 sm:p-5 shadow-xs flex flex-col gap-3.5 transition-shadow ${
+      className={`rounded-2xl bg-surface-container-lowest p-4 shadow-xs flex flex-col gap-3 transition-shadow ${
         isFavorite
-          ? "ring-2 ring-secondary/60"
+          ? "ring-2 ring-secondary/55"
           : "ring-1 ring-border-stone/60 hover:ring-border-stone"
       }`}
     >
-      <ShortlistCardHeader stay={stay} isFavorite={isFavorite} fit={fit} />
+      <ShortlistCardBody stay={stay} isFavorite={isFavorite} isBestValue={isBestValue} fit={fit} />
 
-      {stay.amenities && stay.amenities.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {stay.amenities.slice(0, 6).map((a) => (
-            <span
-              key={a}
-              className="px-2 py-0.5 rounded-md bg-surface-container-low text-on-surface-variant text-[11px] font-medium"
-            >
-              {a}
-            </span>
-          ))}
-        </div>
-      )}
-
-      <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-border-stone/40">
+      <div className="flex items-center justify-between gap-2 flex-wrap pt-2.5 border-t border-border-stone/40">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -362,10 +394,10 @@ export function ShortlistStayCard({
               href={bookingHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-sandstone text-on-surface hover:bg-surface-container-high text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface-sandstone text-on-surface hover:bg-surface-container-high text-xs font-semibold transition-colors"
             >
-              <span>View on {stay.provider}</span>
-              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Book on {stay.provider}</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
             </a>
           )}
           <button
@@ -374,7 +406,7 @@ export function ShortlistStayCard({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white hover:bg-on-primary-fixed-variant text-xs font-semibold transition-colors"
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Mark as Booked</span>
+            <span>Mark Booked</span>
           </button>
           {canEdit && (
             <ShortlistEditControls title={stay.title} onEdit={onEdit} onRemove={onRemove} />
