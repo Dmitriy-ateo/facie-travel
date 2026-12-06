@@ -162,7 +162,7 @@ export function RoomOverviewHero({
           <div className="h-1.5 w-full rounded-full bg-surface-sandstone overflow-hidden">
             <div
               className="h-full rounded-full bg-secondary transition-all duration-300"
-              style={{ width: `${Math.max(progressPct, 8)}%` }}
+              style={{ width: `${progressPct > 0 ? Math.max(progressPct, 8) : 0}%` }}
             />
           </div>
         </div>

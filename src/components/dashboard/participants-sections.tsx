@@ -31,11 +31,20 @@ export function ParticipantRow({
   const votedNames = member.votedDestinationIds
     .map((id) => destinationNamesById.get(id))
     .filter((name): name is string => Boolean(name));
+  const isDeparted = member.leftAt !== undefined;
 
   return (
-    <div className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 hover:bg-surface-sandstone/25 transition-colors">
+    <div
+      className={`p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 hover:bg-surface-sandstone/25 transition-colors ${
+        isDeparted ? "opacity-65" : ""
+      }`}
+    >
       <div className="flex items-start gap-3.5 min-w-0">
-        <div className="w-10 h-10 rounded-full bg-primary text-white font-display text-xs font-bold flex items-center justify-center shrink-0 shadow-xs">
+        <div
+          className={`w-10 h-10 rounded-full text-white font-display text-xs font-bold flex items-center justify-center shrink-0 shadow-xs ${
+            isDeparted ? "bg-on-surface-variant" : "bg-primary"
+          }`}
+        >
           {member.initials}
         </div>
 
@@ -52,6 +61,11 @@ export function ParticipantRow({
             {member.role === "organizer" && (
               <span className="px-2 py-0.5 rounded-full bg-primary-fixed/80 text-primary text-[10px] font-bold">
                 Host
+              </span>
+            )}
+            {isDeparted && (
+              <span className="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[10px] font-semibold">
+                Departed
               </span>
             )}
             {member.departureCity && (
@@ -118,11 +132,15 @@ export function ParticipantRow({
           </span>
         ) : (
           <span
-            title="Individual budget ceilings stay strictly private (Self + AI only)"
+            title={
+              member.quizCompleted
+                ? "Individual budget ceilings stay strictly private (Self + AI only)"
+                : "Traveler has not submitted preferences yet"
+            }
             className="inline-flex items-center gap-1 text-[11px] text-on-surface-variant font-medium whitespace-nowrap"
           >
             <Lock className="w-3 h-3 text-secondary shrink-0" />
-            <span>Private budget set</span>
+            <span>{member.quizCompleted ? "Private budget set" : "Onboarding pending"}</span>
           </span>
         )}
       </div>
@@ -216,7 +234,7 @@ export function GroupAlignmentCard({ summary }: { summary: ParticipantsPageSumma
                     <div className="h-1.5 w-full rounded-full bg-surface-sandstone overflow-hidden">
                       <div
                         className="h-full rounded-full bg-secondary transition-all"
-                        style={{ width: `${Math.max(win.pct, 6)}%` }}
+                        style={{ width: `${win.pct > 0 ? Math.max(win.pct, 6) : 0}%` }}
                       />
                     </div>
                   </div>
