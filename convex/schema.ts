@@ -211,11 +211,39 @@ export default defineSchema({
     affiliateDealId: v.optional(v.string()),
     voucherFileId: v.optional(v.id("_storage")),
     qrCodeData: v.optional(v.string()),
+    sourceType: v.optional(
+      v.union(v.literal("ai_search"), v.literal("manual_search"), v.literal("custom_link"))
+    ),
+    externalUrl: v.optional(v.string()),
+    imageUrl: v.optional(v.string()),
+    rating: v.optional(v.number()),
+    reviewCount: v.optional(v.number()),
+    nights: v.optional(v.number()),
+    guestCapacity: v.optional(v.number()),
+    propertyType: v.optional(v.string()),
+    amenities: v.optional(v.array(v.string())),
+    proposedByUserId: v.optional(v.string()),
+    proposedByName: v.optional(v.string()),
+    upvoterIds: v.optional(v.array(v.string())),
+    downvoterIds: v.optional(v.array(v.string())),
+    notes: v.optional(
+      v.array(
+        v.object({
+          id: v.string(),
+          userId: v.string(),
+          userName: v.string(),
+          text: v.string(),
+          createdAt: v.number(),
+        })
+      )
+    ),
+    priceCheckedAt: v.optional(v.number()),
     metadata: v.optional(v.any()),
     createdAt: v.number(),
   })
     .index("by_trip", ["tripId"])
-    .index("by_trip_and_category", ["tripId", "category"]),
+    .index("by_trip_and_category", ["tripId", "category"])
+    .index("by_trip_and_status", ["tripId", "status"]),
 
   // Transit Route Legs
   transport_legs: defineTable({
@@ -278,10 +306,27 @@ export default defineSchema({
     linkedBookingId: v.optional(v.id("bookings")),
   }).index("by_trip", ["tripId"]),
 
+  // Dynamic Affiliate Deal Registry for Edge `facie.to/go/:dealId`
+  affiliate_deals: defineTable({
+    dealId: v.string(),
+    tripId: v.optional(v.id("trips")),
+    tripSlug: v.optional(v.string()),
+    bookingId: v.optional(v.id("bookings")),
+    partner: v.string(),
+    targetUrl: v.string(),
+    searchSummary: v.optional(v.string()),
+    createdAt: v.number(),
+    expiresAt: v.number(),
+  })
+    .index("by_deal_id", ["dealId"])
+    .index("by_trip", ["tripId"]),
+
   // Edge Affiliate Click Telemetry
   affiliate_clicks: defineTable({
     dealId: v.string(),
     tripSlug: v.optional(v.string()),
+    bookingId: v.optional(v.string()),
+    sourceSurface: v.optional(v.string()),
     partner: v.string(),
     targetUrl: v.string(),
     clickedAt: v.number(),

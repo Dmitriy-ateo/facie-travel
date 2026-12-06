@@ -112,8 +112,30 @@ export interface ConvexRoomSnapshot {
     totalCost: number;
     currency: string;
     paidByUserId?: string;
+    freeCancellationUntil?: number;
     affiliateDealId?: string;
     qrCodeData?: string;
+    sourceType?: "ai_search" | "manual_search" | "custom_link";
+    externalUrl?: string;
+    imageUrl?: string;
+    rating?: number;
+    reviewCount?: number;
+    nights?: number;
+    guestCapacity?: number;
+    propertyType?: string;
+    amenities?: string[];
+    proposedByUserId?: string;
+    proposedByName?: string;
+    upvoterIds?: string[];
+    downvoterIds?: string[];
+    notes?: Array<{
+      id: string;
+      userId: string;
+      userName: string;
+      text: string;
+      createdAt: number;
+    }>;
+    priceCheckedAt?: number;
   }>;
   transportLegs: Array<{
     _id: string;
@@ -169,6 +191,7 @@ export interface ConvexRoomSnapshot {
     senderRole: string;
     content: string;
     cardType?: string;
+    cardPayload?: Record<string, unknown>;
     createdAt: number;
   }>;
 }
@@ -187,6 +210,7 @@ const VALID_CARD_TYPES = new Set<NonNullable<TripMessage["cardType"]>>([
   "price_drop",
   "ledger_update",
   "group_intro",
+  "stay_search_results",
 ]);
 
 function toInitials(name: string): string {
@@ -235,31 +259,65 @@ function mapParticipants(rows: ConvexRoomSnapshot["participants"]): TripParticip
   }));
 }
 
+function toIsoDate(ms: number | undefined): string | undefined {
+  if (!ms || !Number.isFinite(ms)) return undefined;
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
 function mapBookings(
   rows: ConvexRoomSnapshot["bookings"],
   nameByUserId: Map<string, string>,
   groupSize: number
 ): TripBooking[] {
   const divisor = Math.max(1, groupSize);
-  return rows.map((b) => ({
-    id: b._id,
-    category: b.category,
-    title: b.title,
-    provider: b.provider || "Direct Partner",
-    bookingRef: b.bookingRef || b._id.slice(0, 8).toUpperCase(),
-    pnr: b.pnr,
-    status: b.status,
-    checkInLabel: formatShortDate(b.startAt),
-    checkOutLabel: b.endAt ? formatShortDate(b.endAt) : undefined,
-    locationLabel: b.locationLabel || "Destination",
-    totalCost: b.totalCost,
-    perPersonCost: Math.round((b.totalCost / divisor) * 100) / 100,
-    currency: b.currency,
-    paidByUserId: b.paidByUserId || "",
-    paidByName: (b.paidByUserId && nameByUserId.get(b.paidByUserId)) || "Group Member",
-    affiliateDealId: b.affiliateDealId,
-    qrCodeData: b.qrCodeData,
-  }));
+  const now = Date.now();
+  return rows.map((b) => {
+    const daysLeft = b.freeCancellationUntil
+      ? Math.max(0, Math.ceil((b.freeCancellationUntil - now) / 86400000))
+      : undefined;
+    return {
+      id: b._id,
+      category: b.category,
+      title: b.title,
+      provider: b.provider || "Direct Partner",
+      bookingRef: b.bookingRef || b._id.slice(0, 8).toUpperCase(),
+      pnr: b.pnr,
+      status: b.status,
+      checkInLabel: formatShortDate(b.startAt),
+      checkOutLabel: b.endAt ? formatShortDate(b.endAt) : undefined,
+      startDateIso: toIsoDate(b.startAt),
+      endDateIso: toIsoDate(b.endAt),
+      locationLabel: b.locationLabel || "Destination",
+      totalCost: b.totalCost,
+      perPersonCost: Math.round((b.totalCost / divisor) * 100) / 100,
+      currency: b.currency,
+      paidByUserId: b.paidByUserId || "",
+      paidByName: (b.paidByUserId && nameByUserId.get(b.paidByUserId)) || "Group Member",
+      freeCancellationUntil: b.freeCancellationUntil
+        ? formatShortDate(b.freeCancellationUntil)
+        : undefined,
+      freeCancellationUntilIso: toIsoDate(b.freeCancellationUntil),
+      freeCancellationDaysLeft: daysLeft,
+      affiliateDealId: b.affiliateDealId,
+      externalUrl: b.externalUrl,
+      imageUrl: b.imageUrl,
+      rating: b.rating,
+      reviewCount: b.reviewCount,
+      nights: b.nights,
+      guestCapacity: b.guestCapacity,
+      propertyType: b.propertyType,
+      amenities: b.amenities,
+      sourceType: b.sourceType,
+      proposedByUserId: b.proposedByUserId,
+      proposedByName:
+        b.proposedByName || (b.proposedByUserId ? nameByUserId.get(b.proposedByUserId) : undefined),
+      upvoterIds: b.upvoterIds ?? [],
+      downvoterIds: b.downvoterIds ?? [],
+      notes: b.notes ?? [],
+      priceCheckedAt: b.priceCheckedAt,
+      qrCodeData: b.qrCodeData,
+    };
+  });
 }
 
 function mapTransportLegs(rows: ConvexRoomSnapshot["transportLegs"]): TransportLeg[] {
@@ -335,6 +393,7 @@ function mapMessages(rows: ConvexRoomSnapshot["messages"]): TripMessage[] {
       m.cardType && VALID_CARD_TYPES.has(m.cardType as NonNullable<TripMessage["cardType"]>)
         ? (m.cardType as NonNullable<TripMessage["cardType"]>)
         : undefined,
+    cardPayload: m.cardPayload,
   }));
 }
 
@@ -408,6 +467,9 @@ export function mapConvexSnapshotToTripRoom(snapshot: ConvexRoomSnapshot): TripR
 
   const meta = resolveTripHeaderMeta(trip, destinationCandidates, participants.length);
 
+  const activeCount = participants.filter((p) => p.leftAt === undefined).length;
+  const plannedGroupSize = Math.max(activeCount, meta.expectedGroupSize, 1);
+
   return {
     convexId: trip._id,
     slug: trip.inviteSlug,
@@ -435,7 +497,7 @@ export function mapConvexSnapshotToTripRoom(snapshot: ConvexRoomSnapshot): TripR
     },
     participants,
     itinerary: mapItinerary(trip.itinerary, meta.firstWindow?.start || "2026-10-10"),
-    bookings: mapBookings(snapshot.bookings, nameByUserId, meta.expectedGroupSize),
+    bookings: mapBookings(snapshot.bookings, nameByUserId, plannedGroupSize),
     transportLegs: mapTransportLegs(snapshot.transportLegs),
     polls: mapPolls(snapshot.polls, nameByUserId),
     milestones: snapshot.milestones.map((m) => ({

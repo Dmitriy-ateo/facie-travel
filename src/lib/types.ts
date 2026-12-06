@@ -95,7 +95,8 @@ export interface TripMessage {
     | "poll_resolved"
     | "price_drop"
     | "ledger_update"
-    | "group_intro";
+    | "group_intro"
+    | "stay_search_results";
   cardPayload?: Record<string, unknown>;
 }
 
@@ -120,6 +121,14 @@ export interface TripPoll {
   options: PollOption[];
 }
 
+export interface TripBookingNote {
+  id: string;
+  userId: string;
+  userName: string;
+  text: string;
+  createdAt: number;
+}
+
 export interface TripBooking {
   id: string;
   category: "accommodation" | "flight" | "vehicle" | "activity" | "dining";
@@ -130,6 +139,8 @@ export interface TripBooking {
   status: "proposed" | "locked" | "confirmed" | "cancelled";
   checkInLabel: string;
   checkOutLabel?: string;
+  startDateIso?: string;
+  endDateIso?: string;
   locationLabel: string;
   totalCost: number;
   perPersonCost: number;
@@ -137,8 +148,23 @@ export interface TripBooking {
   paidByUserId: string;
   paidByName: string;
   freeCancellationUntil?: string;
+  freeCancellationUntilIso?: string;
   freeCancellationDaysLeft?: number;
   affiliateDealId?: string;
+  externalUrl?: string;
+  imageUrl?: string;
+  rating?: number;
+  reviewCount?: number;
+  nights?: number;
+  guestCapacity?: number;
+  propertyType?: string;
+  sourceType?: "ai_search" | "manual_search" | "custom_link";
+  proposedByUserId?: string;
+  proposedByName?: string;
+  upvoterIds?: string[];
+  downvoterIds?: string[];
+  notes?: TripBookingNote[];
+  priceCheckedAt?: number;
   qrCodeData?: string;
   amenities?: string[];
   hostName?: string;

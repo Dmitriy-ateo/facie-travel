@@ -17,9 +17,11 @@ import {
   resolveHostDisplay,
   type ViewerIdentity,
 } from "@/lib/trip-card-display";
+import { useFacieStore } from "@/lib/store";
 import type { TripRoom } from "@/lib/types";
 
 const QUICK_ASK_CHIPS = [
+  { label: "Find stays", prompt: "@facie Find places to stay for our dates and group size" },
   { label: "Dinner ideas", prompt: "@facie Suggest a great dinner spot within our group budget" },
   { label: "Trip recap", prompt: "@facie Summarize where our group stands right now" },
   { label: "Spending check", prompt: "@facie Please calculate our shared spending so far" },
@@ -180,6 +182,7 @@ export function RoomChatPanel({
   onAskCoOrganizer,
   onConfirmExpense,
 }: RoomChatPanelProps) {
+  const { saveStayOption } = useFacieStore();
   const [chatInput, setChatInput] = useState("");
   const [aiThinking, setAiThinking] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -343,6 +346,7 @@ export function RoomChatPanel({
           onVote={onVote}
           onLockWinner={onLockWinner}
           onInsertMention={insertFacieMention}
+          onSaveStayOption={(input) => saveStayOption(trip.slug, input)}
         />
 
         {pendingExpense && (

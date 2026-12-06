@@ -1,0 +1,274 @@
+export type AffiliatePartner =
+  | "booking"
+  | "vrbo"
+  | "expedia"
+  | "agoda"
+  | "hotels"
+  | "liteapi"
+  | "tripcom"
+  | "airbnb"
+  | "custom";
+
+export interface AffiliateEnvConfig {
+  travelpayoutsMarker?: string;
+  bookingAid?: string;
+  vrboCamref?: string;
+  expediaAffcid?: string;
+  agodaCid?: string;
+}
+
+export interface StayQueryInput {
+  destination: string;
+  checkIn?: string;
+  checkOut?: string;
+  guests: number;
+  rooms?: number;
+  currency: string;
+  propertyType?: "any" | "apartment_villa" | "hotel" | "boutique" | "hostel";
+  maxTotalPerPerson?: number;
+}
+
+const PARTNER_DOMAINS: ReadonlyArray<{ suffix: string; partner: AffiliatePartner; label: string }> =
+  [
+    { suffix: "booking.com", partner: "booking", label: "Booking.com" },
+    { suffix: "vrbo.com", partner: "vrbo", label: "Vrbo" },
+    { suffix: "expedia.com", partner: "expedia", label: "Expedia" },
+    { suffix: "hotels.com", partner: "hotels", label: "Hotels.com" },
+    { suffix: "agoda.com", partner: "agoda", label: "Agoda" },
+    { suffix: "trip.com", partner: "tripcom", label: "Trip.com" },
+    { suffix: "airbnb.com", partner: "airbnb", label: "Airbnb" },
+    { suffix: "airbnb.co.uk", partner: "airbnb", label: "Airbnb" },
+    { suffix: "airbnb.de", partner: "airbnb", label: "Airbnb" },
+    { suffix: "airbnb.fr", partner: "airbnb", label: "Airbnb" },
+    { suffix: "airbnb.it", partner: "airbnb", label: "Airbnb" },
+    { suffix: "airbnb.es", partner: "airbnb", label: "Airbnb" },
+  ];
+
+const ALLOWED_REDIRECT_SUFFIXES: readonly string[] = [
+  "booking.com",
+  "vrbo.com",
+  "expedia.com",
+  "hotels.com",
+  "agoda.com",
+  "trip.com",
+  "tp.media",
+  "stay22.com",
+  "skyscanner.net",
+  "discovercars.com",
+  "getyourguide.com",
+  "viator.com",
+  "liteapi.travel",
+  "nuitee.link",
+];
+
+function hostMatches(host: string, suffix: string): boolean {
+  const lower = host.toLowerCase();
+  return lower === suffix || lower.endsWith(`.${suffix}`);
+}
+
+export function sanitizeHttpUrl(rawUrl: string | undefined): string | undefined {
+  if (!rawUrl) return undefined;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return undefined;
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return undefined;
+    if (!parsed.hostname.includes(".")) return undefined;
+    return parsed.toString();
+  } catch {
+    return undefined;
+  }
+}
+
+export function isAllowedPartnerRedirect(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:") return false;
+    return ALLOWED_REDIRECT_SUFFIXES.some((s) => hostMatches(parsed.hostname, s));
+  } catch {
+    return false;
+  }
+}
+
+export function detectPartnerFromUrl(rawUrl: string | undefined): {
+  partner: AffiliatePartner;
+  label: string;
+} {
+  const safe = sanitizeHttpUrl(rawUrl);
+  if (!safe) return { partner: "custom", label: "Direct Site" };
+  try {
+    const host = new URL(safe).hostname.toLowerCase();
+    for (const entry of PARTNER_DOMAINS) {
+      if (hostMatches(host, entry.suffix)) {
+        return { partner: entry.partner, label: entry.label };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return { partner: "custom", label: "Direct Site" };
+}
+
+export function computeNights(checkIn?: string, checkOut?: string, fallback = 4): number {
+  if (!checkIn || !checkOut) return Math.max(1, fallback);
+  const start = Date.parse(`${checkIn}T00:00:00Z`);
+  const end = Date.parse(`${checkOut}T00:00:00Z`);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+    return Math.max(1, fallback);
+  }
+  return Math.max(1, Math.min(30, Math.round((end - start) / 86400000)));
+}
+
+export function computeBudgetFit(
+  perPersonTotal: number,
+  floorCapPerPerson: number | undefined
+): { fitStatus: "fits" | "close" | "above"; fitLabel: string } {
+  if (!floorCapPerPerson || !Number.isFinite(floorCapPerPerson) || floorCapPerPerson <= 0) {
+    return { fitStatus: "fits", fitLabel: "Group option" };
+  }
+  if (perPersonTotal <= floorCapPerPerson * 0.65) {
+    return { fitStatus: "fits", fitLabel: "Fits group budget" };
+  }
+  if (perPersonTotal <= floorCapPerPerson) {
+    return { fitStatus: "close", fitLabel: "Within full trip cap" };
+  }
+  return { fitStatus: "above", fitLabel: "Above group cap" };
+}
+
+function wrapTravelpayouts(targetUrl: string, marker?: string, subId?: string): string {
+  const clean = marker?.trim();
+  if (!clean) return targetUrl;
+  const tp = new URL("https://tp.media/r");
+  tp.searchParams.set("marker", clean);
+  tp.searchParams.set("u", targetUrl);
+  if (subId) tp.searchParams.set("subid", subId.slice(0, 48));
+  return tp.toString();
+}
+
+function buildBookingUrl(
+  query: StayQueryInput,
+  config: AffiliateEnvConfig,
+  subId?: string
+): string {
+  const url = new URL("https://www.booking.com/searchresults.html");
+  url.searchParams.set("ss", query.destination.trim());
+  url.searchParams.set("group_adults", String(Math.max(1, Math.round(query.guests))));
+  url.searchParams.set("no_rooms", String(Math.max(1, query.rooms ?? Math.ceil(query.guests / 2))));
+  url.searchParams.set("selected_currency", (query.currency || "EUR").toUpperCase());
+  if (query.checkIn) url.searchParams.set("checkin", query.checkIn);
+  if (query.checkOut) url.searchParams.set("checkout", query.checkOut);
+  if (query.propertyType === "apartment_villa") {
+    url.searchParams.set("nflt", "ht_id=201;ht_id=213");
+  }
+  if (config.bookingAid?.trim()) {
+    url.searchParams.set("aid", config.bookingAid.trim());
+    return url.toString();
+  }
+  if (config.travelpayoutsMarker?.trim()) {
+    return wrapTravelpayouts(url.toString(), config.travelpayoutsMarker, subId);
+  }
+  url.searchParams.set("aid", "facie_partner");
+  return url.toString();
+}
+
+function buildVrboUrl(
+  query: StayQueryInput,
+  config: AffiliateEnvConfig,
+  subId?: string
+): string {
+  const url = new URL("https://www.vrbo.com/search");
+  url.searchParams.set("destination", query.destination.trim());
+  url.searchParams.set("adults", String(Math.max(1, Math.round(query.guests))));
+  if (query.checkIn) url.searchParams.set("startDate", query.checkIn);
+  if (query.checkOut) url.searchParams.set("endDate", query.checkOut);
+  if (config.vrboCamref?.trim()) {
+    url.searchParams.set("camref", config.vrboCamref.trim());
+    return url.toString();
+  }
+  return wrapTravelpayouts(url.toString(), config.travelpayoutsMarker, subId);
+}
+
+function buildExpediaUrl(
+  query: StayQueryInput,
+  config: AffiliateEnvConfig,
+  subId?: string
+): string {
+  const url = new URL("https://www.expedia.com/Hotel-Search");
+  url.searchParams.set("destination", query.destination.trim());
+  url.searchParams.set("adults", String(Math.max(1, Math.round(query.guests))));
+  if (query.checkIn) url.searchParams.set("startDate", query.checkIn);
+  if (query.checkOut) url.searchParams.set("endDate", query.checkOut);
+  if (config.expediaAffcid?.trim()) {
+    url.searchParams.set("affcid", config.expediaAffcid.trim());
+    return url.toString();
+  }
+  return wrapTravelpayouts(url.toString(), config.travelpayoutsMarker, subId);
+}
+
+function buildAgodaUrl(
+  query: StayQueryInput,
+  config: AffiliateEnvConfig,
+  subId?: string
+): string {
+  const url = new URL("https://www.agoda.com/search");
+  url.searchParams.set("textToSearch", query.destination.trim());
+  url.searchParams.set("adults", String(Math.max(1, Math.round(query.guests))));
+  url.searchParams.set("rooms", String(Math.max(1, query.rooms ?? Math.ceil(query.guests / 2))));
+  if (query.checkIn) url.searchParams.set("checkIn", query.checkIn);
+  if (query.checkOut) url.searchParams.set("los", String(computeNights(query.checkIn, query.checkOut)));
+  if (config.agodaCid?.trim()) {
+    url.searchParams.set("cid", config.agodaCid.trim());
+    return url.toString();
+  }
+  return wrapTravelpayouts(url.toString(), config.travelpayoutsMarker, subId);
+}
+
+export function buildPartnerSearchLinks(
+  query: StayQueryInput,
+  config: AffiliateEnvConfig,
+  subId?: string
+): Array<{
+  partner: AffiliatePartner;
+  partnerLabel: string;
+  tagline: string;
+  targetUrl: string;
+  monetized: boolean;
+}> {
+  return [
+    {
+      partner: "booking",
+      partnerLabel: "Booking.com",
+      tagline: "Hotels, apartments & free cancellation",
+      targetUrl: buildBookingUrl(query, config, subId),
+      monetized: true,
+    },
+    {
+      partner: "vrbo",
+      partnerLabel: "Vrbo",
+      tagline: "Whole villas & group homes (Airbnb alternative)",
+      targetUrl: buildVrboUrl(query, config, subId),
+      monetized: true,
+    },
+    {
+      partner: "expedia",
+      partnerLabel: "Expedia",
+      tagline: "Boutique stays & flexible rates",
+      targetUrl: buildExpediaUrl(query, config, subId),
+      monetized: true,
+    },
+    {
+      partner: "agoda",
+      partnerLabel: "Agoda",
+      tagline: "Competitive multi-room group deals",
+      targetUrl: buildAgodaUrl(query, config, subId),
+      monetized: true,
+    },
+  ];
+}
+
+export function createDealId(partner: string): string {
+  const rand = Math.random().toString(36).slice(2, 8);
+  const stamp = Date.now().toString(36).slice(-4);
+  return `dl_${partner.slice(0, 4)}_${stamp}${rand}`;
+}

@@ -15,7 +15,7 @@ function computeAnonymizedFloorCap(caps: number[], fallbackMax: number): number 
 }
 
 /**
- * Loads strictly anonymized room context for the Co-Organizer LLM action.
+ * Loads strictly anonymized room context for the Co-Organizer LLM & stay search actions.
  * Enforces room membership via `assertRoomAccess` and NEVER returns individual
  * `budgetMaxPrivate` values, emails, or private notes.
  */
@@ -28,7 +28,7 @@ export const getAnonymizedRoomContext = internalQueryGeneric({
     const trip = await typedCtx.db.get(args.tripId);
     if (!trip) throw new Error("Trip room not found.");
 
-    const [participants, polls, messages, expenses] = await Promise.all([
+    const [participants, polls, messages, expenses, bookings] = await Promise.all([
       typedCtx.db
         .query("trip_participants")
         .withIndex("by_trip", (q) => q.eq("tripId", args.tripId))
@@ -47,6 +47,10 @@ export const getAnonymizedRoomContext = internalQueryGeneric({
         .query("expenses")
         .withIndex("by_trip", (q) => q.eq("tripId", args.tripId))
         .collect(),
+      typedCtx.db
+        .query("bookings")
+        .withIndex("by_trip", (q) => q.eq("tripId", args.tripId))
+        .collect(),
     ]);
 
     const active = participants.filter((p) => p.leftAt === undefined);
@@ -62,7 +66,20 @@ export const getAnonymizedRoomContext = internalQueryGeneric({
     const perPersonSpent =
       active.length > 0 ? Math.round((totalSpent / active.length) * 100) / 100 : totalSpent;
 
+    const shortlistedStays = bookings
+      .filter((b) => b.category === "accommodation" && b.status !== "cancelled")
+      .slice(-10)
+      .map((b) => ({
+        title: redactCardPanStrings(b.title),
+        provider: b.provider || "Direct Site",
+        status: b.status,
+        totalCost: b.totalCost,
+        currency: b.currency,
+        upvotes: b.upvoterIds?.length ?? 0,
+      }));
+
     return {
+      tripSlug: trip.inviteSlug,
       title: trip.title,
       currency: trip.budgetRule.currency,
       floorCapPerPerson: floorCap,
@@ -70,6 +87,8 @@ export const getAnonymizedRoomContext = internalQueryGeneric({
       targetRangeMax: trip.budgetRule.targetRangeMax,
       activeMemberCount: active.length,
       expectedGroupSize: trip.expectedGroupSize ?? active.length,
+      confirmedDestination: trip.confirmedDestination,
+      confirmedDateRange: trip.confirmedDateRange,
       destinations: trip.destinationCandidates.map((d) => ({
         name: d.name,
         votes: d.votes,
@@ -77,10 +96,13 @@ export const getAnonymizedRoomContext = internalQueryGeneric({
       })),
       windows: trip.candidateWindows.map((w) => ({
         label: w.label,
+        start: w.start,
+        end: w.end,
         locked: w.locked,
       })),
       dietaryTags,
       vibeTags,
+      shortlistedStays,
       openPolls: polls
         .filter((p) => p.status === "open")
         .map((p) => ({
@@ -111,6 +133,7 @@ export const recordAiMessage = internalMutationGeneric({
     tripId: v.id("trips"),
     content: v.string(),
     cardType: v.optional(v.string()),
+    cardPayload: v.optional(v.any()),
   },
   handler: async (ctx, args) => {
     const clean = redactCardPanStrings(args.content.trim());
@@ -123,6 +146,7 @@ export const recordAiMessage = internalMutationGeneric({
       senderRole: "Co-organizer",
       content: clean.slice(0, 1200),
       cardType: args.cardType,
+      cardPayload: args.cardPayload,
       createdAt: Date.now(),
     });
   },

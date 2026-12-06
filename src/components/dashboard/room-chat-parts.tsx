@@ -1,8 +1,10 @@
 "use client";
 
 import { Check, Receipt, Sparkles, X } from "lucide-react";
+import { ChatStayResultsCard } from "@/components/dashboard/bookings/chat-stay-results-card";
 import { RoomPollCard } from "@/components/dashboard/room-poll-card";
 import type { NaturalExpenseDraft } from "@/lib/co-organizer";
+import type { StayOptionInput } from "@/lib/stay-shortlist";
 import { formatCurrencyExact } from "@/lib/trip-card-display";
 import type { TripRoom } from "@/lib/types";
 
@@ -117,6 +119,7 @@ export function ChatMessageList({
   onVote,
   onLockWinner,
   onInsertMention,
+  onSaveStayOption,
 }: {
   trip: TripRoom;
   effectiveUserId: string;
@@ -126,6 +129,7 @@ export function ChatMessageList({
   onVote: (pollId: string, optionId: string) => void;
   onLockWinner: (pollId: string) => void;
   onInsertMention: () => void;
+  onSaveStayOption?: (input: StayOptionInput) => void;
 }) {
   return (
     <>
@@ -181,6 +185,14 @@ export function ChatMessageList({
               >
                 {renderMessageWithMentions(msg.content, isMe)}
               </div>
+              {msg.cardType === "stay_search_results" && onSaveStayOption && (
+                <ChatStayResultsCard
+                  tripSlug={trip.slug}
+                  rawPayload={msg.cardPayload}
+                  existingBookings={trip.bookings}
+                  onSaveCandidate={onSaveStayOption}
+                />
+              )}
             </div>
           </div>
         );

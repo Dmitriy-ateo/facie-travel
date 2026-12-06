@@ -1,0 +1,430 @@
+"use node";
+
+import { actionGeneric, makeFunctionReference } from "convex/server";
+import { v } from "convex/values";
+import {
+  buildPartnerSearchLinks,
+  computeBudgetFit,
+  computeNights,
+  createDealId,
+  type AffiliateEnvConfig,
+  type AffiliatePartner,
+  type StayQueryInput,
+} from "./affiliateLinks";
+
+export interface NormalizedStayCandidate {
+  id: string;
+  title: string;
+  provider: AffiliatePartner;
+  providerLabel: string;
+  propertyType: string;
+  locationLabel: string;
+  imageUrl?: string;
+  rating?: number;
+  reviewCount?: number;
+  totalCost: number;
+  pricePerNight: number;
+  perPersonTotal: number;
+  nights: number;
+  currency: string;
+  guestCapacity: number;
+  freeCancellationUntil?: string;
+  amenities: string[];
+  fitStatus: "fits" | "close" | "above";
+  fitLabel: string;
+  dealId: string;
+  goPath: string;
+  externalUrl?: string;
+  isLivePrice: boolean;
+  priceCheckedAt: number;
+}
+
+export interface NormalizedPartnerLink {
+  partner: AffiliatePartner;
+  partnerLabel: string;
+  tagline: string;
+  dealId: string;
+  goPath: string;
+  targetUrl: string;
+  monetized: boolean;
+}
+
+export interface StaySearchOutput {
+  query: StayQueryInput;
+  nights: number;
+  sourceMode: "live_api" | "affiliate_deeplinks";
+  candidates: NormalizedStayCandidate[];
+  partnerLinks: NormalizedPartnerLink[];
+  checkedAt: number;
+}
+
+export interface DealToPersist {
+  dealId: string;
+  tripId?: string;
+  tripSlug?: string;
+  partner: string;
+  targetUrl: string;
+  searchSummary?: string;
+  expiresAt: number;
+}
+
+export interface RoomContextForSearch {
+  tripSlug: string;
+  title: string;
+  currency: string;
+  floorCapPerPerson: number;
+  activeMemberCount: number;
+  expectedGroupSize: number;
+  confirmedDestination?: string;
+  confirmedDateRange?: { start: string; end: string };
+  destinations: Array<{ name: string; votes: number; estimatedCostPerPerson: number }>;
+  windows: Array<{ label: string; start?: string; end?: string; locked: boolean }>;
+}
+
+const getAnonymizedRoomContextRef = makeFunctionReference<
+  "query",
+  { tripId: string },
+  RoomContextForSearch
+>("aiHelpers:getAnonymizedRoomContext");
+
+export const createAffiliateDealsRef = makeFunctionReference<
+  "mutation",
+  { deals: DealToPersist[] },
+  void
+>("telemetry:createAffiliateDeals");
+
+interface LiteApiHotelSummary {
+  id: string;
+  name: string;
+  address?: string;
+  city?: string;
+  main_photo?: string;
+  stars?: number;
+  rating?: number;
+  reviewCount?: number;
+}
+
+interface LiteApiRateItem {
+  hotelId?: string;
+  roomTypes?: Array<{
+    offerRetailRate?: { amount?: number; currency?: string };
+    rates?: Array<{
+      retailRate?: { total?: Array<{ amount?: number; currency?: string }> };
+      cancellationPolicies?: {
+        refundableTag?: string;
+        cancelPolicyInfos?: Array<{ cancelTime?: string }>;
+      };
+    }>;
+  }>;
+}
+
+function readAffiliateEnvConfig(): AffiliateEnvConfig {
+  return {
+    travelpayoutsMarker: process.env.TRAVELPAYOUTS_MARKER,
+    bookingAid: process.env.BOOKING_AFFILIATE_AID,
+    vrboCamref: process.env.VRBO_CAMREF,
+    expediaAffcid: process.env.EXPEDIA_AFFCID,
+    agodaCid: process.env.AGODA_CID,
+  };
+}
+
+async function fetchLiteApiHotels(apiKey: string, cityName: string): Promise<LiteApiHotelSummary[]> {
+  const listUrl = new URL("https://api.liteapi.travel/v3.0/data/hotels");
+  listUrl.searchParams.set("cityName", cityName);
+  listUrl.searchParams.set("limit", "8");
+  const res = await fetch(listUrl.toString(), {
+    method: "GET",
+    headers: { "X-API-Key": apiKey, accept: "application/json" },
+    signal: AbortSignal.timeout(7000),
+  });
+  if (!res.ok) return [];
+  const json = (await res.json()) as { data?: LiteApiHotelSummary[] };
+  return (json.data ?? []).filter((h) => h.id && h.name).slice(0, 6);
+}
+
+async function fetchLiteApiRates(
+  apiKey: string,
+  hotelIds: string[],
+  query: StayQueryInput,
+  roomsCount: number
+): Promise<LiteApiRateItem[]> {
+  const perRoomAdults = Math.max(1, Math.ceil(query.guests / roomsCount));
+  const occupancies = Array.from({ length: roomsCount }, () => ({ adults: perRoomAdults }));
+  const res = await fetch("https://api.liteapi.travel/v3.0/hotels/rates", {
+    method: "POST",
+    headers: {
+      "X-API-Key": apiKey,
+      "Content-Type": "application/json",
+      accept: "application/json",
+    },
+    body: JSON.stringify({
+      hotelIds,
+      checkin: query.checkIn,
+      checkout: query.checkOut,
+      currency: (query.currency || "EUR").toUpperCase(),
+      guestNationality: "DE",
+      occupancies,
+    }),
+    signal: AbortSignal.timeout(9000),
+  });
+  if (!res.ok) return [];
+  const json = (await res.json()) as { data?: LiteApiRateItem[] };
+  return json.data ?? [];
+}
+
+function extractLiteRateDetails(item: LiteApiRateItem) {
+  const firstRoom = item.roomTypes?.[0];
+  const firstRate = firstRoom?.rates?.[0];
+  const rawAmount = firstRoom?.offerRetailRate?.amount ?? firstRate?.retailRate?.total?.[0]?.amount;
+  const cancelTime = firstRate?.cancellationPolicies?.cancelPolicyInfos?.[0]?.cancelTime;
+  const isRefundable = firstRate?.cancellationPolicies?.refundableTag === "RFN";
+  return { rawAmount, cancelTime, isRefundable };
+}
+
+function mapLiteRateToCandidate(params: {
+  item: LiteApiRateItem;
+  meta: LiteApiHotelSummary;
+  query: StayQueryInput;
+  nights: number;
+  roomsCount: number;
+  cityName: string;
+  floorCapPerPerson: number;
+  config: AffiliateEnvConfig;
+  tripSlug: string;
+  now: number;
+}): { candidate: NormalizedStayCandidate; targetUrl: string } | null {
+  const { rawAmount, cancelTime, isRefundable } = extractLiteRateDetails(params.item);
+  if (typeof rawAmount !== "number" || !Number.isFinite(rawAmount) || rawAmount <= 0) {
+    return null;
+  }
+
+  const totalCost = Math.round(rawAmount * 100) / 100;
+  const perPersonTotal = Math.round((totalCost / Math.max(1, params.query.guests)) * 100) / 100;
+  const fit = computeBudgetFit(perPersonTotal, params.floorCapPerPerson);
+  const roomLabel = `${params.roomsCount} ${params.roomsCount === 1 ? "room" : "rooms"}`;
+  const bookingLinks = buildPartnerSearchLinks(
+    { ...params.query, destination: `${params.meta.name} ${params.cityName}` },
+    params.config,
+    params.tripSlug
+  );
+  const dealId = createDealId("booking");
+  const stars = params.meta.stars ?? 0;
+
+  return {
+    targetUrl: bookingLinks[0].targetUrl,
+    candidate: {
+      id: `lite_${params.meta.id}`,
+      title: params.meta.name,
+      provider: "booking",
+      providerLabel: "Booking.com · Live Rate",
+      propertyType: stars >= 4 ? "Boutique Hotel" : "Hotel & Suites",
+      locationLabel: params.meta.address || params.meta.city || params.query.destination,
+      imageUrl: params.meta.main_photo,
+      rating: typeof params.meta.rating === "number" ? Math.round(params.meta.rating * 10) / 10 : undefined,
+      reviewCount: params.meta.reviewCount,
+      totalCost,
+      pricePerNight: Math.round((totalCost / params.nights) * 100) / 100,
+      perPersonTotal,
+      nights: params.nights,
+      currency: params.query.currency.toUpperCase(),
+      guestCapacity: params.query.guests,
+      freeCancellationUntil: cancelTime ? cancelTime.slice(0, 10) : undefined,
+      amenities: isRefundable ? ["Free cancellation", roomLabel] : [roomLabel],
+      fitStatus: fit.fitStatus,
+      fitLabel: fit.fitLabel,
+      dealId,
+      goPath: `/api/go/${dealId}`,
+      isLivePrice: true,
+      priceCheckedAt: params.now,
+    },
+  };
+}
+
+async function queryLiteApiStays(
+  query: StayQueryInput,
+  nights: number,
+  floorCapPerPerson: number,
+  config: AffiliateEnvConfig,
+  tripSlug: string
+): Promise<Array<{ candidate: NormalizedStayCandidate; targetUrl: string }>> {
+  const apiKey = process.env.LITEAPI_API_KEY?.trim();
+  if (!apiKey || !query.checkIn || !query.checkOut) return [];
+  try {
+    const cityName = query.destination.split(",")[0]?.trim() || query.destination.trim();
+    const hotels = await fetchLiteApiHotels(apiKey, cityName);
+    if (hotels.length === 0) return [];
+
+    const roomsCount = Math.max(1, query.rooms ?? Math.ceil(query.guests / 2));
+    const rateItems = await fetchLiteApiRates(
+      apiKey,
+      hotels.map((h) => h.id),
+      query,
+      roomsCount
+    );
+    const byId = new Map(hotels.map((h) => [h.id, h]));
+    const now = Date.now();
+    const mapped: Array<{ candidate: NormalizedStayCandidate; targetUrl: string }> = [];
+
+    for (const item of rateItems) {
+      const meta = item.hotelId ? byId.get(item.hotelId) : undefined;
+      if (!meta) continue;
+      const entry = mapLiteRateToCandidate({
+        item,
+        meta,
+        query,
+        nights,
+        roomsCount,
+        cityName,
+        floorCapPerPerson,
+        config,
+        tripSlug,
+        now,
+      });
+      if (entry) mapped.push(entry);
+    }
+
+    return mapped.sort((a, b) => a.candidate.perPersonTotal - b.candidate.perPersonTotal).slice(0, 5);
+  } catch {
+    return [];
+  }
+}
+
+function pickRoomDefaults(room: RoomContextForSearch) {
+  const lockedWindow = room.windows.find((w) => w.locked) ?? room.windows[0];
+  const topDestination = [...room.destinations].sort((a, b) => b.votes - a.votes)[0]?.name;
+  return {
+    destination: room.confirmedDestination || topDestination || room.title,
+    checkIn: room.confirmedDateRange?.start ?? lockedWindow?.start,
+    checkOut: room.confirmedDateRange?.end ?? lockedWindow?.end,
+    guests: Math.max(room.activeMemberCount, room.expectedGroupSize, 2),
+    currency: (room.currency || "EUR").toUpperCase(),
+  };
+}
+
+function resolveStayQuery(
+  room: RoomContextForSearch,
+  overrides: Partial<StayQueryInput>
+): { query: StayQueryInput; nights: number } {
+  const defaults = pickRoomDefaults(room);
+  const checkIn = overrides.checkIn?.trim() || defaults.checkIn;
+  const checkOut = overrides.checkOut?.trim() || defaults.checkOut;
+  const guests = Math.max(1, Math.min(30, Math.round(overrides.guests ?? defaults.guests)));
+  const nights = computeNights(checkIn, checkOut, 4);
+
+  return {
+    nights,
+    query: {
+      destination: overrides.destination?.trim() || defaults.destination,
+      checkIn,
+      checkOut,
+      guests,
+      rooms: overrides.rooms ?? Math.max(1, Math.ceil(guests / 2)),
+      currency: (overrides.currency || defaults.currency).toUpperCase(),
+      propertyType: overrides.propertyType ?? "any",
+      maxTotalPerPerson: overrides.maxTotalPerPerson ?? room.floorCapPerPerson,
+    },
+  };
+}
+
+export async function runStaySearchForRoom(
+  persistDeals: (deals: DealToPersist[]) => Promise<void>,
+  tripId: string,
+  room: RoomContextForSearch,
+  overrides: Partial<StayQueryInput>
+): Promise<StaySearchOutput> {
+  const { query, nights } = resolveStayQuery(room, overrides);
+  const config = readAffiliateEnvConfig();
+  const now = Date.now();
+  const expiresAt = now + 90 * 86400000;
+  const searchSummary = `${query.destination}${query.checkIn ? ` · ${query.checkIn}` : ""} · ${query.guests} guests`;
+
+  const dealsToStore: DealToPersist[] = [];
+  const partnerLinks: NormalizedPartnerLink[] = buildPartnerSearchLinks(
+    query,
+    config,
+    room.tripSlug
+  ).map((link) => {
+    const dealId = createDealId(link.partner);
+    dealsToStore.push({
+      dealId,
+      tripId,
+      tripSlug: room.tripSlug,
+      partner: link.partner,
+      targetUrl: link.targetUrl,
+      searchSummary,
+      expiresAt,
+    });
+    return { ...link, dealId, goPath: `/api/go/${dealId}` };
+  });
+
+  const liveResults = await queryLiteApiStays(
+    query,
+    nights,
+    room.floorCapPerPerson,
+    config,
+    room.tripSlug
+  );
+  for (const item of liveResults) {
+    dealsToStore.push({
+      dealId: item.candidate.dealId,
+      tripId,
+      tripSlug: room.tripSlug,
+      partner: item.candidate.provider,
+      targetUrl: item.targetUrl,
+      searchSummary: item.candidate.title,
+      expiresAt,
+    });
+  }
+
+  if (dealsToStore.length > 0) {
+    await persistDeals(dealsToStore);
+  }
+
+  return {
+    query,
+    nights,
+    sourceMode: liveResults.length > 0 ? "live_api" : "affiliate_deeplinks",
+    candidates: liveResults.map((r) => r.candidate),
+    partnerLinks,
+    checkedAt: now,
+  };
+}
+
+/**
+ * Direct stay search action invoked from the Bookings tab "Find Stays" drawer.
+ * Uses only anonymized room context (NEVER individual budgetMaxPrivate).
+ */
+export const searchStays = actionGeneric({
+  args: {
+    tripId: v.id("trips"),
+    destination: v.optional(v.string()),
+    checkIn: v.optional(v.string()),
+    checkOut: v.optional(v.string()),
+    guests: v.optional(v.number()),
+    propertyType: v.optional(
+      v.union(
+        v.literal("any"),
+        v.literal("apartment_villa"),
+        v.literal("hotel"),
+        v.literal("boutique"),
+        v.literal("hostel")
+      )
+    ),
+  },
+  handler: async (ctx, args): Promise<StaySearchOutput> => {
+    const tripId = args.tripId as unknown as string;
+    const room = await ctx.runQuery(getAnonymizedRoomContextRef, { tripId });
+    return runStaySearchForRoom(
+      (deals) => ctx.runMutation(createAffiliateDealsRef, { deals }),
+      tripId,
+      room,
+      {
+        destination: args.destination,
+        checkIn: args.checkIn,
+        checkOut: args.checkOut,
+        guests: args.guests,
+        propertyType: args.propertyType,
+      }
+    );
+  },
+});

@@ -1,6 +1,8 @@
 import type { ConvexReactClient } from "convex/react";
 import { makeFunctionReference } from "convex/server";
+import type { StayPropertyType, StaySearchResult } from "./affiliate/types";
 import type { ConvexRoomSnapshot } from "./convex-mapper";
+import type { ConfirmStayInput, StayOptionInput, StayOptionPatch } from "./stay-shortlist";
 import type {
   DestinationCandidate,
   TravelWindow,
@@ -169,6 +171,107 @@ export const askCoOrganizerRef = makeFunctionReference<
   { tripId: string; prompt: string },
   { reply: string; source: "gateway" | "fallback" }
 >("ai:askCoOrganizer");
+
+export const searchStaysRef = makeFunctionReference<
+  "action",
+  {
+    tripId: string;
+    destination?: string;
+    checkIn?: string;
+    checkOut?: string;
+    guests?: number;
+    propertyType?: StayPropertyType;
+  },
+  StaySearchResult
+>("staysSearch:searchStays");
+
+export const saveStayOptionRef = makeFunctionReference<
+  "mutation",
+  {
+    tripId: string;
+    category?: "accommodation" | "flight" | "vehicle" | "activity" | "dining";
+    title: string;
+    provider?: string;
+    status?: "proposed" | "confirmed";
+    startDateIso?: string;
+    endDateIso?: string;
+    locationLabel?: string;
+    totalCost: number;
+    currency: string;
+    nights?: number;
+    guestCapacity?: number;
+    propertyType?: string;
+    rating?: number;
+    reviewCount?: number;
+    imageUrl?: string;
+    amenities?: string[];
+    freeCancellationUntilIso?: string;
+    affiliateDealId?: string;
+    externalUrl?: string;
+    sourceType?: "ai_search" | "manual_search" | "custom_link";
+    note?: string;
+    bookingRef?: string;
+    alsoLogExpense?: boolean;
+  },
+  string
+>("bookings:saveStayOption");
+
+export const updateStayOptionRef = makeFunctionReference<
+  "mutation",
+  {
+    tripId: string;
+    bookingId: string;
+    title?: string;
+    provider?: string;
+    locationLabel?: string;
+    totalCost?: number;
+    startDateIso?: string;
+    endDateIso?: string;
+    nights?: number;
+    guestCapacity?: number;
+    propertyType?: string;
+    externalUrl?: string;
+    freeCancellationUntilIso?: string;
+  },
+  void
+>("bookings:updateStayOption");
+
+export const removeStayOptionRef = makeFunctionReference<
+  "mutation",
+  { tripId: string; bookingId: string },
+  void
+>("bookings:removeStayOption");
+
+export const voteStayOptionRef = makeFunctionReference<
+  "mutation",
+  { tripId: string; bookingId: string; vote: "up" | "down" | "clear" },
+  void
+>("bookings:voteStayOption");
+
+export const addStayNoteRef = makeFunctionReference<
+  "mutation",
+  { tripId: string; bookingId: string; text: string },
+  void
+>("bookings:addStayNote");
+
+export const deleteStayNoteRef = makeFunctionReference<
+  "mutation",
+  { tripId: string; bookingId: string; noteId: string },
+  void
+>("bookings:deleteStayNote");
+
+export const confirmStayBookingRef = makeFunctionReference<
+  "mutation",
+  {
+    tripId: string;
+    bookingId: string;
+    bookingRef?: string;
+    finalTotalCost?: number;
+    freeCancellationUntilIso?: string;
+    alsoLogExpense: boolean;
+  },
+  void
+>("bookings:confirmStayBooking");
 
 /**
  * Local seed/demo IDs start with prefixes like `trip_`, `poll_`, `exp_`.
@@ -374,4 +477,138 @@ export async function askCoOrganizerViaConvex(
           : "Facie AI could not respond right now. Please try again.",
     };
   }
+}
+
+export async function searchStaysViaConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  params: {
+    destination?: string;
+    checkIn?: string;
+    checkOut?: string;
+    guests?: number;
+    propertyType?: StayPropertyType;
+  }
+): Promise<{ result?: StaySearchResult; error?: string }> {
+  if (!client || !isConvexDocumentId(trip?.convexId)) {
+    return { error: "offline" };
+  }
+  try {
+    const result = await client.action(searchStaysRef, {
+      tripId: trip.convexId,
+      ...params,
+    });
+    return { result };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Could not search stays right now.",
+    };
+  }
+}
+
+export function syncSaveStayOptionToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  input: StayOptionInput
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId)) return;
+  void client
+    .mutation(saveStayOptionRef, {
+      tripId: trip.convexId,
+      category: input.category,
+      title: input.title,
+      provider: input.provider,
+      status: input.status,
+      startDateIso: input.startDateIso,
+      endDateIso: input.endDateIso,
+      locationLabel: input.locationLabel,
+      totalCost: input.totalCost,
+      currency: input.currency || trip.currency,
+      nights: input.nights,
+      guestCapacity: input.guestCapacity,
+      propertyType: input.propertyType,
+      rating: input.rating,
+      reviewCount: input.reviewCount,
+      imageUrl: input.imageUrl,
+      amenities: input.amenities,
+      freeCancellationUntilIso: input.freeCancellationUntilIso,
+      affiliateDealId: input.affiliateDealId,
+      externalUrl: input.externalUrl,
+      sourceType: input.sourceType,
+      note: input.note,
+      bookingRef: input.bookingRef,
+      alsoLogExpense: input.alsoLogExpense,
+    })
+    .catch(() => undefined);
+}
+
+export function syncUpdateStayOptionToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  bookingId: string,
+  patch: StayOptionPatch
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId) || !isConvexDocumentId(bookingId)) return;
+  void client
+    .mutation(updateStayOptionRef, { tripId: trip.convexId, bookingId, ...patch })
+    .catch(() => undefined);
+}
+
+export function syncRemoveStayOptionToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  bookingId: string
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId) || !isConvexDocumentId(bookingId)) return;
+  void client
+    .mutation(removeStayOptionRef, { tripId: trip.convexId, bookingId })
+    .catch(() => undefined);
+}
+
+export function syncVoteStayOptionToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  bookingId: string,
+  vote: "up" | "down" | "clear"
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId) || !isConvexDocumentId(bookingId)) return;
+  void client
+    .mutation(voteStayOptionRef, { tripId: trip.convexId, bookingId, vote })
+    .catch(() => undefined);
+}
+
+export function syncAddStayNoteToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  bookingId: string,
+  text: string
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId) || !isConvexDocumentId(bookingId)) return;
+  void client
+    .mutation(addStayNoteRef, { tripId: trip.convexId, bookingId, text })
+    .catch(() => undefined);
+}
+
+export function syncDeleteStayNoteToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  bookingId: string,
+  noteId: string
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId) || !isConvexDocumentId(bookingId)) return;
+  void client
+    .mutation(deleteStayNoteRef, { tripId: trip.convexId, bookingId, noteId })
+    .catch(() => undefined);
+}
+
+export function syncConfirmStayBookingToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  bookingId: string,
+  input: ConfirmStayInput
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId) || !isConvexDocumentId(bookingId)) return;
+  void client
+    .mutation(confirmStayBookingRef, { tripId: trip.convexId, bookingId, ...input })
+    .catch(() => undefined);
 }

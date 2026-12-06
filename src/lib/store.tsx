@@ -12,11 +12,16 @@ import {
   type ReactNode,
 } from "react";
 import { useFacieAuth } from "./auth-state";
+import type { StayPropertyType, StaySearchResult } from "./affiliate/types";
 import { mapConvexSnapshotToTripRoom } from "./convex-mapper";
 import {
   askCoOrganizerViaConvex,
   listMyTripsRef,
+  searchStaysViaConvex,
+  syncAddStayNoteToConvex,
   syncArchiveTripToConvex,
+  syncConfirmStayBookingToConvex,
+  syncDeleteStayNoteToConvex,
   syncDeleteTripToConvex,
   syncDisputeToConvex,
   syncEnsureShortCodeToConvex,
@@ -26,9 +31,26 @@ import {
   syncPollLockToConvex,
   syncPollVoteToConvex,
   syncProfileNameToConvex,
+  syncRemoveStayOptionToConvex,
   syncRestoreTripToConvex,
   syncRoomCreateToConvex,
+  syncSaveStayOptionToConvex,
+  syncUpdateStayOptionToConvex,
+  syncVoteStayOptionToConvex,
 } from "./convex-sync";
+import {
+  applyAddStayNote,
+  applyConfirmStayBooking,
+  applyDeleteStayNote,
+  applyRemoveStayOption,
+  applySaveStayOption,
+  applyUpdateStayOption,
+  applyVoteStayOption,
+  buildLocalStaySearchFallback,
+  type ConfirmStayInput,
+  type StayOptionInput,
+  type StayOptionPatch,
+} from "./stay-shortlist";
 import {
   applyBookingCreation,
   applyExpenseDispute,
@@ -87,6 +109,23 @@ interface FacieStoreValue {
   lockPollWinner: (slug: string, pollId: string, optionId?: string) => void;
   addRoomMessage: (slug: string, content: string, asAi?: boolean) => void;
   askCoOrganizer: (slug: string, prompt: string) => Promise<{ error?: string }>;
+  searchStays: (
+    slug: string,
+    params?: {
+      destination?: string;
+      checkIn?: string;
+      checkOut?: string;
+      guests?: number;
+      propertyType?: StayPropertyType;
+    }
+  ) => Promise<{ result?: StaySearchResult; error?: string }>;
+  saveStayOption: (slug: string, input: StayOptionInput) => void;
+  updateStayOption: (slug: string, bookingId: string, patch: StayOptionPatch) => void;
+  removeStayOption: (slug: string, bookingId: string) => void;
+  voteStayOption: (slug: string, bookingId: string, vote: "up" | "down" | "clear") => void;
+  addStayNote: (slug: string, bookingId: string, text: string) => void;
+  deleteStayNote: (slug: string, bookingId: string, noteId: string) => void;
+  confirmStayBooking: (slug: string, bookingId: string, input: ConfirmStayInput) => void;
   addCustomBooking: (slug: string, booking: TripBooking, alsoLogExpense: boolean) => void;
   logExpense: (slug: string, expense: Omit<TripExpense, "id" | "incurredAt" | "status">) => void;
   flagExpenseDispute: (slug: string, expenseId: string, note: string) => void;
@@ -216,13 +255,104 @@ function useExpenseAndBookingActions(
   updateTrip: (slug: string, updater: (trip: TripRoom) => TripRoom) => void,
   findTrip: (slug: string) => TripRoom | undefined,
   convexRef: React.MutableRefObject<ConvexReactClient | null>,
-  userId: string
+  actor: { userId: string; name: string }
 ) {
   const addCustomBooking = useCallback(
     (slug: string, booking: TripBooking, alsoLogExpense: boolean) => {
       updateTrip(slug, (trip) => applyBookingCreation(trip, booking, alsoLogExpense));
+      syncSaveStayOptionToConvex(convexRef.current, findTrip(slug), {
+        category: booking.category,
+        title: booking.title,
+        provider: booking.provider,
+        status: "confirmed",
+        locationLabel: booking.locationLabel,
+        totalCost: booking.totalCost,
+        currency: booking.currency,
+        bookingRef: booking.bookingRef,
+        alsoLogExpense,
+        sourceType: "custom_link",
+      });
     },
-    [updateTrip]
+    [updateTrip, findTrip, convexRef]
+  );
+
+  const searchStays = useCallback(
+    async (
+      slug: string,
+      params: {
+        destination?: string;
+        checkIn?: string;
+        checkOut?: string;
+        guests?: number;
+        propertyType?: StayPropertyType;
+      } = {}
+    ): Promise<{ result?: StaySearchResult; error?: string }> => {
+      const trip = findTrip(slug);
+      if (!trip) return { error: "Trip room not found." };
+      const remote = await searchStaysViaConvex(convexRef.current, trip, params);
+      if (remote.result) return { result: remote.result };
+      if (remote.error === "offline") {
+        return { result: buildLocalStaySearchFallback(trip, params) };
+      }
+      return { error: remote.error };
+    },
+    [findTrip, convexRef]
+  );
+
+  const saveStayOption = useCallback(
+    (slug: string, input: StayOptionInput) => {
+      updateTrip(slug, (trip) => applySaveStayOption(trip, input, actor));
+      syncSaveStayOptionToConvex(convexRef.current, findTrip(slug), input);
+    },
+    [updateTrip, findTrip, convexRef, actor]
+  );
+
+  const updateStayOption = useCallback(
+    (slug: string, bookingId: string, patch: StayOptionPatch) => {
+      updateTrip(slug, (trip) => applyUpdateStayOption(trip, bookingId, patch));
+      syncUpdateStayOptionToConvex(convexRef.current, findTrip(slug), bookingId, patch);
+    },
+    [updateTrip, findTrip, convexRef]
+  );
+
+  const removeStayOption = useCallback(
+    (slug: string, bookingId: string) => {
+      updateTrip(slug, (trip) => applyRemoveStayOption(trip, bookingId));
+      syncRemoveStayOptionToConvex(convexRef.current, findTrip(slug), bookingId);
+    },
+    [updateTrip, findTrip, convexRef]
+  );
+
+  const voteStayOption = useCallback(
+    (slug: string, bookingId: string, vote: "up" | "down" | "clear") => {
+      updateTrip(slug, (trip) => applyVoteStayOption(trip, bookingId, vote, actor.userId));
+      syncVoteStayOptionToConvex(convexRef.current, findTrip(slug), bookingId, vote);
+    },
+    [updateTrip, findTrip, convexRef, actor.userId]
+  );
+
+  const addStayNote = useCallback(
+    (slug: string, bookingId: string, text: string) => {
+      updateTrip(slug, (trip) => applyAddStayNote(trip, bookingId, text, actor));
+      syncAddStayNoteToConvex(convexRef.current, findTrip(slug), bookingId, text);
+    },
+    [updateTrip, findTrip, convexRef, actor]
+  );
+
+  const deleteStayNote = useCallback(
+    (slug: string, bookingId: string, noteId: string) => {
+      updateTrip(slug, (trip) => applyDeleteStayNote(trip, bookingId, noteId));
+      syncDeleteStayNoteToConvex(convexRef.current, findTrip(slug), bookingId, noteId);
+    },
+    [updateTrip, findTrip, convexRef]
+  );
+
+  const confirmStayBooking = useCallback(
+    (slug: string, bookingId: string, input: ConfirmStayInput) => {
+      updateTrip(slug, (trip) => applyConfirmStayBooking(trip, bookingId, input, actor));
+      syncConfirmStayBookingToConvex(convexRef.current, findTrip(slug), bookingId, input);
+    },
+    [updateTrip, findTrip, convexRef, actor]
   );
 
   const logExpense = useCallback(
@@ -235,33 +365,98 @@ function useExpenseAndBookingActions(
 
   const flagExpenseDispute = useCallback(
     (slug: string, expenseId: string, note: string) => {
-      updateTrip(slug, (trip) => applyExpenseDispute(trip, expenseId, note, userId));
+      updateTrip(slug, (trip) => applyExpenseDispute(trip, expenseId, note, actor.userId));
       syncDisputeToConvex(convexRef.current, findTrip(slug), expenseId, note);
     },
-    [updateTrip, userId, findTrip, convexRef]
+    [updateTrip, actor.userId, findTrip, convexRef]
   );
 
   const resolveExpenseDispute = useCallback(
     (slug: string, expenseId: string) => {
-      updateTrip(slug, (trip) => applyExpenseDisputeResolution(trip, expenseId, userId));
+      updateTrip(slug, (trip) => applyExpenseDisputeResolution(trip, expenseId, actor.userId));
       syncDisputeToConvex(convexRef.current, findTrip(slug), expenseId);
     },
-    [updateTrip, userId, findTrip, convexRef]
+    [updateTrip, actor.userId, findTrip, convexRef]
   );
 
   const updateSettlementStatus = useCallback(
     (slug: string, settlementId: string, status: SettlementTransfer["status"]) => {
-      updateTrip(slug, (trip) => applySettlementTransition(trip, settlementId, status, userId));
+      updateTrip(slug, (trip) => applySettlementTransition(trip, settlementId, status, actor.userId));
     },
-    [updateTrip, userId]
+    [updateTrip, actor.userId]
   );
 
   return {
+    searchStays,
+    saveStayOption,
+    updateStayOption,
+    removeStayOption,
+    voteStayOption,
+    addStayNote,
+    deleteStayNote,
+    confirmStayBooking,
     addCustomBooking,
     logExpense,
     flagExpenseDispute,
     resolveExpenseDispute,
     updateSettlementStatus,
+  };
+}
+
+function useRoomInteractionActions(
+  updateTrip: (slug: string, updater: (trip: TripRoom) => TripRoom) => void,
+  findTrip: (slug: string) => TripRoom | undefined,
+  convexRef: React.MutableRefObject<ConvexReactClient | null>,
+  currentUser: UserProfile
+) {
+  const submitMemberOnboarding = useCallback(
+    (slug: string, participant: TripParticipant, customDestinations: string[] = []) => {
+      updateTrip(slug, (trip) => applyMemberOnboarding(trip, participant, customDestinations));
+      return syncOnboardingToConvex(convexRef.current, slug, participant, customDestinations);
+    },
+    [updateTrip, convexRef]
+  );
+
+  const voteOnPoll = useCallback(
+    (slug: string, pollId: string, optionId: string) => {
+      updateTrip(slug, (trip) => applyPollVote(trip, pollId, optionId, currentUser));
+      syncPollVoteToConvex(convexRef.current, findTrip(slug), pollId, optionId);
+    },
+    [updateTrip, currentUser, findTrip, convexRef]
+  );
+
+  const lockPollWinner = useCallback(
+    (slug: string, pollId: string, explicitOptionId?: string) => {
+      updateTrip(slug, (trip) => applyPollLock(trip, pollId, explicitOptionId));
+      syncPollLockToConvex(convexRef.current, findTrip(slug), pollId, explicitOptionId);
+    },
+    [updateTrip, findTrip, convexRef]
+  );
+
+  const addRoomMessage = useCallback(
+    (slug: string, content: string, asAi = false) => {
+      updateTrip(slug, (trip) => applyRoomMessage(trip, content, currentUser, asAi));
+      syncMessageToConvex(convexRef.current, findTrip(slug), content, asAi);
+    },
+    [updateTrip, currentUser, findTrip, convexRef]
+  );
+
+  const askCoOrganizer = useCallback(
+    async (slug: string, prompt: string): Promise<{ error?: string }> => {
+      const trip = findTrip(slug);
+      if (!trip) return { error: "Trip room not found." };
+      const res = await askCoOrganizerViaConvex(convexRef.current, trip, prompt);
+      return res.error ? { error: res.error } : {};
+    },
+    [findTrip, convexRef]
+  );
+
+  return {
+    submitMemberOnboarding,
+    voteOnPoll,
+    lockPollWinner,
+    addRoomMessage,
+    askCoOrganizer,
   };
 }
 
@@ -295,9 +490,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const { trips: storedTrips, prefs } = readInitialLocalState();
-    if (!HAS_CONVEX && storedTrips.length > 0) {
-      setTrips(storedTrips);
-    }
+    if (!HAS_CONVEX && storedTrips.length > 0) setTrips(storedTrips);
     if (prefs) {
       setCurrentUser((prev) => {
         const cleanName = prefs.name?.trim();
@@ -389,56 +582,12 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     [findTrip, updateTrip]
   );
 
-  const submitMemberOnboarding = useCallback(
-    (slug: string, participant: TripParticipant, customDestinations: string[] = []) => {
-      updateTrip(slug, (trip) => applyMemberOnboarding(trip, participant, customDestinations));
-      return syncOnboardingToConvex(convexRef.current, slug, participant, customDestinations);
-    },
-    [updateTrip]
+  const actor = useMemo(
+    () => ({ userId: currentUser.userId, name: currentUser.name }),
+    [currentUser.userId, currentUser.name]
   );
-
-  const voteOnPoll = useCallback(
-    (slug: string, pollId: string, optionId: string) => {
-      updateTrip(slug, (trip) => applyPollVote(trip, pollId, optionId, currentUser));
-      syncPollVoteToConvex(convexRef.current, findTrip(slug), pollId, optionId);
-    },
-    [updateTrip, currentUser, findTrip]
-  );
-
-  const lockPollWinner = useCallback(
-    (slug: string, pollId: string, explicitOptionId?: string) => {
-      updateTrip(slug, (trip) => applyPollLock(trip, pollId, explicitOptionId));
-      syncPollLockToConvex(convexRef.current, findTrip(slug), pollId, explicitOptionId);
-    },
-    [updateTrip, findTrip]
-  );
-
-  const addRoomMessage = useCallback(
-    (slug: string, content: string, asAi = false) => {
-      updateTrip(slug, (trip) => applyRoomMessage(trip, content, currentUser, asAi));
-      syncMessageToConvex(convexRef.current, findTrip(slug), content, asAi);
-    },
-    [updateTrip, currentUser, findTrip]
-  );
-
-  const askCoOrganizer = useCallback(
-    async (slug: string, prompt: string): Promise<{ error?: string }> => {
-      const trip = findTrip(slug);
-      if (!trip) return { error: "Trip room not found." };
-      const res = await askCoOrganizerViaConvex(convexRef.current, trip, prompt);
-      return res.error ? { error: res.error } : {};
-    },
-    [findTrip]
-  );
-
-  const {
-    addCustomBooking,
-    logExpense,
-    flagExpenseDispute,
-    resolveExpenseDispute,
-    updateSettlementStatus,
-  } = useExpenseAndBookingActions(updateTrip, findTrip, convexRef, currentUser.userId);
-
+  const roomActions = useRoomInteractionActions(updateTrip, findTrip, convexRef, currentUser);
+  const bookingActions = useExpenseAndBookingActions(updateTrip, findTrip, convexRef, actor);
   const getTripBySlug = useCallback((slug: string) => trips.find((t) => matchesTripKey(t, slug)), [trips]);
   const syncMode: "convex" | "local" = HAS_CONVEX && hasLiveRemote ? "convex" : "local";
 
@@ -455,16 +604,8 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
       deleteTrip,
       archiveTrip,
       restoreTrip,
-      submitMemberOnboarding,
-      voteOnPoll,
-      lockPollWinner,
-      addRoomMessage,
-      askCoOrganizer,
-      addCustomBooking,
-      logExpense,
-      flagExpenseDispute,
-      resolveExpenseDispute,
-      updateSettlementStatus,
+      ...roomActions,
+      ...bookingActions,
     }),
     [
       syncMode,
@@ -478,16 +619,8 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
       deleteTrip,
       archiveTrip,
       restoreTrip,
-      submitMemberOnboarding,
-      voteOnPoll,
-      lockPollWinner,
-      addRoomMessage,
-      askCoOrganizer,
-      addCustomBooking,
-      logExpense,
-      flagExpenseDispute,
-      resolveExpenseDispute,
-      updateSettlementStatus,
+      roomActions,
+      bookingActions,
     ]
   );
 
