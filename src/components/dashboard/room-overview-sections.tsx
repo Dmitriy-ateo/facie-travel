@@ -138,14 +138,16 @@ export function RoomOverviewHero({
           </div>
         </div>
 
-        <div className="px-5 py-3.5 flex flex-col justify-center">
-          <span className="text-[11px] text-on-surface-variant font-medium">Group budget</span>
-          <div className="flex items-baseline gap-1 mt-0.5">
+        <div className="px-5 py-3.5 flex flex-col justify-center min-w-0">
+          <div className="flex items-baseline gap-1 whitespace-nowrap">
             <span className="font-display text-base font-bold text-on-surface tabular-nums">
               ≤ {budgetLabel}
             </span>
-            <span className="text-[11px] text-on-surface-variant">/pp · private caps hidden</span>
+            <span className="text-[11px] text-on-surface-variant font-medium">/pp</span>
           </div>
+          <span className="text-[11px] text-on-surface-variant truncate">
+            Group budget · private caps hidden
+          </span>
         </div>
 
         <div className="px-5 py-3.5 flex flex-col justify-center gap-1.5">
