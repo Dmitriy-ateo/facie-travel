@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import {
   appMutation,
   appQuery,
@@ -383,7 +383,8 @@ export const submitOnboarding = appMutation({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) {
-      throw new Error("Unauthorized: Verify your email with OTP before joining this trip room.");
+      // ConvexError messages survive production redaction so the invitee sees an actionable reason.
+      throw new ConvexError("Please verify your email with the 6-digit code before joining this trip room.");
     }
 
     const trip = await ctx.db
@@ -391,7 +392,7 @@ export const submitOnboarding = appMutation({
       .withIndex("by_invite_slug", (q) => q.eq("inviteSlug", args.inviteSlug.trim().toLowerCase()))
       .unique();
     if (!trip) {
-      throw new Error("Trip room not found.");
+      throw new ConvexError("This trip room no longer exists. Ask the organizer for a new invite link.");
     }
 
     if (
@@ -399,7 +400,7 @@ export const submitOnboarding = appMutation({
       args.budgetMaxPrivate <= 0 ||
       args.budgetMaxPrivate > 100000
     ) {
-      throw new Error("Private budget ceiling must be a positive number up to 100,000.");
+      throw new ConvexError("Private budget ceiling must be a positive number up to 100,000.");
     }
 
     const cleanName = args.name.trim() || identity.name || "Guest Traveler";

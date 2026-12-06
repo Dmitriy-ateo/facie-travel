@@ -178,6 +178,6 @@ test.describe("Facie Travel Core E2E Flows", () => {
 
     // After verification the invitee is persisted and auto-redirected into the room
     await expect(page).toHaveURL(/\/dashboard\/rooms\/med-escape-123$/, { timeout: 10_000 });
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mediterranean Autumn Escape");
   });
 });

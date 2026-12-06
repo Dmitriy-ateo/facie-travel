@@ -213,8 +213,7 @@ export function InviteeChatDialog({
   const { isAuthenticated, userEmail } = useFacieAuth();
   const scrollBottomRef = useRef<HTMLDivElement>(null);
   const pendingAuthEmailRef = useRef<string | null>(null);
-  const finalDraftRef = useRef<InviteeDraft | null>(null);
-  const { joinState, joinAndRedirect, roomPath } = useInviteeJoinRedirect(trip.slug);
+  const { joinState, joinAndRedirect, cancelJoin, roomPath } = useInviteeJoinRedirect(trip.slug);
 
   const [draft, setDraft] = useInviteeSessionDraft(trip);
   const [guestGreeting, setGuestGreeting] = useState(
@@ -242,7 +241,6 @@ export function InviteeChatDialog({
   };
 
   const joinRoom = (finalDraft: InviteeDraft) => {
-    finalDraftRef.current = finalDraft;
     void joinAndRedirect(() => commitToStore(finalDraft));
   };
 
@@ -288,9 +286,10 @@ export function InviteeChatDialog({
 
     setDraft(nextDraft);
     setCurrentStep(nextStep);
-    if (activeStep === "complete") {
+    if (activeStep === "complete" && joinState.status !== "error") {
       commitToStore(nextDraft).catch(() => undefined);
     } else if (nextStep === "complete") {
+      // Covers first completion and post-failure edits (which re-attempt the join with fresh answers).
       joinRoom(nextDraft);
     }
     const newTurns = buildInviteeReplyTurns(
@@ -328,6 +327,7 @@ export function InviteeChatDialog({
           <InviteeProgressHeader
             activeIdx={activeIdx}
             onReset={() => {
+              cancelJoin();
               setTurns([]);
               setCurrentStep("dates");
               setChatInput("");
@@ -368,9 +368,7 @@ export function InviteeChatDialog({
                       copiedSummary={copiedSummary}
                       joinState={joinState}
                       roomPath={roomPath}
-                      onRetryJoin={() => {
-                        if (finalDraftRef.current) joinRoom(finalDraftRef.current);
-                      }}
+                      onRetryJoin={() => joinRoom(draft)}
                       onUpdateDraft={setDraft}
                       onSetAddingRestriction={setAddingRestriction}
                       onRestrictionInputChange={setRestrictionInput}
