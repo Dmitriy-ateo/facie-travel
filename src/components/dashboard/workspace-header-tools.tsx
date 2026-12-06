@@ -22,8 +22,10 @@ export function WorkspaceSearchBox({
     if (!enableShortcut) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        // Don't hijack Cmd+K when the compact search box is hidden (e.g. mobile < md).
+        if (!inputRef.current || inputRef.current.offsetParent === null) return;
         e.preventDefault();
-        inputRef.current?.focus();
+        inputRef.current.focus();
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -105,7 +107,11 @@ export function WorkspaceSearchBox({
       )}
 
       {focused && query.trim().length > 0 && (
-        <div className="absolute left-0 right-0 mt-1.5 min-w-[260px] bg-surface-container-lowest rounded-xl ring-1 ring-border-stone/80 shadow-xl overflow-hidden z-50">
+        <div
+          className={`absolute mt-1.5 bg-surface-container-lowest rounded-xl ring-1 ring-border-stone/80 shadow-xl overflow-hidden z-50 ${
+            compact ? "right-0 w-72 max-w-[calc(100vw-2rem)]" : "left-0 right-0"
+          }`}
+        >
           {matches.length === 0 ? (
             <p className="px-3.5 py-3 text-xs text-on-surface-variant">
               No matching trips for &ldquo;{query.trim()}&rdquo;.

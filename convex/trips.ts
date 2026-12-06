@@ -27,22 +27,35 @@ async function findTripByInviteKey(db: AppDbReader, rawKey: string) {
     .unique();
 }
 
-async function allocateUniqueShortCode(db: AppDbReader, preferred?: string): Promise<string> {
+async function isShortCodeTaken(
+  db: AppDbReader,
+  code: string,
+  ignoreTripId?: string
+): Promise<boolean> {
+  const byShort = await db
+    .query("trips")
+    .withIndex("by_short_code", (q) => q.eq("shortCode", code))
+    .first();
+  if (byShort && String(byShort._id) !== ignoreTripId) return true;
+  const bySlug = await db
+    .query("trips")
+    .withIndex("by_invite_slug", (q) => q.eq("inviteSlug", code))
+    .first();
+  return Boolean(bySlug && String(bySlug._id) !== ignoreTripId);
+}
+
+async function allocateUniqueShortCode(
+  db: AppDbReader,
+  preferred?: string,
+  ignoreTripId?: string
+): Promise<string> {
   if (preferred && isCompactShortCode(preferred)) {
     const clean = preferred.trim().toLowerCase();
-    const conflict = await db
-      .query("trips")
-      .withIndex("by_short_code", (q) => q.eq("shortCode", clean))
-      .first();
-    if (!conflict) return clean;
+    if (!(await isShortCodeTaken(db, clean, ignoreTripId))) return clean;
   }
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const candidate = generateConvexShortCode();
-    const conflict = await db
-      .query("trips")
-      .withIndex("by_short_code", (q) => q.eq("shortCode", candidate))
-      .first();
-    if (!conflict) return candidate;
+    if (!(await isShortCodeTaken(db, candidate, ignoreTripId))) return candidate;
   }
   return generateConvexShortCode(9);
 }
@@ -659,7 +672,7 @@ export const ensureShortCode = appMutation({
     const trip = await ctx.db.get(args.tripId);
     if (!trip) throw new Error("Trip not found.");
     if (trip.shortCode) return trip.shortCode;
-    const shortCode = await allocateUniqueShortCode(ctx.db, trip.inviteSlug);
+    const shortCode = await allocateUniqueShortCode(ctx.db, trip.inviteSlug, String(trip._id));
     await ctx.db.patch(args.tripId, { shortCode });
     return shortCode;
   },

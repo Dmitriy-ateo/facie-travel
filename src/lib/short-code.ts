@@ -31,6 +31,21 @@ export function getTripInviteCode(trip: { slug: string; shortCode?: string }): s
 }
 
 /**
+ * Matches a trip by either its canonical `slug` or its `shortCode` (case-insensitive).
+ */
+export function matchesTripKey(
+  trip: { slug: string; shortCode?: string },
+  key: string
+): boolean {
+  const normalized = key.trim().toLowerCase();
+  if (!normalized) return false;
+  return (
+    trip.slug.toLowerCase() === normalized ||
+    trip.shortCode?.toLowerCase() === normalized
+  );
+}
+
+/**
  * Builds the canonical short invite URL (`https://facie.to/j/<code>`).
  */
 export function buildShortInviteUrl(codeOrSlug: string): string {

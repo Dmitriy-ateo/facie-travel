@@ -40,7 +40,7 @@ import {
   applyRoomMessage,
   applySettlementTransition,
 } from "./trip-reducers";
-import { isShortCode } from "./short-code";
+import { isShortCode, matchesTripKey } from "./short-code";
 import type {
   SettlementTransfer,
   TripBooking,
@@ -291,7 +291,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     setTrips(remoteTrips);
   }, []);
 
-  const findTrip = useCallback((slug: string) => tripsRef.current.find((t) => t.slug === slug), []);
+  const findTrip = useCallback((slug: string) => tripsRef.current.find((t) => matchesTripKey(t, slug)), []);
 
   useEffect(() => {
     const { trips: storedTrips, prefs } = readInitialLocalState();
@@ -340,7 +340,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
 
   const updateTrip = useCallback((slug: string, updater: (trip: TripRoom) => TripRoom) => {
     setTrips((prev) => {
-      const next = prev.map((t) => (t.slug === slug ? updater(t) : t));
+      const next = prev.map((t) => (matchesTripKey(t, slug) ? updater(t) : t));
       if (!HAS_CONVEX) saveToStorage(STORAGE_KEY, next);
       return next;
     });
@@ -362,7 +362,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     (slug: string) => {
       const target = findTrip(slug);
       setTrips((prev) => {
-        const next = prev.filter((t) => t.slug !== slug);
+        const next = prev.filter((t) => !matchesTripKey(t, slug));
         if (!HAS_CONVEX) saveToStorage(STORAGE_KEY, next);
         return next;
       });
@@ -439,7 +439,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     updateSettlementStatus,
   } = useExpenseAndBookingActions(updateTrip, findTrip, convexRef, currentUser.userId);
 
-  const getTripBySlug = useCallback((slug: string) => trips.find((t) => t.slug === slug), [trips]);
+  const getTripBySlug = useCallback((slug: string) => trips.find((t) => matchesTripKey(t, slug)), [trips]);
   const syncMode: "convex" | "local" = HAS_CONVEX && hasLiveRemote ? "convex" : "local";
 
   const value = useMemo<FacieStoreValue>(

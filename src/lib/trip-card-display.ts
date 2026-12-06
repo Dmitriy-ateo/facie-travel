@@ -119,6 +119,7 @@ function isMatchingCurrentUser(
   viewer: ViewerIdentity,
   totalParticipants: number
 ): boolean {
+  if (participant.budgetVisibility === "self") return true;
   if (participant.userId === viewer.userId) return true;
   if (
     viewer.email &&

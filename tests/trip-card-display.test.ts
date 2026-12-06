@@ -11,7 +11,7 @@ import {
   pickTripNextStep,
   resolveHostDisplay,
 } from "@/lib/trip-card-display";
-import { generateShortCode, isShortCode } from "@/lib/short-code";
+import { generateShortCode, isShortCode, matchesTripKey } from "@/lib/short-code";
 import { SEED_TRIPS } from "@/lib/seed-data";
 
 describe("trip-card-display helpers", () => {
@@ -184,5 +184,56 @@ describe("trip-card-display helpers", () => {
       getTripInviteCode({ slug: "central-european-christmas-markets-2026", shortCode: "k7m4p9x" })
     ).toBe("k7m4p9x");
     expect(getTripInviteCode({ slug: "k7m4p9x" })).toBe("k7m4p9x");
+    expect(
+      matchesTripKey({ slug: "central-european-christmas-markets-2026", shortCode: "k7m4p9x" }, "K7M4P9X")
+    ).toBe(true);
+    expect(
+      matchesTripKey({ slug: "central-european-christmas-markets-2026", shortCode: "k7m4p9x" }, "other")
+    ).toBe(false);
+  });
+
+  it("identifies the signed-in host via server-authoritative budgetVisibility === 'self'", () => {
+    const result = resolveHostDisplay(
+      {
+        organizerId: "convex_subject_99",
+        organizerName: "Your friend",
+        participants: [
+          {
+            userId: "convex_subject_99",
+            name: "Your friend",
+            initials: "YF",
+            role: "organizer",
+            roleBadge: "Organizer",
+            depositPaid: 0,
+            quizCompleted: true,
+            selectedWindowIds: [],
+            availability: [],
+            votedDestinationIds: [],
+            travelVibe: [],
+            dietaryTags: [],
+            budgetVisibility: "self",
+          },
+          {
+            userId: "convex_subject_other",
+            name: "Elena",
+            initials: "EL",
+            role: "member",
+            roleBadge: "Member",
+            depositPaid: 0,
+            quizCompleted: true,
+            selectedWindowIds: [],
+            availability: [],
+            votedDestinationIds: [],
+            travelVibe: [],
+            dietaryTags: [],
+            budgetVisibility: "masked",
+          },
+        ],
+      },
+      { userId: "user_organizer", name: "Dmytro", initials: "DM" }
+    );
+    expect(result.isSelfHost).toBe(true);
+    expect(result.hostLabel).toBe("Hosted by you");
+    expect(result.participants[0].initials).toBe("DM");
   });
 });
