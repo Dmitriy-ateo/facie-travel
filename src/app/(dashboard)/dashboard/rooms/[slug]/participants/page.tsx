@@ -1,17 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { BadgeCheck, CalendarDays, Check, ChevronRight, Download, Share2 } from "lucide-react";
+import { Check, Link2, Printer, Users } from "lucide-react";
 import {
-  ConstraintMatrixCard,
-  ParticipantRosterCard,
-  ReadinessRibbon,
+  GroupAlignmentCard,
+  ParticipantRow,
+  PendingInviteRow,
 } from "@/components/dashboard/participants-sections";
-import { useFacieStore } from "@/lib/store";
-import { maskRosterForViewer } from "@/lib/consensus-math";
 import { copyToClipboard } from "@/lib/clipboard";
+import { buildParticipantsSummary } from "@/lib/participants-summary";
 import { buildShortInviteUrl, getTripInviteCode } from "@/lib/short-code";
+import { useFacieStore } from "@/lib/store";
 
 export default function RoomParticipantsPage() {
   const params = useParams<{ slug: string }>();
@@ -19,115 +19,117 @@ export default function RoomParticipantsPage() {
   const { getTripBySlug, currentUser } = useFacieStore();
   const trip = getTripBySlug(slug);
   const [copiedInvite, setCopiedInvite] = useState(false);
-  const participants = useMemo(() => trip?.participants ?? [], [trip?.participants]);
+  const copyTimerRef = useRef<number | null>(null);
 
-  // CRITICAL BA/PRIVACY GUARDRAIL: strictly mask budgetMaxPrivate for all users except caller
-  const maskedRoster = useMemo(
-    () => maskRosterForViewer(participants, currentUser.userId),
-    [participants, currentUser.userId]
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    },
+    []
   );
 
-  const dietarySummary = useMemo(() => {
-    const tags: { name: string; tag: string }[] = [];
-    for (const p of participants) {
-      for (const tag of p.dietaryTags) {
-        tags.push({ name: p.name.split(" ")[0], tag });
-      }
-    }
-    return tags;
-  }, [participants]);
+  const summary = useMemo(
+    () => (trip ? buildParticipantsSummary(trip, currentUser) : null),
+    [trip, currentUser]
+  );
 
-  if (!trip) return null;
+  const destinationNamesById = useMemo(
+    () =>
+      new Map(
+        (trip?.destinationCandidates ?? []).map((d) => [d.id, d.name.split(",")[0].trim()])
+      ),
+    [trip?.destinationCandidates]
+  );
 
-  const totalDeposits = participants.reduce((s, p) => s + p.depositPaid, 0);
-  const driversCount = participants.filter((p) => p.isDriver).length;
+  if (!trip || !summary) return null;
+
+  const inviteUrl = buildShortInviteUrl(getTripInviteCode(trip));
 
   const handleCopyInvite = async () => {
-    const ok = await copyToClipboard(buildShortInviteUrl(getTripInviteCode(trip)));
+    const ok = await copyToClipboard(inviteUrl);
     if (ok) {
       setCopiedInvite(true);
-      window.setTimeout(() => setCopiedInvite(false), 2000);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedInvite(false), 2000);
     }
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-1 text-xs text-on-surface-variant">
-            <span>Trips</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-            <span>{trip.regionLabel}</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-            <span className="text-on-surface font-semibold">{trip.title}</span>
-          </div>
-          <div className="flex items-center gap-2.5 flex-wrap mt-1">
-            <h1 className="font-display text-2xl font-bold text-on-surface tracking-tight">
-              Expedition Roster &amp; Consensus
-            </h1>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-semibold">
-              <BadgeCheck className="w-3.5 h-3.5" />
-              {trip.participants.length} / {trip.expectedGroupSize} Locked
-            </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-sandstone text-on-surface-variant text-[11px] font-semibold">
-              <CalendarDays className="w-3.5 h-3.5" />
-              {trip.dateRangeLabel}
-            </span>
-          </div>
+    <div className="flex flex-col gap-5">
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-on-surface tracking-tight">
+            Participants
+          </h1>
+          <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5">{summary.subtitle}</p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={handleCopyInvite}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-sandstone transition-colors font-display text-xs font-semibold"
+            onClick={() => void handleCopyInvite()}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-display text-xs font-semibold shadow-xs transition-colors whitespace-nowrap ${
+              copiedInvite
+                ? "bg-secondary text-white"
+                : "bg-primary text-white hover:bg-on-primary-fixed-variant"
+            }`}
           >
-            {copiedInvite ? (
-              <Check className="w-4 h-4 text-secondary" />
-            ) : (
-              <Share2 className="w-4 h-4" />
-            )}
-            <span>{copiedInvite ? "Invite Link Copied!" : "Invite Guest"}</span>
+            {copiedInvite ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
+            <span>{copiedInvite ? "Invite link copied!" : "Invite friend"}</span>
           </button>
+
           <button
             type="button"
             onClick={() => window.print()}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary-container text-white hover:bg-primary transition-colors font-display text-xs font-semibold shadow-sm"
+            title="Print traveler list"
+            aria-label="Print traveler list"
+            className="w-9 h-9 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/60 text-on-surface-variant hover:text-on-surface hover:bg-surface-sandstone/70 flex items-center justify-center transition-colors shrink-0"
           >
-            <Download className="w-4 h-4" />
-            <span>Export Manifest</span>
+            <Printer className="w-4 h-4" />
           </button>
         </div>
-      </div>
+      </header>
 
-      <ReadinessRibbon trip={trip} />
-
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <div className="flex items-center gap-2.5">
-          <h2 className="font-display text-lg font-semibold text-on-surface">
-            Confirmed Roster ({maskedRoster.length})
-          </h2>
-          <span className="px-2.5 py-0.5 rounded-full bg-surface-sandstone text-on-surface text-[11px] font-semibold">
-            Deposit: €{totalDeposits.toLocaleString("en-US")} pooled
+      {/* People-First Crew Roster */}
+      <section
+        aria-label="Trip travelers"
+        className="rounded-2xl bg-surface-container-lowest shadow-xs ring-1 ring-border-stone/50 overflow-hidden"
+      >
+        <div className="px-4 sm:px-5 py-3 border-b border-border-stone/40 bg-surface-sandstone/35 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Users className="w-4 h-4 text-primary" />
+            <h2 className="font-display text-sm font-bold text-on-surface">
+              Travelers ({summary.joinedCount}/{summary.targetSize})
+            </h2>
+          </div>
+          <span className="text-[11px] text-on-surface-variant">
+            Only your own budget cap is visible to you
           </span>
         </div>
-        <div className="flex items-center gap-3 text-xs text-on-surface-variant">
-          <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-tertiary" /> {maskedRoster.length} Confirmed
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-secondary-container" /> {driversCount} Drivers
-          </span>
+
+        <div className="divide-y divide-border-stone/40">
+          {summary.roster.map((member) => (
+            <ParticipantRow
+              key={member.userId}
+              member={member}
+              isSelf={member.userId === summary.effectiveUserId}
+              currency={trip.currency}
+              destinationNamesById={destinationNamesById}
+            />
+          ))}
+
+          {summary.missingCount > 0 && (
+            <PendingInviteRow
+              missingCount={summary.missingCount}
+              inviteUrl={inviteUrl}
+              copiedInvite={copiedInvite}
+              onCopyInvite={() => void handleCopyInvite()}
+            />
+          )}
         </div>
-      </div>
+      </section>
 
-      <div className="flex flex-col gap-3">
-        {maskedRoster.map((member) => (
-          <ParticipantRosterCard key={member.userId} member={member} />
-        ))}
-      </div>
-
-      <ConstraintMatrixCard trip={trip} dietarySummary={dietarySummary} />
+      <GroupAlignmentCard summary={summary} />
     </div>
   );
 }
