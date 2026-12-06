@@ -644,6 +644,8 @@ describe("Convex Client Snapshot Mapper & ID Guard", () => {
 
     expect(mapped.convexId).toBe("jh7a9k2m4p8q1r3s5t6v7w8x9y0z");
     expect(mapped.slug).toBe("sicily-live");
+    expect(mapped.dateRangeLabel).toBe("Oct 10–19");
+    expect(mapped.nightsCount).toBe(9);
     expect(mapped.participants[0].budgetMaxPrivate).toBe(1200);
     expect(mapped.participants[1].budgetMaxPrivate).toBeUndefined();
   });

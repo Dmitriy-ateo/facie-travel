@@ -1,23 +1,33 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Archive,
   ArchiveRestore,
   ArrowRight,
-  BadgeCheck,
-  Bell,
   CheckCircle2,
-  Home,
-  Hourglass,
+  Compass,
   MapPin,
-  PlaneTakeoff,
+  Plus,
   Receipt,
   Star,
-  Trash2,
   Wallet,
 } from "lucide-react";
+import {
+  TripCardOverflowMenu,
+  TripNextStepSection,
+} from "@/components/dashboard/trip-card-parts";
+import { copyToClipboard } from "@/lib/clipboard";
+import {
+  buildShortInviteUrl,
+  formatCurrencyAmount,
+  formatTripDateLine,
+  pickCoverGradient,
+  pickTripNextStep,
+  resolveHostDisplay,
+  type ViewerIdentity,
+} from "@/lib/trip-card-display";
 import type { TripRoom } from "@/lib/types";
 
 const DELETABLE_PLANNING_STATUSES = new Set([
@@ -30,193 +40,160 @@ const DELETABLE_PLANNING_STATUSES = new Set([
 
 export function ActiveTripCard({
   trip,
+  currentUser,
   onDelete,
   onArchive,
 }: {
   trip: TripRoom;
+  currentUser: ViewerIdentity;
   onDelete?: (slug: string) => void;
   onArchive?: (slug: string) => void;
 }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [copiedInvite, setCopiedInvite] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    },
+    []
+  );
+
   const openVotes = trip.polls.filter((p) => p.status === "open").length;
-  const onboardedCount = trip.participants.filter((p) => p.quizCompleted).length;
+  const joinedCount = trip.participants.filter((p) => p.quizCompleted && !p.leftAt).length;
   const isBooked = trip.status === "booked" && openVotes === 0;
   const canDelete = Boolean(onDelete && DELETABLE_PLANNING_STATUSES.has(trip.status));
 
+  const { hostLabel, participants } = resolveHostDisplay(trip, currentUser);
+  const nextStep = pickTripNextStep(trip);
+  const coverGradient = pickCoverGradient(trip.slug, trip.coverGradient);
+  const dateLine = formatTripDateLine(trip.dateRangeLabel, trip.nightsCount);
+  const budgetLabel = formatCurrencyAmount(trip.budgetRule.floorCapComputed, trip.currency);
+  const pendingSlots = Math.max(0, trip.expectedGroupSize - participants.length);
+  const roomHref = `/dashboard/rooms/${encodeURIComponent(trip.slug)}`;
+
+  const handleCopyInvite = async () => {
+    const ok = await copyToClipboard(buildShortInviteUrl(trip.slug));
+    if (ok) {
+      setCopiedInvite(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedInvite(false), 2000);
+    }
+  };
+
   return (
-    <article className="flex flex-col rounded-xl bg-surface-container-lowest overflow-hidden shadow-sm hover:shadow-md transition-shadow border border-border-stone/40">
+    <article className="group flex flex-col rounded-2xl bg-surface-container-lowest overflow-hidden shadow-xs hover:shadow-md transition-all duration-200 ring-1 ring-border-stone/50">
       <div
-        className={`relative h-56 w-full bg-gradient-to-br ${trip.coverGradient} p-4 flex flex-col justify-between`}
+        className={`relative h-44 w-full bg-gradient-to-br ${coverGradient} p-4 flex flex-col justify-between overflow-hidden`}
       >
-        <div className="flex items-center justify-between gap-2">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.18),transparent_48%),linear-gradient(to_top,rgba(12,24,24,0.62),rgba(12,24,24,0.08)_55%,transparent)]"
+        />
+
+        <div className="relative z-10 flex items-center justify-between gap-2">
           <span
-            className={`px-3 py-1 rounded-full text-[11px] font-semibold shadow-sm flex items-center gap-1.5 ${
+            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md shadow-xs inline-flex items-center gap-1.5 ${
               isBooked
-                ? "bg-secondary-container text-on-secondary-container"
-                : "bg-surface-sandstone/95 text-on-surface"
+                ? "bg-secondary-container/95 text-on-secondary-container"
+                : "bg-surface-container-lowest/90 text-on-surface"
             }`}
           >
             {isBooked ? (
-              <CheckCircle2 className="w-3.5 h-3.5" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-secondary" />
             ) : (
               <span className="w-2 h-2 rounded-full bg-warning-ochre" />
             )}
             {isBooked
               ? "Booked & Confirmed"
-              : `In Planning · ${onboardedCount}/${trip.expectedGroupSize} Onboarded`}
+              : `Planning · ${joinedCount} of ${trip.expectedGroupSize} joined`}
           </span>
-          <span className="px-2.5 py-1 rounded-full bg-surface-container-lowest/90 text-on-surface text-[11px] font-semibold">
-            {trip.nightsCount} Nights
-          </span>
+
+          <TripCardOverflowMenu
+            tripTitle={trip.title}
+            copied={copiedInvite}
+            canArchive={Boolean(onArchive)}
+            canDelete={canDelete}
+            onCopyInvite={() => void handleCopyInvite()}
+            onArchive={onArchive ? () => onArchive(trip.slug) : undefined}
+            onRequestDelete={() => setConfirmingDelete(true)}
+          />
         </div>
 
-        <div className="text-white">
-          <div className="flex items-center gap-1 text-secondary-fixed text-xs font-medium mb-0.5">
-            <MapPin className="w-3.5 h-3.5" />
-            <span>{trip.locationSummary}</span>
+        <Link
+          href={roomHref}
+          className="relative z-10 text-white focus-visible:outline-none group/title"
+        >
+          <div className="flex items-center gap-1 text-white/85 text-xs font-medium mb-1">
+            <MapPin className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{trip.locationSummary}</span>
           </div>
-          <h3 className="font-display text-2xl font-bold tracking-tight">{trip.title}</h3>
-          <p className="text-xs text-white/90 mt-0.5">{trip.dateRangeLabel}</p>
-        </div>
+          <h3 className="font-display text-xl font-bold tracking-tight leading-snug line-clamp-2 group-hover/title:underline decoration-white/60 underline-offset-4">
+            {trip.title}
+          </h3>
+          <p className="text-xs text-white/85 mt-1 font-medium">{dateLine}</p>
+        </Link>
       </div>
 
-      <div className="p-5 flex flex-col gap-4 flex-1 justify-between">
-        <div className="flex flex-col gap-3.5">
-          <div className="flex items-center justify-between p-2.5 rounded-lg bg-surface-sandstone">
-            <div className="flex items-center gap-2.5">
-              <div className="flex -space-x-2">
-                {trip.participants.slice(0, 4).map((p) => (
+      <div className="p-4 sm:p-5 flex flex-col gap-3.5 flex-1 justify-between">
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-surface-sandstone/65">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex -space-x-2 shrink-0">
+                {participants.slice(0, 4).map((p) => (
                   <div
                     key={p.userId}
                     title={p.name}
-                    className="w-8 h-8 rounded-full bg-primary text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-surface-sandstone"
+                    className="w-8 h-8 rounded-full bg-primary text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-surface-container-lowest"
                   >
                     {p.initials}
                   </div>
                 ))}
-                {trip.participants.length < trip.expectedGroupSize && (
+                {pendingSlots > 0 && (
                   <div
-                    title="Invite Pending"
-                    className="w-8 h-8 rounded-full bg-surface-container text-on-surface-variant flex items-center justify-center ring-2 ring-surface-sandstone"
+                    title={`Waiting on ${pendingSlots} more`}
+                    className="w-8 h-8 rounded-full bg-surface-container-lowest border border-dashed border-border-stone text-on-surface-variant text-[10px] font-bold flex items-center justify-center"
                   >
-                    <Hourglass className="w-3.5 h-3.5" />
+                    +{pendingSlots}
                   </div>
                 )}
               </div>
-              <div className="flex flex-col">
-                <span className="font-display text-sm font-semibold text-on-surface">
-                  {trip.expectedGroupSize} Travelers
-                </span>
-                <span className="text-[11px] text-on-surface-variant">
-                  Host: {trip.organizerName}
-                </span>
+              <div className="min-w-0">
+                <div className="font-display text-sm font-semibold text-on-surface truncate">
+                  {trip.expectedGroupSize}{" "}
+                  {trip.expectedGroupSize === 1 ? "Traveler" : "Travelers"}
+                </div>
+                <div className="text-[11px] text-on-surface-variant truncate">{hostLabel}</div>
               </div>
             </div>
 
-            <div className="text-right">
-              <span className="text-[11px] text-on-surface-variant block">Floor Cap Target</span>
-              <span className="font-display text-sm font-bold text-primary tabular-nums">
-                ≤ €{trip.budgetRule.floorCapComputed.toLocaleString("en-US")}{" "}
+            <div className="text-right shrink-0">
+              <span className="text-[11px] text-on-surface-variant block">Budget target</span>
+              <span className="font-display text-sm font-bold text-on-surface tabular-nums">
+                ≤ {budgetLabel}
                 <span className="text-[11px] font-normal text-on-surface-variant">/pp</span>
               </span>
             </div>
           </div>
 
-          {openVotes > 0 ? (
-            <div className="p-3 rounded-lg bg-surface-container-low flex items-start gap-2.5">
-              <Bell className="w-4 h-4 text-warning-ochre shrink-0 mt-0.5" />
-              <div className="flex-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-on-surface">Next Milestone</span>
-                  <span className="text-[11px] font-semibold text-warning-ochre">
-                    {openVotes} Open Vote
-                  </span>
-                </div>
-                <p className="text-xs text-on-surface-variant mt-0.5">
-                  {trip.milestones[0]?.title || "Complete group activity consensus"}
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {trip.bookings.slice(0, 2).map((bk) => (
-                <div
-                  key={bk.id}
-                  className="flex items-center gap-2.5 p-2 rounded-lg bg-surface-container-low"
-                >
-                  <div className="w-8 h-8 rounded-md bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
-                    {bk.category === "flight" ? (
-                      <PlaneTakeoff className="w-4 h-4" />
-                    ) : (
-                      <Home className="w-4 h-4" />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-on-surface truncate">{bk.title}</div>
-                    <div className="text-[11px] text-on-surface-variant truncate">
-                      {bk.checkInLabel}
-                    </div>
-                  </div>
-                  <span className="text-[11px] font-semibold text-tertiary shrink-0">Locked</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="flex items-center justify-between text-[11px] text-on-surface-variant">
-            <span className="flex items-center gap-1">
-              <BadgeCheck className="w-4 h-4 text-tertiary-container" />
-              Floor-Bound Rule: Active
-            </span>
-            <span className="text-tertiary font-semibold">
-              {trip.itinerary.length} Days Cached Offline
-            </span>
-          </div>
+          <TripNextStepSection
+            nextStep={nextStep}
+            bookings={trip.bookings}
+            copied={copiedInvite}
+            onCopyInvite={() => void handleCopyInvite()}
+          />
         </div>
 
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2">
-            <Link
-              href={`/dashboard/rooms/${trip.slug}`}
-              className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-lg bg-primary-container text-white hover:bg-primary transition-colors font-display text-sm font-semibold shadow-sm"
-            >
-              <span>Open Trip Workspace</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-
-            {onArchive && (
-              <button
-                type="button"
-                title="Archive trip"
-                aria-label={`Archive ${trip.title}`}
-                onClick={() => onArchive(trip.slug)}
-                className="p-2.5 rounded-lg bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
-              >
-                <Archive className="w-4 h-4" />
-              </button>
-            )}
-
-            {canDelete && !confirmingDelete && (
-              <button
-                type="button"
-                title="Remove planning trip"
-                aria-label={`Remove ${trip.title}`}
-                onClick={() => setConfirmingDelete(true)}
-                className="p-2.5 rounded-lg bg-surface-container text-on-surface-variant hover:text-error hover:bg-error-container/30 transition-colors"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          {confirmingDelete && canDelete && (
-            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-error-container/25 border border-error/30 text-xs">
-              <span className="font-semibold text-error">Remove this planning trip?</span>
-              <div className="flex items-center gap-1.5">
+        <div className="flex flex-col gap-2 pt-1">
+          {confirmingDelete && canDelete ? (
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-error-container/30 border border-error/30 text-xs">
+              <span className="font-semibold text-error">Delete this trip permanently?</span>
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setConfirmingDelete(false)}
-                  className="px-2.5 py-1 rounded-md bg-surface-container-lowest text-on-surface font-medium hover:bg-surface-container"
+                  className="px-2.5 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-medium hover:bg-surface-container transition-colors"
                 >
                   Cancel
                 </button>
@@ -226,16 +203,48 @@ export function ActiveTripCard({
                     setConfirmingDelete(false);
                     onDelete?.(trip.slug);
                   }}
-                  className="px-2.5 py-1 rounded-md bg-error text-white font-semibold hover:opacity-90"
+                  className="px-2.5 py-1.5 rounded-lg bg-error text-white font-semibold hover:opacity-90 transition-opacity"
                 >
-                  Remove
+                  Delete
                 </button>
               </div>
             </div>
+          ) : (
+            <Link
+              href={roomHref}
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary text-white hover:bg-on-primary-fixed-variant transition-colors font-display text-sm font-semibold shadow-xs"
+            >
+              <span>Open trip room</span>
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+            </Link>
           )}
         </div>
       </div>
     </article>
+  );
+}
+
+export function PlanNextTripCard() {
+  return (
+    <Link
+      href="/"
+      className="group flex flex-col items-center justify-center text-center gap-3.5 p-8 min-h-[260px] rounded-2xl border border-dashed border-border-stone/80 bg-surface-container-lowest/50 hover:bg-surface-container-lowest hover:border-primary/50 hover:shadow-sm transition-all duration-200"
+    >
+      <div className="w-11 h-11 rounded-2xl bg-surface-sandstone text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center transition-colors">
+        <Plus className="w-5 h-5" />
+      </div>
+      <div className="space-y-1 max-w-[240px]">
+        <h3 className="font-display text-base font-bold text-on-surface">Plan another trip</h3>
+        <p className="text-xs text-on-surface-variant leading-relaxed">
+          Drop an idea and align dates, places, and private budgets with friends in 60 seconds.
+        </p>
+      </div>
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary group-hover:gap-1.5 transition-all">
+        <Compass className="w-3.5 h-3.5" />
+        <span>Start with Facie AI</span>
+        <ArrowRight className="w-3.5 h-3.5" />
+      </span>
+    </Link>
   );
 }
 
@@ -249,28 +258,43 @@ export function PastTripCard({
   onRestore?: (slug: string) => void;
 }) {
   const isArchived = trip.status === "archived";
+  const coverGradient = pickCoverGradient(trip.slug, trip.coverGradient);
+  const dateLine = formatTripDateLine(trip.dateRangeLabel, trip.nightsCount);
+  const budgetLabel = formatCurrencyAmount(trip.budgetRule.floorCapComputed, trip.currency);
+  const roomHref = `/dashboard/rooms/${encodeURIComponent(trip.slug)}`;
 
   return (
-    <article className="flex flex-col sm:flex-row rounded-xl bg-surface-container-lowest overflow-hidden shadow-sm border border-border-stone/40">
+    <article className="flex flex-col sm:flex-row rounded-2xl bg-surface-container-lowest overflow-hidden shadow-xs ring-1 ring-border-stone/50">
       <div
-        className={`sm:w-2/5 min-h-[160px] bg-gradient-to-br ${trip.coverGradient} p-3 flex flex-col justify-between`}
+        className={`relative sm:w-2/5 min-h-[150px] bg-gradient-to-br ${coverGradient} p-4 flex flex-col justify-between overflow-hidden`}
       >
-        <span className="self-start px-2.5 py-0.5 rounded-full bg-surface-container-lowest/90 text-on-surface text-[11px] font-semibold">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent"
+        />
+        <span className="relative z-10 self-start px-2.5 py-0.5 rounded-full bg-surface-container-lowest/90 text-on-surface text-[11px] font-semibold">
           {trip.regionLabel}
         </span>
-        <h3 className="sm:hidden font-display text-lg font-bold text-white">{trip.title}</h3>
+        <div className="relative z-10 sm:hidden text-white">
+          <h3 className="font-display text-lg font-bold leading-snug">{trip.title}</h3>
+          <p className="text-xs text-white/85">{dateLine}</p>
+        </div>
       </div>
 
-      <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <span className="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[11px] font-semibold flex items-center gap-1">
-              {isArchived ? <Archive className="w-3.5 h-3.5" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-              {isArchived ? "Archived" : "Settled & Completed"}
+      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[11px] font-semibold inline-flex items-center gap-1">
+              {isArchived ? (
+                <Archive className="w-3.5 h-3.5" />
+              ) : (
+                <CheckCircle2 className="w-3.5 h-3.5 text-secondary" />
+              )}
+              {isArchived ? "Archived" : "Completed"}
             </span>
             {trip.rating && (
-              <div className="flex items-center gap-1 text-warning-ochre text-sm font-bold">
-                <Star className="w-4 h-4 fill-warning-ochre" />
+              <div className="flex items-center gap-1 text-warning-ochre text-xs font-bold">
+                <Star className="w-3.5 h-3.5 fill-warning-ochre" />
                 <span>{trip.rating}</span>
                 <span className="text-[11px] text-on-surface-variant font-normal">/ 5</span>
               </div>
@@ -278,29 +302,31 @@ export function PastTripCard({
           </div>
 
           <div className="hidden sm:block">
-            <h3 className="font-display text-xl font-bold text-on-surface">{trip.title}</h3>
-            <p className="text-xs text-on-surface-variant">
-              {trip.locationSummary} · {trip.nightsCount} Days
+            <h3 className="font-display text-lg font-bold text-on-surface leading-snug">
+              {trip.title}
+            </h3>
+            <p className="text-xs text-on-surface-variant mt-0.5">
+              {trip.locationSummary} · {dateLine}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-surface-sandstone text-xs">
+          <div className="grid grid-cols-2 gap-2 px-3 py-2 rounded-xl bg-surface-sandstone/65 text-xs">
             <div>
-              <span className="text-[10px] text-on-surface-variant block">Spent Total</span>
+              <span className="text-[10px] text-on-surface-variant block">Budget target</span>
               <span className="font-display font-bold text-on-surface tabular-nums">
-                €{trip.budgetRule.floorCapComputed} / pp
+                {budgetLabel}/pp
               </span>
             </div>
             <div>
-              <span className="text-[10px] text-on-surface-variant block">Group</span>
+              <span className="text-[10px] text-on-surface-variant block">Travelers</span>
               <span className="font-display font-bold text-on-surface">
-                {trip.expectedGroupSize} Adventurers
+                {trip.expectedGroupSize} {trip.expectedGroupSize === 1 ? "person" : "people"}
               </span>
             </div>
           </div>
 
           {trip.settledSummary && (
-            <p className="text-xs text-tertiary flex items-center gap-1">
+            <p className="text-xs text-secondary flex items-center gap-1.5">
               <Wallet className="w-3.5 h-3.5 shrink-0" />
               <span>{trip.settledSummary}</span>
             </p>
@@ -309,18 +335,18 @@ export function PastTripCard({
 
         <div className="flex items-center gap-2">
           <Link
-            href={`/dashboard/rooms/${trip.slug}`}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2 px-4 rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-sandstone transition-colors font-display text-sm font-semibold"
+            href={roomHref}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3.5 rounded-xl bg-surface-container-high text-on-surface hover:bg-surface-sandstone transition-colors font-display text-xs sm:text-sm font-semibold"
           >
-            <span>View Trip Recap &amp; Expenses</span>
-            <Receipt className="w-4 h-4" />
+            <span>View trip recap</span>
+            <Receipt className="w-3.5 h-3.5" />
           </Link>
 
           {!isArchived && onArchive && (
             <button
               type="button"
               onClick={() => onArchive(trip.slug)}
-              className="inline-flex items-center gap-1.5 py-2 px-3 rounded-lg bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 py-2 px-3 rounded-xl bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors text-xs font-semibold"
             >
               <Archive className="w-3.5 h-3.5" />
               <span>Archive</span>
@@ -331,7 +357,7 @@ export function PastTripCard({
             <button
               type="button"
               onClick={() => onRestore(trip.slug)}
-              className="inline-flex items-center gap-1.5 py-2 px-3 rounded-lg bg-secondary-container text-on-secondary-container hover:opacity-90 transition-opacity text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 py-2 px-3 rounded-xl bg-secondary-container text-on-secondary-container hover:opacity-90 transition-opacity text-xs font-semibold"
             >
               <ArchiveRestore className="w-3.5 h-3.5" />
               <span>Restore</span>

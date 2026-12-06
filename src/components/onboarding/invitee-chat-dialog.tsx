@@ -373,23 +373,16 @@ export function InviteeChatDialog({
                       onSetAddingRestriction={setAddingRestriction}
                       onRestrictionInputChange={setRestrictionInput}
                       onAddRestriction={() => {
-                        if (!restrictionInput.trim()) return;
-                        setDraft((prev) => ({
-                          ...prev,
-                          customRestrictions: [...prev.customRestrictions, restrictionInput.trim()],
-                        }));
+                        const clean = restrictionInput.trim();
+                        if (!clean) return;
+                        setDraft((p) => ({ ...p, customRestrictions: [...p.customRestrictions, clean] }));
                         setRestrictionInput("");
                         setAddingRestriction(false);
                       }}
                       onConfirmStep={(step, summary) => advanceStep(summary, step, true)}
-                      onAuthVerified={(email) => {
-                        pendingAuthEmailRef.current = email;
-                      }}
+                      onAuthVerified={(email) => { pendingAuthEmailRef.current = email; }}
                       onCopySummary={async () => {
-                        const ok = await copyToClipboard(
-                          formatInviteeCopySummary(safeName, trip, draft, dateSummary)
-                        );
-                        if (ok) {
+                        if (await copyToClipboard(formatInviteeCopySummary(safeName, trip, draft, dateSummary))) {
                           setCopiedSummary(true);
                           window.setTimeout(() => setCopiedSummary(false), 2000);
                         }

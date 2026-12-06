@@ -373,6 +373,28 @@ export function InviteeCompleteCard({
   );
 }
 
+interface InviteeStepWidgetProps {
+  step: InviteeStep;
+  isCurrent: boolean;
+  trip: TripRoom;
+  draft: InviteeDraft;
+  onboardedCount: number;
+  dateSummary: string;
+  addingRestriction: boolean;
+  restrictionInput: string;
+  copiedSummary: boolean;
+  joinState: InviteeJoinState;
+  roomPath: string;
+  onRetryJoin: () => void;
+  onUpdateDraft: (updater: (d: InviteeDraft) => InviteeDraft) => void;
+  onSetAddingRestriction: (adding: boolean) => void;
+  onRestrictionInputChange: (val: string) => void;
+  onAddRestriction: () => void;
+  onConfirmStep: (step: InviteeStep, summaryLabel: string) => void;
+  onAuthVerified: (email: string) => void;
+  onCopySummary: () => void;
+}
+
 export function InviteeStepWidget({
   step,
   isCurrent,
@@ -393,27 +415,7 @@ export function InviteeStepWidget({
   onConfirmStep,
   onAuthVerified,
   onCopySummary,
-}: {
-  step: InviteeStep;
-  isCurrent: boolean;
-  trip: TripRoom;
-  draft: InviteeDraft;
-  onboardedCount: number;
-  dateSummary: string;
-  addingRestriction: boolean;
-  restrictionInput: string;
-  copiedSummary: boolean;
-  joinState: InviteeJoinState;
-  roomPath: string;
-  onRetryJoin: () => void;
-  onUpdateDraft: (updater: (d: InviteeDraft) => InviteeDraft) => void;
-  onSetAddingRestriction: (adding: boolean) => void;
-  onRestrictionInputChange: (val: string) => void;
-  onAddRestriction: () => void;
-  onConfirmStep: (step: InviteeStep, summaryLabel: string) => void;
-  onAuthVerified: (email: string) => void;
-  onCopySummary: () => void;
-}) {
+}: InviteeStepWidgetProps) {
   if (step === "dates") {
     const refStart = trip.candidateWindows[0]?.start;
     const syncedWindows = trip.candidateWindows.map((win) => {

@@ -1,3 +1,8 @@
+import {
+  cleanDateRangeLabel,
+  computeNightsCount,
+  pickCoverGradient,
+} from "./trip-card-display";
 import type {
   DestinationCandidate,
   ItineraryDay,
@@ -359,6 +364,35 @@ function mapItinerary(
   }));
 }
 
+function resolveTripHeaderMeta(
+  trip: ConvexRoomSnapshot["trip"],
+  destinationCandidates: DestinationCandidate[],
+  participantCount: number
+) {
+  const firstWindow = trip.candidateWindows[0];
+  const dateRangeLabel = firstWindow?.label ? cleanDateRangeLabel(firstWindow.label) : "Dates TBD";
+  const nightsCount = computeNightsCount(
+    firstWindow?.start,
+    firstWindow?.end,
+    firstWindow?.label,
+    trip.itinerary?.length ?? 0
+  );
+  const locationSummary =
+    trip.locationSummary ||
+    trip.confirmedDestination ||
+    destinationCandidates.map((d) => d.name.split(",")[0]).join(" · ") ||
+    "Voting Open";
+  return {
+    firstWindow,
+    dateRangeLabel,
+    nightsCount,
+    locationSummary,
+    regionLabel: trip.regionLabel || trip.confirmedDestination || "Group Trip",
+    expectedGroupSize: trip.expectedGroupSize ?? Math.max(participantCount, 5),
+    currency: trip.budgetRule.currency || trip.tripBrief.currency || "EUR",
+  };
+}
+
 export function mapConvexSnapshotToTripRoom(snapshot: ConvexRoomSnapshot): TripRoom {
   const { trip } = snapshot;
   const participants = mapParticipants(snapshot.participants);
@@ -371,30 +405,24 @@ export function mapConvexSnapshotToTripRoom(snapshot: ConvexRoomSnapshot): TripR
       : "sunny",
   }));
 
-  const firstWindow = trip.candidateWindows[0];
-  const dateRangeLabel = firstWindow?.label.replace(/^Window \d+:\s*/i, "") || "Dates TBD";
-  const expectedGroupSize = trip.expectedGroupSize ?? Math.max(participants.length, 5);
+  const meta = resolveTripHeaderMeta(trip, destinationCandidates, participants.length);
 
   return {
     convexId: trip._id,
     slug: trip.inviteSlug,
     title: trip.title,
-    regionLabel: trip.regionLabel || trip.confirmedDestination || "Group Trip",
-    locationSummary:
-      trip.locationSummary ||
-      trip.confirmedDestination ||
-      destinationCandidates.map((d) => d.name.split(",")[0]).join(" · ") ||
-      "Voting Open",
-    dateRangeLabel,
-    nightsCount: 7,
+    regionLabel: meta.regionLabel,
+    locationSummary: meta.locationSummary,
+    dateRangeLabel: meta.dateRangeLabel,
+    nightsCount: meta.nightsCount,
     synopsis: trip.synopsis || trip.tripBrief.rawPrompt,
-    coverGradient: "from-primary/90 via-secondary/80 to-tertiary/80",
+    coverGradient: pickCoverGradient(trip.inviteSlug),
     organizerId: trip.organizerId,
     organizerName: trip.organizerName,
     hostNote: trip.hostNote || `Welcome to ${trip.title}!`,
-    expectedGroupSize,
+    expectedGroupSize: meta.expectedGroupSize,
     status: trip.status,
-    currency: trip.budgetRule.currency || trip.tripBrief.currency || "EUR",
+    currency: meta.currency,
     tripBriefPrompt: trip.tripBrief.rawPrompt,
     candidateWindows: trip.candidateWindows,
     destinationCandidates,
@@ -404,8 +432,8 @@ export function mapConvexSnapshotToTripRoom(snapshot: ConvexRoomSnapshot): TripR
       floorCapComputed: trip.budgetRule.targetRangeMax,
     },
     participants,
-    itinerary: mapItinerary(trip.itinerary, firstWindow?.start || "2026-10-10"),
-    bookings: mapBookings(snapshot.bookings, nameByUserId, expectedGroupSize),
+    itinerary: mapItinerary(trip.itinerary, meta.firstWindow?.start || "2026-10-10"),
+    bookings: mapBookings(snapshot.bookings, nameByUserId, meta.expectedGroupSize),
     transportLegs: mapTransportLegs(snapshot.transportLegs),
     polls: mapPolls(snapshot.polls, nameByUserId),
     milestones: snapshot.milestones.map((m) => ({
