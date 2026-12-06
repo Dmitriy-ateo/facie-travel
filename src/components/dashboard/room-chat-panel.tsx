@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AtSign, Lock, MessageCircle, Send, Sparkles } from "lucide-react";
 import {
   ChatMessageList,
@@ -147,27 +147,39 @@ function RoomChatComposer({
   );
 }
 
-export function RoomChatPanel({
-  trip,
-  currentUser,
-  effectiveUserId,
-  isOrganizer,
-  onVote,
-  onLockWinner,
-  onSendMessage,
-  onAskCoOrganizer,
-  onConfirmExpense,
-}: {
+interface RoomChatPanelProps {
   trip: TripRoom;
   currentUser: ViewerIdentity;
   effectiveUserId: string;
   isOrganizer: boolean;
+  layout?: "rail" | "inbox";
+  headerTitle?: string;
+  headerSubtitle?: string;
+  headerLeading?: ReactNode;
+  headerActions?: ReactNode;
   onVote: (pollId: string, optionId: string) => void;
   onLockWinner: (pollId: string) => void;
   onSendMessage: (content: string, asAi?: boolean) => void;
   onAskCoOrganizer: (prompt: string) => Promise<{ error?: string }>;
   onConfirmExpense: (draft: NaturalExpenseDraft) => void;
-}) {
+}
+
+export function RoomChatPanel({
+  trip,
+  currentUser,
+  effectiveUserId,
+  isOrganizer,
+  layout = "rail",
+  headerTitle,
+  headerSubtitle,
+  headerLeading,
+  headerActions,
+  onVote,
+  onLockWinner,
+  onSendMessage,
+  onAskCoOrganizer,
+  onConfirmExpense,
+}: RoomChatPanelProps) {
   const [chatInput, setChatInput] = useState("");
   const [aiThinking, setAiThinking] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -257,45 +269,65 @@ export function RoomChatPanel({
     );
   };
 
+  const isInbox = layout === "inbox";
+
   return (
-    <div className="bg-surface-container-lowest rounded-2xl shadow-xs ring-1 ring-border-stone/50 flex flex-col h-[580px] overflow-hidden">
-      <div className="px-4 py-3 bg-surface-sandstone/50 border-b border-border-stone/50 flex items-center justify-between gap-2">
+    <div
+      className={`bg-surface-container-lowest flex flex-col overflow-hidden ${
+        isInbox
+          ? "h-full"
+          : "rounded-2xl shadow-xs ring-1 ring-border-stone/50 h-[580px]"
+      }`}
+    >
+      <div className="px-4 py-3 bg-surface-sandstone/40 border-b border-border-stone/50 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/60 text-primary flex items-center justify-center shrink-0">
-            <MessageCircle className="w-4 h-4" />
-          </div>
+          {headerLeading}
+          {!isInbox && (
+            <div className="w-8 h-8 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/60 text-primary flex items-center justify-center shrink-0">
+              <MessageCircle className="w-4 h-4" />
+            </div>
+          )}
           <div className="min-w-0">
-            <div className="font-display text-sm font-bold text-on-surface leading-tight">
-              Trip Chat
+            <div className="font-display text-sm font-bold text-on-surface leading-tight truncate">
+              {headerTitle || "Trip Chat"}
             </div>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <div className="flex -space-x-1.5">
-                {participants.slice(0, 3).map((p) => (
-                  <span
-                    key={p.userId}
-                    title={p.name}
-                    className="w-4 h-4 rounded-full bg-primary text-white text-[8px] font-bold flex items-center justify-center ring-1 ring-surface-container-lowest"
-                  >
-                    {p.initials}
-                  </span>
-                ))}
+            {headerSubtitle ? (
+              <div className="text-[11px] text-on-surface-variant truncate mt-0.5">
+                {headerSubtitle}
               </div>
-              <span className="text-[11px] text-on-surface-variant truncate">
-                {activeCount} {activeCount === 1 ? "traveler" : "travelers"}
-              </span>
-            </div>
+            ) : (
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <div className="flex -space-x-1.5">
+                  {participants.slice(0, 3).map((p) => (
+                    <span
+                      key={p.userId}
+                      title={p.name}
+                      className="w-4 h-4 rounded-full bg-primary text-white text-[8px] font-bold flex items-center justify-center ring-1 ring-surface-container-lowest"
+                    >
+                      {p.initials}
+                    </span>
+                  ))}
+                </div>
+                <span className="text-[11px] text-on-surface-variant truncate">
+                  {activeCount} {activeCount === 1 ? "traveler" : "travelers"}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={insertFacieMention}
-          title="Mention @facie to ask AI for help"
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container/75 hover:bg-secondary-container text-on-secondary-container text-[11px] font-semibold transition-colors shrink-0"
-        >
-          <Sparkles className="w-3 h-3" />
-          <span>@facie</span>
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={insertFacieMention}
+            title="Mention @facie to ask AI for help"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container/75 hover:bg-secondary-container text-on-secondary-container text-[11px] font-semibold transition-colors shrink-0"
+          >
+            <Sparkles className="w-3 h-3" />
+            <span>@facie</span>
+          </button>
+          {headerActions}
+        </div>
       </div>
 
       <div ref={feedRef} className="flex-1 overflow-y-auto p-3.5 flex flex-col gap-3 text-[13px]">
