@@ -438,7 +438,7 @@ export function StaySearchStudio({
     onSaveCandidate({
       category: "accommodation",
       title: c.title,
-      provider: c.providerLabel,
+      provider: c.compareLinks?.[0]?.partnerLabel || "Booking.com",
       status: "proposed",
       startDateIso: result?.query.checkIn || checkIn || undefined,
       endDateIso: result?.query.checkOut || checkOut || undefined,

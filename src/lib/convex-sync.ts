@@ -452,16 +452,20 @@ export function syncEnsureShortCodeToConvex(
   }
 }
 
-function isTransientActionConnectionError(err: unknown): boolean {
+export function isTransientActionConnectionError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err ?? "");
   return /connection lost|in flight|websocket|network|failed to fetch/i.test(msg);
 }
 
-function formatActionError(err: unknown, fallback: string): string {
+export function formatActionError(
+  err: unknown,
+  fallback: string,
+  transientMessage = "Reconnected to your trip room — please tap again to retry."
+): string {
   const raw = err instanceof Error ? err.message : "";
   if (!raw) return fallback;
   if (isTransientActionConnectionError(err)) {
-    return "Reconnected to your trip room — please tap again to retry.";
+    return transientMessage;
   }
   const cleaned = raw
     .replace(/^\[CONVEX [^\]]+\]\s*/i, "")
@@ -470,12 +474,23 @@ function formatActionError(err: unknown, fallback: string): string {
   return cleaned || fallback;
 }
 
-async function runActionWithReconnectRetry<T>(invoke: () => Promise<T>): Promise<T> {
+export async function runActionWithReconnectRetry<T>(
+  invoke: () => Promise<T>,
+  options?: { maxElapsedMsForRetry?: number; retryDelayMs?: number }
+): Promise<T> {
+  const startedAt = Date.now();
   try {
     return await invoke();
   } catch (err) {
     if (!isTransientActionConnectionError(err)) throw err;
-    await new Promise((resolve) => setTimeout(resolve, 900));
+    const elapsedMs = Date.now() - startedAt;
+    if (
+      typeof options?.maxElapsedMsForRetry === "number" &&
+      elapsedMs >= options.maxElapsedMsForRetry
+    ) {
+      throw err;
+    }
+    await new Promise((resolve) => setTimeout(resolve, options?.retryDelayMs ?? 900));
     return invoke();
   }
 }
@@ -489,19 +504,27 @@ export async function askCoOrganizerViaConvex(
     return { error: "Sign in to a live Convex trip room to use Facie Co-Organizer AI." };
   }
   const tripId = trip.convexId;
+  const startedAt = Date.now();
   try {
-    const res = await runActionWithReconnectRetry(() =>
-      client.action(askCoOrganizerRef, { tripId, prompt })
+    const res = await runActionWithReconnectRetry(
+      () => client.action(askCoOrganizerRef, { tripId, prompt }),
+      { maxElapsedMsForRetry: 2500 }
     );
     if (!res?.reply) {
       return { error: "Facie AI returned an empty response. Please try again." };
     }
     return { reply: res.reply };
   } catch (err) {
+    const elapsedMs = Date.now() - startedAt;
+    const transientCopy =
+      elapsedMs >= 2500
+        ? "Connection refreshed while Facie was replying — wait a moment or ask again if no reply appears."
+        : "Reconnected to your trip room — please tap again to retry.";
     return {
       error: formatActionError(
         err,
-        "Facie AI could not respond right now. Please try again."
+        "Facie AI could not respond right now. Please try again.",
+        transientCopy
       ),
     };
   }

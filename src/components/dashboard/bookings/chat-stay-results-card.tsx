@@ -80,7 +80,7 @@ export function ChatStayResultsCard({
     onSaveCandidate({
       category: "accommodation",
       title: c.title,
-      provider: c.providerLabel,
+      provider: c.compareLinks?.[0]?.partnerLabel || "Booking.com",
       status: "proposed",
       startDateIso: payload.checkIn,
       endDateIso: payload.checkOut,
@@ -133,6 +133,11 @@ export function ChatStayResultsCard({
 
       {payload.candidates.length > 0 && (
         <div className="flex flex-col gap-2">
+          {payload.isSandbox && (
+            <p className="text-[10px] leading-snug text-on-surface-variant bg-surface-sandstone/55 rounded-lg px-2.5 py-1.5">
+              Sandbox preview prices — check live dates on Booking, Expedia, or Agoda.
+            </p>
+          )}
           {payload.candidates.slice(0, 4).map((c) => {
             const saved = isAlreadySaved(c);
             return (
