@@ -1,0 +1,213 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowRight, Home, PlaneTakeoff, Route, Vote, Zap } from "lucide-react";
+import { buildDestinationShortlist } from "@/lib/room-overview-guide";
+import type { TripRoom } from "@/lib/types";
+
+export function RoomHighlightsSection({ trip, basePath }: { trip: TripRoom; basePath: string }) {
+  const openPolls = trip.polls.filter((p) => p.status === "open");
+  const shortlist = buildDestinationShortlist(trip);
+  const totalKm = trip.transportLegs.reduce((s, l) => s + l.distanceKm, 0);
+  const routeStops = Array.from(new Set(trip.itinerary.map((d) => d.locationTag)));
+  const hasActionItems = trip.milestones.length > 0 || openPolls.length > 0;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {hasActionItems && (
+        <section className="rounded-2xl bg-surface-container-lowest p-5 shadow-xs ring-1 ring-border-stone/50 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-sm font-bold text-on-surface">Needs group input</h2>
+            {openPolls.length > 0 && (
+              <span className="px-2.5 py-0.5 rounded-full bg-warning-ochre/15 text-warning-ochre text-[11px] font-semibold">
+                {openPolls.length} open {openPolls.length === 1 ? "vote" : "votes"}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-col gap-2">
+            {trip.milestones.length > 0
+              ? trip.milestones.map((ms) => (
+                  <div
+                    key={ms.id}
+                    className="p-3 rounded-xl bg-surface-sandstone/50 flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-7 h-7 rounded-lg bg-warning-ochre/15 text-warning-ochre flex items-center justify-center shrink-0">
+                        {ms.type === "open_vote" ? (
+                          <Vote className="w-3.5 h-3.5" />
+                        ) : (
+                          <Zap className="w-3.5 h-3.5" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-on-surface truncate">
+                          {ms.title}
+                        </div>
+                        <div className="text-[11px] text-on-surface-variant truncate">
+                          {ms.description}
+                        </div>
+                      </div>
+                    </div>
+                    {ms.type === "open_vote" && ms.linkedPollId && (
+                      <a
+                        href={`#poll-${ms.linkedPollId}`}
+                        onClick={() => window.dispatchEvent(new Event("facie:open-coorganizer"))}
+                        className="shrink-0 px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant transition-colors"
+                      >
+                        Vote
+                      </a>
+                    )}
+                  </div>
+                ))
+              : openPolls.map((poll) => (
+                  <div
+                    key={poll.id}
+                    className="p-3 rounded-xl bg-surface-sandstone/50 flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-7 h-7 rounded-lg bg-warning-ochre/15 text-warning-ochre flex items-center justify-center shrink-0">
+                        <Vote className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-on-surface truncate">
+                          {poll.title}
+                        </div>
+                        <div className="text-[11px] text-on-surface-variant truncate">
+                          {poll.options.length} options · {poll.closingLabel}
+                        </div>
+                      </div>
+                    </div>
+                    <a
+                      href={`#poll-${poll.id}`}
+                      onClick={() => window.dispatchEvent(new Event("facie:open-coorganizer"))}
+                      className="shrink-0 px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant transition-colors"
+                    >
+                      Vote
+                    </a>
+                  </div>
+                ))}
+          </div>
+        </section>
+      )}
+
+      {trip.bookings.length > 0 && (
+        <section className="rounded-2xl bg-surface-container-lowest p-5 shadow-xs ring-1 ring-border-stone/50 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-sm font-bold text-on-surface">Confirmed bookings</h2>
+            <Link
+              href={`${basePath}/bookings`}
+              className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
+            >
+              <span>All bookings</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {trip.bookings.slice(0, 4).map((bk) => (
+              <div
+                key={bk.id}
+                className="flex items-center gap-2.5 p-3 rounded-xl bg-surface-container-low border border-border-stone/40"
+              >
+                <div className="w-8 h-8 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+                  {bk.category === "flight" ? (
+                    <PlaneTakeoff className="w-4 h-4" />
+                  ) : (
+                    <Home className="w-4 h-4" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-semibold text-on-surface truncate">{bk.title}</div>
+                  <div className="text-[11px] text-on-surface-variant truncate">
+                    {bk.checkInLabel}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {routeStops.length > 0 ? (
+        <section className="rounded-2xl bg-surface-container-lowest p-5 shadow-xs ring-1 ring-border-stone/50 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Route className="w-4 h-4 text-primary" />
+              <h2 className="font-display text-sm font-bold text-on-surface">Planned route</h2>
+              <span className="text-[11px] text-on-surface-variant">
+                {totalKm > 0 ? `~${totalKm} km · ` : ""}
+                {trip.itinerary.length} {trip.itinerary.length === 1 ? "day" : "days"}
+              </span>
+            </div>
+            <Link
+              href={`${basePath}/schedule`}
+              className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
+            >
+              <span>Open schedule</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {routeStops.map((stop, idx) => (
+              <div key={stop} className="flex items-center gap-1.5 shrink-0">
+                <span className="px-2.5 py-1 rounded-lg bg-surface-sandstone text-on-surface text-xs font-medium">
+                  {stop}
+                </span>
+                {idx < routeStops.length - 1 && (
+                  <ArrowRight className="w-3.5 h-3.5 text-on-surface-variant" />
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : (
+        shortlist.length > 0 && (
+          <section className="rounded-2xl bg-surface-container-lowest p-5 shadow-xs ring-1 ring-border-stone/50 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-sm font-bold text-on-surface">
+                  Destination shortlist
+                </h2>
+                <p className="text-[11px] text-on-surface-variant">
+                  Friends vote on these during their 60-second invite
+                </p>
+              </div>
+              <Link
+                href={`${basePath}/participants`}
+                className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 shrink-0"
+              >
+                <span>Compare votes</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {shortlist.slice(0, 6).map((dest) => (
+                <div
+                  key={dest.id}
+                  className={`px-3.5 py-2.5 rounded-xl border transition-colors ${
+                    dest.isTopPick
+                      ? "bg-secondary-container/35 border-secondary/30"
+                      : "bg-surface-container-low border-border-stone/50"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-on-surface truncate">
+                      {dest.name.split(",")[0]}
+                    </span>
+                    {dest.votes > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-surface-container-lowest text-secondary text-[10px] font-bold shrink-0">
+                        {dest.votes} {dest.votes === 1 ? "vote" : "votes"}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-on-surface-variant truncate mt-0.5">
+                    {dest.subRegion || dest.estimateLabel}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )
+      )}
+    </div>
+  );
+}
