@@ -7,14 +7,21 @@ import {
   Calendar,
   CheckCircle2,
   FileDown,
+  LayoutGrid,
   Link2,
   Lock,
   Plus,
-  Sparkles,
+  Search,
+  Table2,
   Users,
 } from "lucide-react";
 import { AddBookingModal, VoucherQrModal } from "@/components/dashboard/bookings/booking-modals";
+import { formatCompactCurrency } from "@/components/dashboard/bookings/booking-ui-tokens";
 import { ConfirmedReservationsView } from "@/components/dashboard/bookings/confirmed-reservations-view";
+import {
+  ShortlistCompareTable,
+  ShortlistHighlightsStrip,
+} from "@/components/dashboard/bookings/shortlist-compare-view";
 import {
   ConfirmStayModal,
   StayOptionEditorModal,
@@ -24,15 +31,14 @@ import { StaySearchStudio } from "@/components/dashboard/bookings/stay-search-dr
 import { detectPartnerFromUrl } from "@/lib/affiliate/deeplinks";
 import {
   canEditOrRemoveOption,
-  computeNetVotes,
   computePlannedGroupSize,
+  computeShortlistLeaders,
   deriveDefaultStaySearchParams,
   sortAndFilterShortlist,
   type ShortlistFilterMode,
   type ShortlistSortMode,
 } from "@/lib/stay-shortlist";
 import { useFacieStore } from "@/lib/store";
-import { formatCurrencyExact } from "@/lib/trip-card-display";
 import type { TripBooking } from "@/lib/types";
 
 function BookingsHeader({
@@ -61,7 +67,7 @@ function BookingsHeader({
   onOpenAddReservation: () => void;
 }) {
   return (
-    <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3.5">
+    <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
       <div className="flex flex-col gap-1.5 min-w-0">
         <h1 className="font-display text-2xl font-bold text-on-surface tracking-tight">
           Stays &amp; Bookings
@@ -77,7 +83,7 @@ function BookingsHeader({
           </span>
           {floorCap > 0 && (
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-container/70 text-on-secondary-container font-semibold">
-              <Lock className="w-3 h-3" />≤ {formatCurrencyExact(floorCap, currency)}/pp cap
+              <Lock className="w-3 h-3" />≤ {formatCompactCurrency(floorCap, currency)}/pp cap
             </span>
           )}
         </div>
@@ -161,7 +167,17 @@ function BookingsHeader({
   );
 }
 
-function QuickPasteUrlBar({ onSubmitUrl }: { onSubmitUrl: (url: string) => void }) {
+function DiscoveryActionBar({
+  finderOpen,
+  showFinderToggle,
+  onToggleFinder,
+  onSubmitUrl,
+}: {
+  finderOpen: boolean;
+  showFinderToggle: boolean;
+  onToggleFinder: () => void;
+  onSubmitUrl: (url: string) => void;
+}) {
   const [urlInput, setUrlInput] = useState("");
   const detected = urlInput.trim() ? detectPartnerFromUrl(urlInput) : null;
 
@@ -173,91 +189,58 @@ function QuickPasteUrlBar({ onSubmitUrl }: { onSubmitUrl: (url: string) => void 
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2.5 rounded-2xl bg-surface-sandstone/55 ring-1 ring-border-stone/60"
-    >
-      <div className="relative flex-1 flex items-center">
-        <Link2 className="w-4 h-4 text-secondary absolute left-3 pointer-events-none" />
-        <input
-          type="text"
-          value={urlInput}
-          onChange={(e) => setUrlInput(e.target.value)}
-          placeholder="Found a great spot? Paste an Airbnb, Booking, Vrbo, or hotel link to save for the group..."
-          aria-label="Paste listing URL to add to shortlist"
-          className="w-full pl-9 pr-24 py-2 rounded-xl bg-surface-container-lowest text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/30"
-        />
-        {detected && (
-          <span className="absolute right-2.5 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-bold">
-            {detected.label}
-          </span>
+    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/65 shadow-2xs">
+      <form onSubmit={handleSubmit} className="flex flex-1 items-center gap-2 min-w-0">
+        <div className="relative flex-1 flex items-center min-w-0">
+          <Link2 className="w-4 h-4 text-secondary absolute left-3 pointer-events-none" />
+          <input
+            type="text"
+            value={urlInput}
+            onChange={(e) => setUrlInput(e.target.value)}
+            placeholder="Paste an Airbnb, Booking, Vrbo, or hotel link to add..."
+            aria-label="Paste listing URL to add to shortlist"
+            className="w-full pl-9 pr-20 py-2 rounded-xl bg-surface-container-low/60 text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/25 focus:bg-surface-container-lowest"
+          />
+          {detected && (
+            <span className="absolute right-2 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-bold">
+              {detected.label}
+            </span>
+          )}
+        </div>
+        {urlInput.trim() && (
+          <button
+            type="submit"
+            className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-on-surface text-surface-container-lowest text-xs font-semibold hover:bg-primary transition-colors shrink-0"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Save link</span>
+          </button>
         )}
-      </div>
-      <button
-        type="submit"
-        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-on-surface text-surface-container-lowest text-xs font-semibold hover:bg-primary transition-colors shrink-0"
-      >
-        <Plus className="w-3.5 h-3.5" />
-        <span>{urlInput.trim() ? "Save link to Shortlist" : "Add Manually"}</span>
-      </button>
-    </form>
-  );
-}
+      </form>
 
-function ShortlistCompareBanner({
-  shortlist,
-  currency,
-}: {
-  shortlist: TripBooking[];
-  currency: string;
-}) {
-  if (shortlist.length < 2) return null;
-  const sortedByVotes = [...shortlist].sort((a, b) => computeNetVotes(b) - computeNetVotes(a));
-  const topVoted = sortedByVotes[0];
-  const lowestPrice = [...shortlist].sort((a, b) => a.perPersonCost - b.perPersonCost)[0];
-  const topVotes = computeNetVotes(topVoted);
-  const tiedCount = sortedByVotes.filter((s) => computeNetVotes(s) === topVotes).length;
-  const voteLabel =
-    topVotes <= 0
-      ? "No votes yet"
-      : tiedCount > 1
-        ? `Tied (+${topVotes})`
-        : `+${topVotes} ${topVotes === 1 ? "vote" : "votes"}`;
-
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-      <div className="rounded-xl bg-secondary-container/45 ring-1 ring-secondary/25 px-3.5 py-2.5 flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-secondary flex items-center gap-1">
-            <Sparkles className="w-3 h-3" /> Leading Vote
-          </div>
-          <div className="text-xs font-bold text-on-surface truncate mt-0.5">
-            {tiedCount > 1 && topVotes > 0 ? `${tiedCount} options tied` : topVoted.title}
-          </div>
-        </div>
-        <span className="text-xs font-bold text-secondary shrink-0 tabular-nums">{voteLabel}</span>
-      </div>
-      <div className="rounded-xl bg-surface-sandstone/70 ring-1 ring-border-stone/50 px-3.5 py-2.5 flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-            Best Value
-          </div>
-          <div className="text-xs font-bold text-on-surface truncate mt-0.5">
-            {lowestPrice.title}
-          </div>
-        </div>
-        <span className="text-xs font-bold text-primary shrink-0 tabular-nums">
-          {formatCurrencyExact(lowestPrice.perPersonCost, lowestPrice.currency || currency)}/pp
-        </span>
-      </div>
+      {showFinderToggle && (
+        <button
+          type="button"
+          onClick={onToggleFinder}
+          aria-expanded={finderOpen}
+          className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors shrink-0 ${
+            finderOpen
+              ? "bg-surface-sandstone text-on-surface hover:bg-surface-container-high"
+              : "bg-primary text-white hover:bg-on-primary-fixed-variant shadow-2xs"
+          }`}
+        >
+          <Search className="w-3.5 h-3.5" />
+          <span>{finderOpen ? "Hide Stay Finder" : "Find More Stays"}</span>
+        </button>
+      )}
     </div>
   );
 }
 
 function ShortlistMiniGuide() {
   const steps = [
-    { num: "1", title: "Browse or ask @facie", desc: "Open any partner above with dates prefilled." },
-    { num: "2", title: "Paste top picks", desc: "Drop Airbnb, Booking, or Vrbo links above." },
+    { num: "1", title: "Browse or ask @facie", desc: "Search above or open any partner with dates prefilled." },
+    { num: "2", title: "Save top picks", desc: "Save results or paste any Airbnb, Booking, or Vrbo link." },
     { num: "3", title: "Vote & lock winner", desc: "Compare per-person cost, leave notes, and confirm." },
   ];
   return (
@@ -290,48 +273,201 @@ function ShortlistMiniGuide() {
   );
 }
 
+const FILTER_CHIPS: ReadonlyArray<{ mode: ShortlistFilterMode; label: string }> = [
+  { mode: "all", label: "All" },
+  { mode: "ai", label: "@facie" },
+  { mode: "crew", label: "Crew" },
+];
+
 function ShortlistToolbar({
   totalCount,
   filterMode,
   sortMode,
+  viewMode,
   onFilterChange,
   onSortChange,
+  onViewChange,
 }: {
   totalCount: number;
   filterMode: ShortlistFilterMode;
   sortMode: ShortlistSortMode;
+  viewMode: "cards" | "compare";
   onFilterChange: (mode: ShortlistFilterMode) => void;
   onSortChange: (mode: ShortlistSortMode) => void;
+  onViewChange: (mode: "cards" | "compare") => void;
 }) {
   if (totalCount === 0) return null;
   return (
-    <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
-      <h2 className="font-display text-base font-bold text-on-surface">
-        Group Shortlist ({totalCount})
-      </h2>
-      <div className="flex items-center gap-2">
-        <select
+    <div className="flex items-center justify-between gap-2.5 flex-wrap pt-0.5">
+      <div className="flex items-center gap-2.5 flex-wrap">
+        <h2 className="font-display text-base font-bold text-on-surface">Compare &amp; Vote</h2>
+        <div
+          role="group"
           aria-label="Filter shortlisted stays"
-          value={filterMode}
-          onChange={(e) => onFilterChange(e.target.value as ShortlistFilterMode)}
-          className="px-2.5 py-1.5 rounded-lg border border-border-stone bg-surface-container-lowest text-xs text-on-surface"
+          className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-surface-sandstone/65"
         >
-          <option value="all">All ({totalCount})</option>
-          <option value="ai">From @facie</option>
-          <option value="crew">From crew</option>
-        </select>
+          {FILTER_CHIPS.map((chip) => {
+            const active = filterMode === chip.mode;
+            return (
+              <button
+                key={chip.mode}
+                type="button"
+                onClick={() => onFilterChange(chip.mode)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                  active
+                    ? "bg-surface-container-lowest text-on-surface shadow-2xs"
+                    : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2">
         <select
           aria-label="Sort shortlisted stays"
           value={sortMode}
           onChange={(e) => onSortChange(e.target.value as ShortlistSortMode)}
-          className="px-2.5 py-1.5 rounded-lg border border-border-stone bg-surface-container-lowest text-xs text-on-surface"
+          className="px-2.5 py-1.5 rounded-lg border border-border-stone bg-surface-container-lowest text-xs font-medium text-on-surface"
         >
           <option value="votes">Top Voted</option>
           <option value="price_asc">Lowest /pp</option>
           <option value="rating">Highest Rated</option>
           <option value="recent">Newest</option>
         </select>
+
+        {totalCount >= 2 && (
+          <div
+            role="group"
+            aria-label="Shortlist view mode"
+            className="inline-flex items-center p-0.5 rounded-lg bg-surface-sandstone/65 ring-1 ring-border-stone/40"
+          >
+            <button
+              type="button"
+              onClick={() => onViewChange("cards")}
+              aria-pressed={viewMode === "cards"}
+              title="Card view"
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                viewMode === "cards"
+                  ? "bg-surface-container-lowest text-on-surface shadow-2xs"
+                  : "text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Cards</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onViewChange("compare")}
+              aria-pressed={viewMode === "compare"}
+              title="Side-by-side comparison table"
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                viewMode === "compare"
+                  ? "bg-surface-container-lowest text-on-surface shadow-2xs"
+                  : "text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              <Table2 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Compare</span>
+            </button>
+          </div>
+        )}
       </div>
+    </div>
+  );
+}
+
+function ShortlistItemsView({
+  shortlistCount,
+  visibleShortlist,
+  viewMode,
+  leaders,
+  floorCap,
+  currentUserId,
+  isOrganizer,
+  onResetFilter,
+  onVote,
+  onAddNote,
+  onDeleteNote,
+  onEdit,
+  onRemove,
+  onConfirm,
+}: {
+  shortlistCount: number;
+  visibleShortlist: TripBooking[];
+  viewMode: "cards" | "compare";
+  leaders: ReturnType<typeof computeShortlistLeaders>;
+  floorCap: number;
+  currentUserId: string;
+  isOrganizer: boolean;
+  onResetFilter: () => void;
+  onVote: (stayId: string, vote: "up" | "down" | "clear") => void;
+  onAddNote: (stayId: string, text: string) => void;
+  onDeleteNote: (stayId: string, noteId: string) => void;
+  onEdit: (stay: TripBooking) => void;
+  onRemove: (stayId: string) => void;
+  onConfirm: (stay: TripBooking) => void;
+}) {
+  if (shortlistCount === 0) return <ShortlistMiniGuide />;
+  if (visibleShortlist.length === 0) {
+    return (
+      <div className="rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/60 p-6 text-center flex flex-col items-center gap-2.5">
+        <p className="text-xs text-on-surface-variant">No shortlisted stays match this filter.</p>
+        <button
+          type="button"
+          onClick={onResetFilter}
+          className="px-3.5 py-1.5 rounded-lg bg-surface-sandstone text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors"
+        >
+          Show all options ({shortlistCount})
+        </button>
+      </div>
+    );
+  }
+  if (viewMode === "compare" && shortlistCount >= 2) {
+    return (
+      <ShortlistCompareTable
+        stays={visibleShortlist}
+        leaders={leaders}
+        floorCapPerPerson={floorCap}
+        currentUserId={currentUserId}
+        onVote={onVote}
+        onConfirm={onConfirm}
+      />
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      {visibleShortlist.map((stay) => {
+        const leaderState =
+          leaders.soleLeaderId === stay.id
+            ? "sole"
+            : leaders.tiedPairIds.has(stay.id)
+              ? "tied_pair"
+              : "none";
+        return (
+          <ShortlistStayCard
+            key={stay.id}
+            stay={stay}
+            leaderState={leaderState}
+            isBestValue={
+              leaders.lowestPerPerson >= 0 && stay.perPersonCost === leaders.lowestPerPerson
+            }
+            floorCapPerPerson={floorCap}
+            currentUserId={currentUserId}
+            isOrganizer={isOrganizer}
+            canEdit={canEditOrRemoveOption(stay, currentUserId, isOrganizer)}
+            onVote={(vote) => onVote(stay.id, vote)}
+            onAddNote={(text) => onAddNote(stay.id, text)}
+            onDeleteNote={(noteId) => onDeleteNote(stay.id, noteId)}
+            onEdit={() => onEdit(stay)}
+            onRemove={() => onRemove(stay.id)}
+            onConfirm={() => onConfirm(stay)}
+          />
+        );
+      })}
     </div>
   );
 }
@@ -355,6 +491,8 @@ export default function RoomBookingsPage() {
   const trip = getTripBySlug(slug);
 
   const [activeTab, setActiveTab] = useState<"shortlist" | "confirmed">("shortlist");
+  const [finderOverride, setFinderOverride] = useState<{ slug: string; open: boolean } | null>(null);
+  const [viewMode, setViewMode] = useState<"cards" | "compare">("cards");
   const [sortMode, setSortMode] = useState<ShortlistSortMode>("votes");
   const [filterMode, setFilterMode] = useState<ShortlistFilterMode>("all");
   const [editorOpen, setEditorOpen] = useState(false);
@@ -376,6 +514,7 @@ export default function RoomBookingsPage() {
     () => sortAndFilterShortlist(shortlistRaw, sortMode, filterMode),
     [shortlistRaw, sortMode, filterMode]
   );
+  const leaders = useMemo(() => computeShortlistLeaders(shortlistRaw), [shortlistRaw]);
 
   const handleStaySearch = useCallback(
     (p: Parameters<typeof searchStays>[1]) => searchStays(trip?.slug || slug, p),
@@ -391,10 +530,9 @@ export default function RoomBookingsPage() {
     trip.organizerId === currentUser.userId ||
     trip.participants.some((p) => p.userId === currentUser.userId && p.role === "organizer");
   const searchDefaults = deriveDefaultStaySearchParams(trip);
-  const topVoteScore =
-    shortlistRaw.length > 0 ? Math.max(...shortlistRaw.map((s) => computeNetVotes(s))) : 0;
-  const lowestPerPerson =
-    shortlistRaw.length > 1 ? Math.min(...shortlistRaw.map((s) => s.perPersonCost)) : -1;
+  const hasShortlist = shortlistRaw.length > 0;
+  const finderOpen =
+    finderOverride && finderOverride.slug === trip.slug ? finderOverride.open : !hasShortlist;
 
   const openNewStayModal = (initialUrl?: string) => {
     setEditingStay(null);
@@ -403,7 +541,7 @@ export default function RoomBookingsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <BookingsHeader
         dateRangeLabel={trip.dateRangeLabel}
         nightsCount={trip.nightsCount}
@@ -419,68 +557,65 @@ export default function RoomBookingsPage() {
       />
 
       {activeTab === "shortlist" ? (
-        <div className="flex flex-col gap-4">
-          <StaySearchStudio
-            key={trip.slug}
-            trip={trip}
-            existingBookings={trip.bookings}
-            onSearch={handleStaySearch}
-            onSaveCandidate={(input) => saveStayOption(trip.slug, input)}
+        <div className="flex flex-col gap-3.5">
+          <DiscoveryActionBar
+            finderOpen={finderOpen}
+            showFinderToggle={hasShortlist}
+            onToggleFinder={() => setFinderOverride({ slug: trip.slug, open: !finderOpen })}
+            onSubmitUrl={(url) => openNewStayModal(url || undefined)}
           />
 
-          <QuickPasteUrlBar onSubmitUrl={(url) => openNewStayModal(url || undefined)} />
+          {finderOpen && (
+            <StaySearchStudio
+              key={trip.slug}
+              trip={trip}
+              existingBookings={trip.bookings}
+              onSearch={handleStaySearch}
+              onSaveCandidate={(input) => saveStayOption(trip.slug, input)}
+              onClose={
+                hasShortlist ? () => setFinderOverride({ slug: trip.slug, open: false }) : undefined
+              }
+            />
+          )}
 
           <ShortlistToolbar
             totalCount={shortlistRaw.length}
             filterMode={filterMode}
             sortMode={sortMode}
+            viewMode={viewMode}
             onFilterChange={setFilterMode}
             onSortChange={setSortMode}
+            onViewChange={setViewMode}
           />
 
-          <ShortlistCompareBanner shortlist={shortlistRaw} currency={trip.currency} />
+          <ShortlistHighlightsStrip
+            shortlist={shortlistRaw}
+            leaders={leaders}
+            currency={trip.currency}
+            activeSort={sortMode}
+            onSelectSort={setSortMode}
+          />
 
-          {shortlistRaw.length === 0 ? (
-            <ShortlistMiniGuide />
-          ) : visibleShortlist.length === 0 ? (
-            <div className="rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/60 p-6 text-center flex flex-col items-center gap-2.5">
-              <p className="text-xs text-on-surface-variant">
-                No shortlisted stays match this filter.
-              </p>
-              <button
-                type="button"
-                onClick={() => setFilterMode("all")}
-                className="px-3.5 py-1.5 rounded-lg bg-surface-sandstone text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors"
-              >
-                Show all options ({shortlistRaw.length})
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3">
-              {visibleShortlist.map((stay) => (
-                <ShortlistStayCard
-                  key={stay.id}
-                  stay={stay}
-                  isTopVoted={topVoteScore > 0 && computeNetVotes(stay) === topVoteScore}
-                  isBestValue={lowestPerPerson >= 0 && stay.perPersonCost === lowestPerPerson}
-                  floorCapPerPerson={floorCap}
-                  currentUserId={currentUser.userId}
-                  isOrganizer={isOrganizer}
-                  canEdit={canEditOrRemoveOption(stay, currentUser.userId, isOrganizer)}
-                  onVote={(vote) => voteStayOption(trip.slug, stay.id, vote)}
-                  onAddNote={(text) => addStayNote(trip.slug, stay.id, text)}
-                  onDeleteNote={(noteId) => deleteStayNote(trip.slug, stay.id, noteId)}
-                  onEdit={() => {
-                    setEditingStay(stay);
-                    setPrefillUrl(undefined);
-                    setEditorOpen(true);
-                  }}
-                  onRemove={() => removeStayOption(trip.slug, stay.id)}
-                  onConfirm={() => setConfirmingStay(stay)}
-                />
-              ))}
-            </div>
-          )}
+          <ShortlistItemsView
+            shortlistCount={shortlistRaw.length}
+            visibleShortlist={visibleShortlist}
+            viewMode={viewMode}
+            leaders={leaders}
+            floorCap={floorCap}
+            currentUserId={currentUser.userId}
+            isOrganizer={isOrganizer}
+            onResetFilter={() => setFilterMode("all")}
+            onVote={(stayId, vote) => voteStayOption(trip.slug, stayId, vote)}
+            onAddNote={(stayId, text) => addStayNote(trip.slug, stayId, text)}
+            onDeleteNote={(stayId, noteId) => deleteStayNote(trip.slug, stayId, noteId)}
+            onEdit={(stay) => {
+              setEditingStay(stay);
+              setPrefillUrl(undefined);
+              setEditorOpen(true);
+            }}
+            onRemove={(stayId) => removeStayOption(trip.slug, stayId)}
+            onConfirm={setConfirmingStay}
+          />
 
           <p className="text-[11px] text-on-surface-variant/85 text-center pt-1">
             Partner links may earn Facie a small commission at no extra cost to you.

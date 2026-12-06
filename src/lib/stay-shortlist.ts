@@ -458,3 +458,57 @@ export function applyConfirmStayBooking(
 
   return { ...trip, bookings: nextBookings, expenses: nextExpenses };
 }
+
+export interface ShortlistLeaderSummary {
+  topVoteScore: number;
+  tiedAtTopCount: number;
+  soleLeaderId: string | null;
+  tiedPairIds: ReadonlySet<string>;
+  topVotedStay: TripBooking | null;
+  lowestPerPerson: number;
+  bestValueStay: TripBooking | null;
+  highestRatedStay: TripBooking | null;
+}
+
+/**
+ * Computes honest shortlist highlights so a 3+ way tie (e.g. 5 newly saved options
+ * each auto-upvoted to +1) never highlights every card as "Top Voted".
+ */
+export function computeShortlistLeaders(shortlist: TripBooking[]): ShortlistLeaderSummary {
+  if (shortlist.length === 0) {
+    return {
+      topVoteScore: 0,
+      tiedAtTopCount: 0,
+      soleLeaderId: null,
+      tiedPairIds: new Set(),
+      topVotedStay: null,
+      lowestPerPerson: -1,
+      bestValueStay: null,
+      highestRatedStay: null,
+    };
+  }
+  const byVotes = [...shortlist].sort((a, b) => computeNetVotes(b) - computeNetVotes(a));
+  const topVoteScore = computeNetVotes(byVotes[0]);
+  const topGroup = topVoteScore > 0 ? byVotes.filter((s) => computeNetVotes(s) === topVoteScore) : [];
+  const soleLeaderId = topGroup.length === 1 ? topGroup[0].id : null;
+  const tiedPairIds = new Set(topGroup.length === 2 ? topGroup.map((s) => s.id) : []);
+
+  const byPrice = [...shortlist].sort((a, b) => a.perPersonCost - b.perPersonCost);
+  const lowestPerPerson = shortlist.length > 1 ? byPrice[0].perPersonCost : -1;
+  const bestValueStay = shortlist.length > 1 ? byPrice[0] : null;
+
+  const rated = shortlist.filter((s) => typeof s.rating === "number");
+  const highestRatedStay =
+    rated.length > 0 ? [...rated].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))[0] : null;
+
+  return {
+    topVoteScore,
+    tiedAtTopCount: topGroup.length,
+    soleLeaderId,
+    tiedPairIds,
+    topVotedStay: byVotes[0] ?? null,
+    lowestPerPerson,
+    bestValueStay,
+    highestRatedStay,
+  };
+}

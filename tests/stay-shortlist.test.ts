@@ -9,8 +9,13 @@ import {
   applyVoteStayOption,
   canEditOrRemoveOption,
   computeNetVotes,
+  computeShortlistLeaders,
   sortAndFilterShortlist,
 } from "../src/lib/stay-shortlist";
+import {
+  formatCleanProviderLabel,
+  formatCompactCurrency,
+} from "../src/components/dashboard/bookings/booking-ui-tokens";
 import type { TripRoom } from "../src/lib/types";
 
 function makeBaseRoom(): TripRoom {
@@ -265,5 +270,55 @@ describe("collaborative stay shortlist workflow", () => {
       3000
     );
     expect(room.expenses).toHaveLength(1);
+  });
+
+  it("computes honest leaders without highlighting every card during 3+ way ties", () => {
+    let room = makeBaseRoom();
+    room = applySaveStayOption(
+      room,
+      { title: "Apollo Hotel", totalCost: 500, rating: 8.7 },
+      { userId: "user_org", name: "Dmytro" },
+      1000
+    );
+    room = applySaveStayOption(
+      room,
+      { title: "Crowne Plaza", totalCost: 610, rating: 8.8 },
+      { userId: "user_org", name: "Dmytro" },
+      1001
+    );
+    room = applySaveStayOption(
+      room,
+      { title: "Radisson Blu", totalCost: 715, rating: 9.1 },
+      { userId: "user_org", name: "Dmytro" },
+      1002
+    );
+
+    // All 3 newly saved options start tied at +1: none should be marked sole or tied_pair leader
+    const tiedThree = computeShortlistLeaders(room.bookings);
+    expect(tiedThree.tiedAtTopCount).toBe(3);
+    expect(tiedThree.soleLeaderId).toBeNull();
+    expect(tiedThree.tiedPairIds.size).toBe(0);
+    expect(tiedThree.bestValueStay?.title).toBe("Apollo Hotel");
+    expect(tiedThree.highestRatedStay?.title).toBe("Radisson Blu");
+
+    // Upvoting Apollo breaks the tie cleanly into a single Crew Favorite
+    room = applyVoteStayOption(room, room.bookings[0].id, "up", "user_guest");
+    const sole = computeShortlistLeaders(room.bookings);
+    expect(sole.soleLeaderId).toBe(room.bookings[0].id);
+    expect(sole.tiedAtTopCount).toBe(1);
+
+    // Upvoting Crowne Plaza creates a 2-way tie
+    room = applyVoteStayOption(room, room.bookings[1].id, "up", "user_guest");
+    const pair = computeShortlistLeaders(room.bookings);
+    expect(pair.soleLeaderId).toBeNull();
+    expect(pair.tiedPairIds.size).toBe(2);
+  });
+
+  it("sanitizes legacy provider labels and formats compact currency cleanly", () => {
+    expect(formatCleanProviderLabel("Booking.com · Live Rate")).toBe("Booking.com");
+    expect(formatCleanProviderLabel("LiteAPI · Sandbox Rate")).toBe("Booking.com");
+    expect(formatCleanProviderLabel("Airbnb")).toBe("Airbnb");
+    expect(formatCompactCurrency(1050, "EUR")).toBe("€1,050");
+    expect(formatCompactCurrency(251.03, "EUR")).toBe("€251.03");
   });
 });

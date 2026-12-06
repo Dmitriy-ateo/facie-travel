@@ -66,3 +66,34 @@ export function getProviderCoverGradient(provider: string): string {
   if (p.includes("agoda")) return "from-[#C9443A]/90 to-[#E06458]/80";
   return "from-primary/85 to-on-primary-fixed-variant/85";
 }
+
+/**
+ * Normalizes legacy persisted provider strings like "Booking.com · Live Rate"
+ * or "LiteAPI · Sandbox Rate" into a clean customer-facing partner name.
+ */
+export function formatCleanProviderLabel(provider: string | undefined): string {
+  const raw = (provider || "").trim();
+  if (!raw) return "Partner";
+  const base = raw.split("·")[0]?.trim() || raw;
+  if (/^liteapi$/i.test(base)) return "Booking.com";
+  return base;
+}
+
+/**
+ * Formats currency without trailing `.00` on whole amounts while keeping exact cents
+ * when fractional (e.g. `€1,050` instead of `€1,050.00`, but `€251.03` stays exact).
+ */
+export function formatCompactCurrency(amount: number, currency: string): string {
+  const safe = Number.isFinite(amount) ? amount : 0;
+  const isWhole = Math.abs(safe - Math.round(safe)) < 0.005;
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: currency || "EUR",
+      minimumFractionDigits: isWhole ? 0 : 2,
+      maximumFractionDigits: isWhole ? 0 : 2,
+    }).format(isWhole ? Math.round(safe) : safe);
+  } catch {
+    return `${currency || "EUR"} ${isWhole ? Math.round(safe) : safe.toFixed(2)}`;
+  }
+}
