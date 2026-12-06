@@ -257,6 +257,7 @@ async function executeStayToolPass(params: {
     nights: searchResult.nights,
     currency: searchResult.query.currency,
     sourceMode: searchResult.sourceMode,
+    isSandbox: searchResult.isSandbox,
     candidates: searchResult.candidates,
     partnerLinks: searchResult.partnerLinks,
     checkedAt: searchResult.checkedAt,

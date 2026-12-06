@@ -45,6 +45,7 @@ function parseStaySearchPayload(raw: Record<string, unknown> | undefined): StayS
     nights: typeof raw.nights === "number" ? raw.nights : 4,
     currency: typeof raw.currency === "string" ? raw.currency : "EUR",
     sourceMode: raw.sourceMode === "live_api" ? "live_api" : "affiliate_deeplinks",
+    isSandbox: raw.isSandbox === true,
     candidates,
     partnerLinks,
     checkedAt: typeof raw.checkedAt === "number" ? raw.checkedAt : 0,
@@ -175,12 +176,12 @@ export function ChatStayResultsCard({
                   )}
                 </div>
 
-                <div className="flex items-center gap-1.5 pt-0.5">
+                <div className="flex flex-col gap-1.5 pt-0.5">
                   <button
                     type="button"
                     disabled={saved}
                     onClick={() => handleSave(c)}
-                    className={`flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold transition-colors ${
+                    className={`w-full inline-flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold transition-colors ${
                       saved
                         ? "bg-secondary-container/70 text-on-secondary-container cursor-default"
                         : "bg-primary text-white hover:bg-on-primary-fixed-variant"
@@ -198,15 +199,26 @@ export function ChatStayResultsCard({
                       </>
                     )}
                   </button>
-                  <a
-                    href={`${c.goPath}?src=chat_card`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 py-1.5 px-2.5 rounded-lg bg-surface-container-lowest ring-1 ring-border-stone/70 text-[11px] font-semibold text-on-surface hover:bg-surface-container-high transition-colors"
-                  >
-                    <span>View</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
+                  <div className="flex items-center gap-1 flex-wrap">
+                    {(c.compareLinks?.length
+                      ? c.compareLinks.filter((l) => isSafeGoPath(l.goPath))
+                      : [{ partner: c.provider, partnerLabel: "Booking", dealId: c.dealId, goPath: c.goPath }]
+                    ).map((l) => (
+                      <a
+                        key={l.dealId}
+                        href={`${l.goPath}?src=chat_card`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 py-0.5 px-2 rounded-md bg-surface-container-lowest ring-1 ring-border-stone/70 text-[10px] font-semibold text-on-surface hover:bg-surface-container-high transition-colors"
+                      >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${getPartnerBrandStyle(l.partner).dotBg}`}
+                        />
+                        <span>{l.partnerLabel.replace(".com", "")}</span>
+                        <ExternalLink className="w-2.5 h-2.5 text-on-surface-variant" />
+                      </a>
+                    ))}
+                  </div>
                 </div>
               </div>
             );

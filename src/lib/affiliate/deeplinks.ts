@@ -294,6 +294,21 @@ export function buildMultiPartnerStayLinks(
   ];
 }
 
+export function buildCleanHotelSearchQuery(propertyTitle: string, cityName: string): string {
+  const cleanedTitle = propertyTitle
+    .replace(/,\s*a\s+[^,]+?\s+hotel/gi, "")
+    .replace(/\s+by\s+(?:ihg|marriott|hilton|wyndham)\b/gi, "")
+    .replace(/\s+/g, " ")
+    .replace(/,\s*$/, "")
+    .trim();
+  const cleanCity = cityName.trim();
+  if (!cleanCity) return cleanedTitle;
+  if (cleanedTitle.toLowerCase().includes(cleanCity.toLowerCase())) {
+    return cleanedTitle;
+  }
+  return `${cleanedTitle}, ${cleanCity}`;
+}
+
 export function buildPropertySearchDeepLink(
   propertyTitle: string,
   destination: string,
@@ -301,7 +316,7 @@ export function buildPropertySearchDeepLink(
   config: AffiliateConfig = {},
   subId?: string
 ): string {
-  const query = `${propertyTitle.trim()} ${destination.trim()}`.trim();
+  const query = buildCleanHotelSearchQuery(propertyTitle, destination);
   return buildBookingDeepLink({ ...params, destination: query }, config, subId);
 }
 

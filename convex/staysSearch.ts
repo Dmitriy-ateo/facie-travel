@@ -3,6 +3,7 @@
 import { actionGeneric, makeFunctionReference } from "convex/server";
 import { v } from "convex/values";
 import {
+  buildHotelCompareLinks,
   buildPartnerSearchLinks,
   computeBudgetFit,
   computeNights,
@@ -11,6 +12,13 @@ import {
   type AffiliatePartner,
   type StayQueryInput,
 } from "./affiliateLinks";
+
+export interface NormalizedCompareLink {
+  partner: AffiliatePartner;
+  partnerLabel: string;
+  dealId: string;
+  goPath: string;
+}
 
 export interface NormalizedStayCandidate {
   id: string;
@@ -34,6 +42,7 @@ export interface NormalizedStayCandidate {
   fitLabel: string;
   dealId: string;
   goPath: string;
+  compareLinks: NormalizedCompareLink[];
   externalUrl?: string;
   isLivePrice: boolean;
   priceCheckedAt: number;
@@ -53,6 +62,7 @@ export interface StaySearchOutput {
   query: StayQueryInput;
   nights: number;
   sourceMode: "live_api" | "affiliate_deeplinks";
+  isSandbox: boolean;
   candidates: NormalizedStayCandidate[];
   partnerLinks: NormalizedPartnerLink[];
   checkedAt: number;
@@ -207,6 +217,11 @@ function extractLiteRateDetails(item: LiteApiRateItem) {
   return { rawAmount, cancelTime, isRefundable };
 }
 
+interface MappedLiteCandidate {
+  candidate: NormalizedStayCandidate;
+  deals: Array<{ dealId: string; partner: string; targetUrl: string; summary: string }>;
+}
+
 function mapLiteRateToCandidate(params: {
   item: LiteApiRateItem;
   meta: LiteApiHotelSummary;
@@ -217,8 +232,9 @@ function mapLiteRateToCandidate(params: {
   floorCapPerPerson: number;
   config: AffiliateEnvConfig;
   tripSlug: string;
+  isSandbox: boolean;
   now: number;
-}): { candidate: NormalizedStayCandidate; targetUrl: string } | null {
+}): MappedLiteCandidate | null {
   const { rawAmount, cancelTime, isRefundable } = extractLiteRateDetails(params.item);
   if (typeof rawAmount !== "number" || !Number.isFinite(rawAmount) || rawAmount <= 0) {
     return null;
@@ -228,21 +244,35 @@ function mapLiteRateToCandidate(params: {
   const perPersonTotal = Math.round((totalCost / Math.max(1, params.query.guests)) * 100) / 100;
   const fit = computeBudgetFit(perPersonTotal, params.floorCapPerPerson);
   const roomLabel = `${params.roomsCount} ${params.roomsCount === 1 ? "room" : "rooms"}`;
-  const bookingLinks = buildPartnerSearchLinks(
-    { ...params.query, destination: `${params.meta.name} ${params.cityName}` },
+  const rawCompare = buildHotelCompareLinks(
+    params.meta.name,
+    params.cityName,
+    params.query,
     params.config,
     params.tripSlug
   );
-  const dealId = createDealId("booking");
+  const deals = rawCompare.map((link) => ({
+    dealId: createDealId(link.partner),
+    partner: link.partner,
+    targetUrl: link.targetUrl,
+    summary: params.meta.name,
+  }));
+  const compareLinks: NormalizedCompareLink[] = rawCompare.map((link, idx) => ({
+    partner: link.partner,
+    partnerLabel: link.partnerLabel,
+    dealId: deals[idx].dealId,
+    goPath: `/api/go/${deals[idx].dealId}`,
+  }));
+  const primaryDealId = deals[0].dealId;
   const stars = params.meta.stars ?? 0;
 
   return {
-    targetUrl: bookingLinks[0].targetUrl,
+    deals,
     candidate: {
       id: `lite_${params.meta.id}`,
       title: params.meta.name,
-      provider: "booking",
-      providerLabel: "Booking.com · Live Rate",
+      provider: "liteapi",
+      providerLabel: params.isSandbox ? "LiteAPI · Sandbox Rate" : "LiteAPI · Live Rate",
       propertyType: stars >= 4 ? "Boutique Hotel" : "Hotel & Suites",
       locationLabel: params.meta.address || params.meta.city || params.query.destination,
       imageUrl: params.meta.main_photo,
@@ -258,8 +288,9 @@ function mapLiteRateToCandidate(params: {
       amenities: isRefundable ? ["Free cancellation", roomLabel] : [roomLabel],
       fitStatus: fit.fitStatus,
       fitLabel: fit.fitLabel,
-      dealId,
-      goPath: `/api/go/${dealId}`,
+      dealId: primaryDealId,
+      goPath: `/api/go/${primaryDealId}`,
+      compareLinks,
       isLivePrice: true,
       priceCheckedAt: params.now,
     },
@@ -272,13 +303,14 @@ async function queryLiteApiStays(
   floorCapPerPerson: number,
   config: AffiliateEnvConfig,
   tripSlug: string
-): Promise<Array<{ candidate: NormalizedStayCandidate; targetUrl: string }>> {
+): Promise<{ items: MappedLiteCandidate[]; isSandbox: boolean }> {
   const apiKey = process.env.LITEAPI_API_KEY?.trim();
-  if (!apiKey || !query.checkIn || !query.checkOut) return [];
+  const isSandbox = Boolean(apiKey?.startsWith("sand_"));
+  if (!apiKey || !query.checkIn || !query.checkOut) return { items: [], isSandbox };
   try {
     const cityName = query.destination.split(",")[0]?.trim() || query.destination.trim();
     const hotels = await fetchLiteApiHotels(apiKey, query.destination.trim());
-    if (hotels.length === 0) return [];
+    if (hotels.length === 0) return { items: [], isSandbox };
 
     const roomsCount = Math.max(1, query.rooms ?? Math.ceil(query.guests / 2));
     const rateItems = await fetchLiteApiRates(
@@ -289,7 +321,7 @@ async function queryLiteApiStays(
     );
     const byId = new Map(hotels.map((h) => [h.id, h]));
     const now = Date.now();
-    const mapped: Array<{ candidate: NormalizedStayCandidate; targetUrl: string }> = [];
+    const mapped: MappedLiteCandidate[] = [];
 
     for (const item of rateItems) {
       const meta = item.hotelId ? byId.get(item.hotelId) : undefined;
@@ -304,15 +336,19 @@ async function queryLiteApiStays(
         floorCapPerPerson,
         config,
         tripSlug,
+        isSandbox,
         now,
       });
       if (entry) mapped.push(entry);
     }
 
-    return mapped.sort((a, b) => a.candidate.perPersonTotal - b.candidate.perPersonTotal).slice(0, 5);
+    return {
+      isSandbox,
+      items: mapped.sort((a, b) => a.candidate.perPersonTotal - b.candidate.perPersonTotal).slice(0, 5),
+    };
   } catch (err) {
     console.warn("[staysSearch] LiteAPI error:", err instanceof Error ? err.message : "unknown");
-    return [];
+    return { items: [], isSandbox };
   }
 }
 
@@ -384,7 +420,7 @@ export async function runStaySearchForRoom(
     return { ...link, dealId, goPath: `/api/go/${dealId}` };
   });
 
-  const liveResults = await queryLiteApiStays(
+  const { items: liveResults, isSandbox } = await queryLiteApiStays(
     query,
     nights,
     room.floorCapPerPerson,
@@ -392,15 +428,17 @@ export async function runStaySearchForRoom(
     room.tripSlug
   );
   for (const item of liveResults) {
-    dealsToStore.push({
-      dealId: item.candidate.dealId,
-      tripId,
-      tripSlug: room.tripSlug,
-      partner: item.candidate.provider,
-      targetUrl: item.targetUrl,
-      searchSummary: item.candidate.title,
-      expiresAt,
-    });
+    for (const deal of item.deals) {
+      dealsToStore.push({
+        dealId: deal.dealId,
+        tripId,
+        tripSlug: room.tripSlug,
+        partner: deal.partner,
+        targetUrl: deal.targetUrl,
+        searchSummary: deal.summary,
+        expiresAt,
+      });
+    }
   }
 
   if (dealsToStore.length > 0) {
@@ -411,6 +449,7 @@ export async function runStaySearchForRoom(
     query,
     nights,
     sourceMode: liveResults.length > 0 ? "live_api" : "affiliate_deeplinks",
+    isSandbox,
     candidates: liveResults.map((r) => r.candidate),
     partnerLinks,
     checkedAt: now,

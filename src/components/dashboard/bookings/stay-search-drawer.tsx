@@ -52,17 +52,26 @@ function LiveStayResultsGrid({
   if (result.candidates.length === 0) return null;
   return (
     <div className="flex flex-col gap-2.5 pt-3 border-t border-border-stone/45">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
         <h3 className="font-display text-sm font-bold text-on-surface">
-          Live stays in {result.query.destination} ({result.candidates.length})
+          Suggested stays in {result.query.destination} ({result.candidates.length})
         </h3>
         <span className="text-[11px] text-on-surface-variant">
           {result.nights}n · {result.query.guests} guests
         </span>
       </div>
+      {result.isSandbox && (
+        <p className="text-[11px] text-on-surface-variant bg-surface-sandstone/60 rounded-lg px-3 py-1.5">
+          Preview prices from LiteAPI sandbox — check live room availability across Booking.com,
+          Expedia, or Agoda before booking.
+        </p>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {result.candidates.map((c) => {
           const saved = isSaved(c);
+          const links = c.compareLinks?.length
+            ? c.compareLinks
+            : [{ partner: c.provider, partnerLabel: "Booking.com", dealId: c.dealId, goPath: c.goPath }];
           return (
             <div
               key={c.id}
@@ -106,12 +115,12 @@ function LiveStayResultsGrid({
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col gap-2">
                 <button
                   type="button"
                   disabled={saved}
                   onClick={() => onSave(c)}
-                  className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                  className={`w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-colors ${
                     saved
                       ? "bg-secondary-container text-on-secondary-container cursor-default"
                       : "bg-primary text-white hover:bg-on-primary-fixed-variant"
@@ -120,7 +129,7 @@ function LiveStayResultsGrid({
                   {saved ? (
                     <>
                       <BookmarkCheck className="w-3.5 h-3.5" />
-                      <span>Saved</span>
+                      <span>Saved to Shortlist</span>
                     </>
                   ) : (
                     <>
@@ -129,15 +138,24 @@ function LiveStayResultsGrid({
                     </>
                   )}
                 </button>
-                <a
-                  href={`${c.goPath}?src=search_drawer`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 py-2 px-3 rounded-lg bg-surface-container-lowest ring-1 ring-border-stone text-xs font-semibold text-on-surface hover:bg-surface-container-high"
-                >
-                  <span>View</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-[10px] text-on-surface-variant">Check dates on:</span>
+                  {links.map((l) => (
+                    <a
+                      key={l.dealId}
+                      href={`${l.goPath}?src=search_drawer`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-container-lowest ring-1 ring-border-stone/70 text-[10px] font-semibold text-on-surface hover:border-primary/40 hover:bg-surface-sandstone/70 transition-colors"
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${getPartnerBrandStyle(l.partner).dotBg}`}
+                      />
+                      <span>{l.partnerLabel.replace(".com", "")}</span>
+                      <ExternalLink className="w-2.5 h-2.5 text-on-surface-variant" />
+                    </a>
+                  ))}
+                </div>
               </div>
             </div>
           );

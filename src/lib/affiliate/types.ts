@@ -45,6 +45,13 @@ export interface PartnerDeepLink {
   monetized: boolean;
 }
 
+export interface CandidateCompareLink {
+  partner: AffiliatePartnerId;
+  partnerLabel: string;
+  dealId: string;
+  goPath: string;
+}
+
 export interface StayCandidate {
   id: string;
   title: string;
@@ -67,6 +74,7 @@ export interface StayCandidate {
   fitLabel: string;
   dealId: string;
   goPath: string;
+  compareLinks?: CandidateCompareLink[];
   externalUrl?: string;
   isLivePrice: boolean;
   priceCheckedAt: number;
@@ -76,6 +84,7 @@ export interface StaySearchResult {
   query: StaySearchParams;
   nights: number;
   sourceMode: "live_api" | "affiliate_deeplinks";
+  isSandbox?: boolean;
   candidates: StayCandidate[];
   partnerLinks: PartnerDeepLink[];
   checkedAt: number;
@@ -89,6 +98,7 @@ export interface StaySearchCardPayload {
   nights: number;
   currency: string;
   sourceMode: "live_api" | "affiliate_deeplinks";
+  isSandbox?: boolean;
   candidates: StayCandidate[];
   partnerLinks: PartnerDeepLink[];
   checkedAt: number;

@@ -267,6 +267,49 @@ export function buildPartnerSearchLinks(
   ];
 }
 
+export function buildCleanHotelSearchQuery(propertyTitle: string, cityName: string): string {
+  const cleanedTitle = propertyTitle
+    .replace(/,\s*a\s+[^,]+?\s+hotel/gi, "")
+    .replace(/\s+by\s+(?:ihg|marriott|hilton|wyndham)\b/gi, "")
+    .replace(/\s+/g, " ")
+    .replace(/,\s*$/, "")
+    .trim();
+  const cleanCity = cityName.trim();
+  if (!cleanCity) return cleanedTitle;
+  if (cleanedTitle.toLowerCase().includes(cleanCity.toLowerCase())) {
+    return cleanedTitle;
+  }
+  return `${cleanedTitle}, ${cleanCity}`;
+}
+
+export function buildHotelCompareLinks(
+  propertyTitle: string,
+  cityName: string,
+  query: StayQueryInput,
+  config: AffiliateEnvConfig,
+  subId?: string
+): Array<{ partner: AffiliatePartner; partnerLabel: string; targetUrl: string }> {
+  const cleanDest = buildCleanHotelSearchQuery(propertyTitle, cityName);
+  const scopedQuery: StayQueryInput = { ...query, destination: cleanDest, propertyType: "any" };
+  return [
+    {
+      partner: "booking",
+      partnerLabel: "Booking.com",
+      targetUrl: buildBookingUrl(scopedQuery, config, subId),
+    },
+    {
+      partner: "expedia",
+      partnerLabel: "Expedia",
+      targetUrl: buildExpediaUrl(scopedQuery, config, subId),
+    },
+    {
+      partner: "agoda",
+      partnerLabel: "Agoda",
+      targetUrl: buildAgodaUrl(scopedQuery, config, subId),
+    },
+  ];
+}
+
 export function createDealId(partner: string): string {
   const rand = Math.random().toString(36).slice(2, 8);
   const stamp = Date.now().toString(36).slice(-4);

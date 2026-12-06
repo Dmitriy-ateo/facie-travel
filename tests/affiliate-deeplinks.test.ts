@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildAgodaDeepLink,
   buildBookingDeepLink,
+  buildCleanHotelSearchQuery,
   buildExpediaDeepLink,
   buildMultiPartnerStayLinks,
   buildVrboDeepLink,
@@ -111,5 +112,18 @@ describe("affiliate deep-link builders & security validators", () => {
     expect(computeStayBudgetFit(250, 500).fitStatus).toBe("fits");
     expect(computeStayBudgetFit(420, 500).fitStatus).toBe("close");
     expect(computeStayBudgetFit(600, 500).fitStatus).toBe("above");
+  });
+
+  it("cleans hotel search queries without duplicating city names or noisy brand suffixes", () => {
+    expect(
+      buildCleanHotelSearchQuery(
+        "Grand Hotel River Park, a Luxury Collection Hotel, Bratislava",
+        "Bratislava"
+      )
+    ).toBe("Grand Hotel River Park, Bratislava");
+    expect(buildCleanHotelSearchQuery("Crowne Plaza Bratislava by IHG", "Bratislava")).toBe(
+      "Crowne Plaza Bratislava"
+    );
+    expect(buildCleanHotelSearchQuery("Hotel Sacher", "Vienna")).toBe("Hotel Sacher, Vienna");
   });
 });
