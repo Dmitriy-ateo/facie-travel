@@ -367,36 +367,29 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         }`}
       >
         {!isInRoom && (
-          <header className="sticky top-0 z-40 bg-surface/85 backdrop-blur-xl border-b border-border-stone/40">
-            <div className="h-16 w-full px-4 sm:px-8 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3 flex-1">
+          <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur-xl border-b border-border-stone/50">
+            <div className="h-14 w-full px-4 sm:px-8 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 flex-1 min-w-0">
                 <button
                   type="button"
                   aria-label="Open menu"
                   onClick={() => setDrawerOpen(true)}
-                  className="lg:hidden p-2 rounded-lg bg-surface-container text-on-surface"
+                  className="lg:hidden p-2 rounded-xl bg-surface-container-lowest/90 ring-1 ring-border-stone/60 text-on-surface"
                 >
-                  <Menu className="w-5 h-5" />
+                  <Menu className="w-4 h-4" />
                 </button>
-                <WorkspaceSearchBox />
+                <WorkspaceSearchBox enableShortcut />
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5 shrink-0">
                 <Link
                   href="/"
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-container text-on-primary font-display text-sm font-semibold hover:brightness-105 transition-all shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-container text-on-primary font-display text-xs sm:text-sm font-semibold hover:brightness-105 transition-all shadow-xs"
                 >
                   <Plus className="w-4 h-4" />
                   <span className="hidden sm:inline">New trip</span>
                 </Link>
                 <NotificationsButton />
-                <Link
-                  href="/dashboard/settings"
-                  aria-label="Open profile settings"
-                  className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary-container flex items-center justify-center text-white text-xs font-bold shadow-xs"
-                >
-                  {currentUser.initials}
-                </Link>
               </div>
             </div>
           </header>

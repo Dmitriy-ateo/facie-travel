@@ -3,19 +3,16 @@
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Bot, MessageCircle, Plus, X } from "lucide-react";
-import { useFacieStore } from "@/lib/store";
+import { Bot, MessageCircle, X } from "lucide-react";
+import { RoomHeader, type RoomTabItem } from "@/components/dashboard/room-header";
 import { RoomRightRail } from "@/components/dashboard/room-right-rail";
-import {
-  NotificationsButton,
-  WorkspaceSearchBox,
-} from "@/components/dashboard/workspace-header-tools";
+import { useFacieStore } from "@/lib/store";
 
 export default function TripRoomLayout({ children }: { children: ReactNode }) {
   const params = useParams<{ slug: string }>();
   const pathname = usePathname();
   const slug = params?.slug || "";
-  const { getTripBySlug, currentUser, isTripsLoading } = useFacieStore();
+  const { getTripBySlug, isTripsLoading } = useFacieStore();
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
 
   useEffect(() => {
@@ -47,77 +44,36 @@ export default function TripRoomLayout({ children }: { children: ReactNode }) {
       </main>
     );
   }
-  const basePath = `/dashboard/rooms/${slug}`;
 
-  const tabs = [
-    { href: basePath, label: "Overview", key: "overview" as const },
-    { href: `${basePath}/participants`, label: "Participants", key: "participants" as const },
-    { href: `${basePath}/transport`, label: "Transport", key: "transport" as const },
-    { href: `${basePath}/schedule`, label: "Schedule", key: "schedule" as const },
-    { href: `${basePath}/bookings`, label: "Bookings", key: "bookings" as const },
+  const basePath = `/dashboard/rooms/${encodeURIComponent(trip.slug)}`;
+  const rawBasePath = `/dashboard/rooms/${slug}`;
+
+  const tabs: RoomTabItem[] = [
+    { href: basePath, label: "Overview", key: "overview" },
+    { href: `${basePath}/participants`, label: "Participants", key: "participants" },
+    { href: `${basePath}/transport`, label: "Transport", key: "transport" },
+    { href: `${basePath}/schedule`, label: "Schedule", key: "schedule" },
+    { href: `${basePath}/bookings`, label: "Bookings", key: "bookings" },
   ];
 
   const activeTab =
-    tabs.find((t) => (t.key === "overview" ? pathname === basePath : pathname.startsWith(t.href))) ??
-    tabs[0];
+    tabs.find((t) =>
+      t.key === "overview"
+        ? pathname === basePath || pathname === rawBasePath
+        : pathname.startsWith(t.href) || pathname.startsWith(`${rawBasePath}/${t.key}`)
+    ) ?? tabs[0];
 
   const openPollCount = trip.polls.filter((p) => p.status === "open").length;
 
   return (
     <div className="flex flex-col flex-1 w-full">
-      {/* Dual-Row Sticky Room Header (matches all 5 room prototypes) */}
-      <header className="sticky top-0 z-40 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-        <div className="w-full px-4 sm:px-8 pt-2.5 flex flex-col gap-2">
-          {/* Row 1: Global Search + Actions */}
-          <div className="flex items-center justify-between gap-4">
-            <WorkspaceSearchBox compact />
-
-            <div className="flex items-center gap-2.5 shrink-0">
-              <Link
-                href="/"
-                className="flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-primary-container text-white font-display text-xs sm:text-sm font-semibold hover:bg-primary transition-colors"
-              >
-                <Plus className="w-4 h-4" />
-                <span className="hidden sm:inline">New trip</span>
-              </Link>
-              <NotificationsButton compact />
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold">
-                {currentUser.initials}
-              </div>
-            </div>
-          </div>
-
-          {/* Row 2: 5 Room Sub-Navigation Tabs + AI Active Badge */}
-          <div className="flex items-center justify-between border-b border-border-stone gap-4">
-            <nav className="flex items-center gap-2 overflow-x-auto no-scrollbar" aria-label="Trip room sections">
-              {tabs.map((tab) => {
-                const isActive = tab.key === activeTab.key;
-                return (
-                  <Link
-                    key={tab.key}
-                    href={tab.href}
-                    aria-current={isActive ? "page" : undefined}
-                    className={`pb-2 px-2.5 text-[13px] whitespace-nowrap transition-colors border-b-2 ${
-                      isActive
-                        ? "text-primary-container border-primary-container font-semibold"
-                        : "text-on-surface-variant border-transparent hover:text-on-surface font-medium"
-                    }`}
-                  >
-                    {tab.label}
-                  </Link>
-                );
-              })}
-            </nav>
-
-            <div className="hidden md:flex items-center gap-1.5 pb-2 shrink-0">
-              <span className="w-2 h-2 rounded-full bg-tertiary-container animate-pulse" />
-              <span className="text-[11px] font-semibold text-tertiary">
-                Facie AI Co-organizer Active
-              </span>
-            </div>
-          </div>
-        </div>
-      </header>
+      <RoomHeader
+        trip={trip}
+        tabs={tabs}
+        activeTabKey={activeTab.key}
+        openPollCount={openPollCount}
+        onOpenMobileCoOrganizer={() => setMobileChatOpen(true)}
+      />
 
       {/* Main 12-Column Split Workspace + Persistent Right Rail */}
       <main className="w-full px-4 sm:px-8 py-6 bg-background flex-1">

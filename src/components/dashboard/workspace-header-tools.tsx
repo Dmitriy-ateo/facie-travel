@@ -1,15 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { ArrowRight, Bell, CalendarDays, Search, Vote } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, Bell, CalendarDays, Search, Vote, X } from "lucide-react";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { useFacieStore } from "@/lib/store";
 
-export function WorkspaceSearchBox({ compact = false }: { compact?: boolean }) {
+export function WorkspaceSearchBox({
+  compact = false,
+  enableShortcut = false,
+}: {
+  compact?: boolean;
+  enableShortcut?: boolean;
+}) {
   const { trips } = useFacieStore();
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!enableShortcut) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        inputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [enableShortcut]);
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -27,7 +46,13 @@ export function WorkspaceSearchBox({ compact = false }: { compact?: boolean }) {
 
   return (
     <div
-      className="relative max-w-md w-full"
+      className={`relative transition-all duration-200 ${
+        compact
+          ? focused || query
+            ? "w-56 sm:w-68"
+            : "w-44 sm:w-56"
+          : "max-w-md w-full"
+      }`}
       onFocus={() => setFocused(true)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) {
@@ -35,19 +60,52 @@ export function WorkspaceSearchBox({ compact = false }: { compact?: boolean }) {
         }
       }}
     >
-      <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" />
+      <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" />
       <input
+        ref={inputRef}
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search trips, itineraries, flights..."
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            setQuery("");
+            inputRef.current?.blur();
+          }
+        }}
+        placeholder={compact ? "Search trips..." : "Search trips, itineraries, flights..."}
         aria-label="Search trips, itineraries, flights"
-        className={`w-full pl-9 pr-4 ${
-          compact ? "py-1.5" : "py-2"
-        } rounded-lg bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant text-[13px] focus:outline-none focus:ring-1 focus:ring-primary-container border border-border-stone/40`}
+        className={`w-full pl-8.5 ${
+          query ? "pr-8" : enableShortcut ? "pr-12" : "pr-3.5"
+        } ${
+          compact ? "py-1.5 text-xs" : "py-2 text-[13px]"
+        } rounded-xl bg-surface-container-lowest/90 text-on-surface placeholder:text-on-surface-variant/80 ring-1 ring-border-stone/60 hover:ring-border-stone focus:outline-none focus:ring-2 focus:ring-primary/30 focus:bg-surface-container-lowest transition-all`}
       />
+
+      {query ? (
+        <button
+          type="button"
+          aria-label="Clear search"
+          onClick={() => {
+            setQuery("");
+            inputRef.current?.focus();
+          }}
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      ) : (
+        enableShortcut && (
+          <kbd
+            aria-hidden="true"
+            className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface-sandstone/80 text-on-surface-variant text-[10px] font-semibold font-mono absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+          >
+            ⌘K
+          </kbd>
+        )
+      )}
+
       {focused && query.trim().length > 0 && (
-        <div className="absolute left-0 right-0 mt-1.5 bg-surface-container-lowest rounded-xl border border-border-stone shadow-lg overflow-hidden z-50">
+        <div className="absolute left-0 right-0 mt-1.5 min-w-[260px] bg-surface-container-lowest rounded-xl ring-1 ring-border-stone/80 shadow-xl overflow-hidden z-50">
           {matches.length === 0 ? (
             <p className="px-3.5 py-3 text-xs text-on-surface-variant">
               No matching trips for &ldquo;{query.trim()}&rdquo;.
@@ -57,8 +115,11 @@ export function WorkspaceSearchBox({ compact = false }: { compact?: boolean }) {
               {matches.map((trip) => (
                 <li key={trip.slug}>
                   <Link
-                    href={`/dashboard/rooms/${trip.slug}`}
-                    onClick={() => setQuery("")}
+                    href={`/dashboard/rooms/${encodeURIComponent(trip.slug)}`}
+                    onClick={() => {
+                      setQuery("");
+                      setFocused(false);
+                    }}
                     className="flex items-center justify-between gap-2 px-3.5 py-2.5 hover:bg-surface-sandstone/50 transition-colors"
                   >
                     <div className="min-w-0">
@@ -125,18 +186,17 @@ export function NotificationsButton({ compact = false }: { compact?: boolean }) 
     <>
       <button
         type="button"
-        aria-label="Notifications"
+        aria-label={items.length > 0 ? `Notifications (${items.length} updates)` : "Notifications"}
         onClick={() => setOpen(true)}
         className={`relative ${
           compact ? "w-8 h-8" : "w-9 h-9"
-        } rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors`}
+        } rounded-xl bg-surface-container-lowest/90 ring-1 ring-border-stone/60 flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-sandstone/70 transition-colors shrink-0`}
       >
         <Bell className="w-4 h-4" />
         {items.length > 0 && (
           <span
-            className={`absolute ${
-              compact ? "top-1.5 right-1.5" : "top-2 right-2"
-            } w-2 h-2 rounded-full bg-primary-container`}
+            aria-hidden="true"
+            className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary ring-2 ring-surface-container-lowest"
           />
         )}
       </button>
@@ -145,7 +205,7 @@ export function NotificationsButton({ compact = false }: { compact?: boolean }) 
         open={open}
         onClose={() => setOpen(false)}
         title="Trip Updates & Open Votes"
-        subtitle={`${items.length} active items across your trip rooms`}
+        subtitle={`${items.length} active ${items.length === 1 ? "item" : "items"} across your trip rooms`}
       >
         {items.length === 0 ? (
           <p className="text-xs text-on-surface-variant py-3">
@@ -156,7 +216,7 @@ export function NotificationsButton({ compact = false }: { compact?: boolean }) 
             {items.map((item) => (
               <li key={item.id} className="py-2.5">
                 <Link
-                  href={`/dashboard/rooms/${item.slug}`}
+                  href={`/dashboard/rooms/${encodeURIComponent(item.slug)}`}
                   onClick={() => setOpen(false)}
                   className="flex items-start gap-2.5 group"
                 >
@@ -175,7 +235,6 @@ export function NotificationsButton({ compact = false }: { compact?: boolean }) 
                       {item.tripTitle} · {item.subtitle}
                     </div>
                   </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-on-surface-variant mt-1 shrink-0" />
                 </Link>
               </li>
             ))}
