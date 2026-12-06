@@ -133,6 +133,17 @@ details.facie-accordion:not([open])::details-content {
   }
 }
 
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0.9;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
 /* Native modal dialog styling per modern web guidance */
 dialog.facie-dialog {
   margin: auto;

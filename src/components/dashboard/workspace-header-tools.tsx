@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Bell, CalendarDays, Search, Vote, X } from "lucide-react";
-import { ModalDialog } from "@/components/ui/modal-dialog";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ArrowRight, Bell, CalendarDays, CheckCircle2, Search, Vote, X } from "lucide-react";
 import { useFacieStore } from "@/lib/store";
 
 export function WorkspaceSearchBox({
@@ -148,19 +148,137 @@ export function WorkspaceSearchBox({
   );
 }
 
+interface NotificationItem {
+  id: string;
+  slug: string;
+  tripTitle: string;
+  kind: "poll" | "milestone";
+  title: string;
+  subtitle: string;
+}
+
+function NotificationsDrawer({
+  open,
+  items,
+  onClose,
+}: {
+  open: boolean;
+  items: NotificationItem[];
+  onClose: () => void;
+}) {
+  const titleId = useId();
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    closeBtnRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
+  if (!open || typeof document === "undefined") return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+    >
+      <div
+        aria-hidden="true"
+        onClick={onClose}
+        className="fixed inset-0 bg-on-surface/35 backdrop-blur-xs transition-opacity"
+      />
+
+      <aside className="relative z-10 w-full max-w-sm h-full bg-surface-container-lowest shadow-2xl border-l border-border-stone/60 flex flex-col animate-[slideInRight_200ms_ease-out] motion-reduce:animate-none">
+        <div className="px-5 py-4 border-b border-border-stone/50 bg-surface-sandstone/40 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2
+              id={titleId}
+              className="font-display text-base font-bold text-on-surface leading-tight"
+            >
+              Notifications
+            </h2>
+            <p className="text-xs text-on-surface-variant mt-0.5">
+              {items.length === 0
+                ? "All caught up across your trips"
+                : `${items.length} active ${items.length === 1 ? "update" : "updates"} across your rooms`}
+            </p>
+          </div>
+          <button
+            ref={closeBtnRef}
+            type="button"
+            aria-label="Close notifications"
+            onClick={onClose}
+            className="w-8 h-8 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/60 text-on-surface-variant hover:text-on-surface hover:bg-surface-sandstone/70 flex items-center justify-center transition-colors shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-4">
+          {items.length === 0 ? (
+            <div className="h-full min-h-[260px] flex flex-col items-center justify-center text-center px-6 gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-secondary-container/50 text-secondary flex items-center justify-center">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <p className="font-display text-sm font-bold text-on-surface">
+                  You&apos;re all caught up
+                </p>
+                <p className="text-xs text-on-surface-variant leading-relaxed">
+                  Open group votes, upcoming milestones, and trip updates will appear here.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    href={`/dashboard/rooms/${encodeURIComponent(item.slug)}`}
+                    onClick={onClose}
+                    className="group flex items-start gap-3 p-3 rounded-xl bg-surface-container-low/70 hover:bg-surface-sandstone/70 ring-1 ring-border-stone/40 transition-colors"
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/50 flex items-center justify-center text-secondary shrink-0 mt-0.5">
+                      {item.kind === "poll" ? (
+                        <Vote className="w-4 h-4" />
+                      ) : (
+                        <CalendarDays className="w-4 h-4" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-semibold text-on-surface group-hover:text-primary transition-colors line-clamp-2">
+                        {item.title}
+                      </div>
+                      <div className="text-[11px] text-on-surface-variant truncate mt-0.5">
+                        {item.tripTitle} · {item.subtitle}
+                      </div>
+                    </div>
+                    <ArrowRight className="w-3.5 h-3.5 text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0 mt-1" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </aside>
+    </div>,
+    document.body
+  );
+}
+
 export function NotificationsButton({ compact = false }: { compact?: boolean }) {
   const { trips } = useFacieStore();
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const items = useMemo(() => {
-    const list: Array<{
-      id: string;
-      slug: string;
-      tripTitle: string;
-      kind: "poll" | "milestone";
-      title: string;
-      subtitle: string;
-    }> = [];
+    const list: NotificationItem[] = [];
     for (const trip of trips) {
       for (const poll of trip.polls) {
         if (poll.status === "open") {
@@ -188,11 +306,19 @@ export function NotificationsButton({ compact = false }: { compact?: boolean }) 
     return list.slice(0, 8);
   }, [trips]);
 
+  const handleClose = () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
+
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         aria-label={items.length > 0 ? `Notifications (${items.length} updates)` : "Notifications"}
+        aria-expanded={open}
+        aria-haspopup="dialog"
         onClick={() => setOpen(true)}
         className={`relative ${
           compact ? "w-8 h-8" : "w-9 h-9"
@@ -207,46 +333,7 @@ export function NotificationsButton({ compact = false }: { compact?: boolean }) 
         )}
       </button>
 
-      <ModalDialog
-        open={open}
-        onClose={() => setOpen(false)}
-        title="Trip Updates & Open Votes"
-        subtitle={`${items.length} active ${items.length === 1 ? "item" : "items"} across your trip rooms`}
-      >
-        {items.length === 0 ? (
-          <p className="text-xs text-on-surface-variant py-3">
-            You&apos;re all caught up — no pending polls or milestones.
-          </p>
-        ) : (
-          <ul className="divide-y divide-surface-container max-h-80 overflow-y-auto -mx-1 px-1">
-            {items.map((item) => (
-              <li key={item.id} className="py-2.5">
-                <Link
-                  href={`/dashboard/rooms/${encodeURIComponent(item.slug)}`}
-                  onClick={() => setOpen(false)}
-                  className="flex items-start gap-2.5 group"
-                >
-                  <div className="w-7 h-7 rounded-lg bg-surface-sandstone flex items-center justify-center text-secondary shrink-0 mt-0.5">
-                    {item.kind === "poll" ? (
-                      <Vote className="w-3.5 h-3.5" />
-                    ) : (
-                      <CalendarDays className="w-3.5 h-3.5" />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-on-surface group-hover:text-primary transition-colors truncate">
-                      {item.title}
-                    </div>
-                    <div className="text-[11px] text-on-surface-variant truncate">
-                      {item.tripTitle} · {item.subtitle}
-                    </div>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </ModalDialog>
+      <NotificationsDrawer open={open} items={items} onClose={handleClose} />
     </>
   );
 }
