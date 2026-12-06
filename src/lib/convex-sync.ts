@@ -452,6 +452,34 @@ export function syncEnsureShortCodeToConvex(
   }
 }
 
+function isTransientActionConnectionError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  return /connection lost|in flight|websocket|network|failed to fetch/i.test(msg);
+}
+
+function formatActionError(err: unknown, fallback: string): string {
+  const raw = err instanceof Error ? err.message : "";
+  if (!raw) return fallback;
+  if (isTransientActionConnectionError(err)) {
+    return "Reconnected to your trip room — please tap again to retry.";
+  }
+  const cleaned = raw
+    .replace(/^\[CONVEX [^\]]+\]\s*/i, "")
+    .replace(/\s*Called by client\s*$/i, "")
+    .trim();
+  return cleaned || fallback;
+}
+
+async function runActionWithReconnectRetry<T>(invoke: () => Promise<T>): Promise<T> {
+  try {
+    return await invoke();
+  } catch (err) {
+    if (!isTransientActionConnectionError(err)) throw err;
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    return invoke();
+  }
+}
+
 export async function askCoOrganizerViaConvex(
   client: ConvexReactClient | null,
   trip: TripRoom | undefined,
@@ -460,21 +488,21 @@ export async function askCoOrganizerViaConvex(
   if (!client || !isConvexDocumentId(trip?.convexId)) {
     return { error: "Sign in to a live Convex trip room to use Facie Co-Organizer AI." };
   }
+  const tripId = trip.convexId;
   try {
-    const res = await client.action(askCoOrganizerRef, {
-      tripId: trip.convexId,
-      prompt,
-    });
+    const res = await runActionWithReconnectRetry(() =>
+      client.action(askCoOrganizerRef, { tripId, prompt })
+    );
     if (!res?.reply) {
       return { error: "Facie AI returned an empty response. Please try again." };
     }
     return { reply: res.reply };
   } catch (err) {
     return {
-      error:
-        err instanceof Error
-          ? err.message
-          : "Facie AI could not respond right now. Please try again.",
+      error: formatActionError(
+        err,
+        "Facie AI could not respond right now. Please try again."
+      ),
     };
   }
 }
@@ -493,15 +521,15 @@ export async function searchStaysViaConvex(
   if (!client || !isConvexDocumentId(trip?.convexId)) {
     return { error: "offline" };
   }
+  const tripId = trip.convexId;
   try {
-    const result = await client.action(searchStaysRef, {
-      tripId: trip.convexId,
-      ...params,
-    });
+    const result = await runActionWithReconnectRetry(() =>
+      client.action(searchStaysRef, { tripId, ...params })
+    );
     return { result };
   } catch (err) {
     return {
-      error: err instanceof Error ? err.message : "Could not search stays right now.",
+      error: formatActionError(err, "Could not search stays right now."),
     };
   }
 }

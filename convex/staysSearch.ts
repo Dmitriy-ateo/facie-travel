@@ -128,16 +128,38 @@ function readAffiliateEnvConfig(): AffiliateEnvConfig {
   };
 }
 
-async function fetchLiteApiHotels(apiKey: string, cityName: string): Promise<LiteApiHotelSummary[]> {
+async function resolveLiteApiPlaceId(apiKey: string, queryText: string): Promise<string | null> {
+  const url = new URL("https://api.liteapi.travel/v3.0/data/places");
+  url.searchParams.set("textQuery", queryText);
+  const res = await fetch(url.toString(), {
+    method: "GET",
+    headers: { "X-API-Key": apiKey, accept: "application/json" },
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!res.ok) {
+    console.warn("[staysSearch] LiteAPI places lookup failed:", res.status);
+    return null;
+  }
+  const json = (await res.json()) as { data?: Array<{ placeId?: string }> };
+  return json.data?.find((p) => typeof p.placeId === "string" && p.placeId)?.placeId ?? null;
+}
+
+async function fetchLiteApiHotels(apiKey: string, destination: string): Promise<LiteApiHotelSummary[]> {
+  const placeId = await resolveLiteApiPlaceId(apiKey, destination);
+  if (!placeId) return [];
+
   const listUrl = new URL("https://api.liteapi.travel/v3.0/data/hotels");
-  listUrl.searchParams.set("cityName", cityName);
+  listUrl.searchParams.set("placeId", placeId);
   listUrl.searchParams.set("limit", "8");
   const res = await fetch(listUrl.toString(), {
     method: "GET",
     headers: { "X-API-Key": apiKey, accept: "application/json" },
-    signal: AbortSignal.timeout(7000),
+    signal: AbortSignal.timeout(6000),
   });
-  if (!res.ok) return [];
+  if (!res.ok) {
+    console.warn("[staysSearch] LiteAPI hotels lookup failed:", res.status);
+    return [];
+  }
   const json = (await res.json()) as { data?: LiteApiHotelSummary[] };
   return (json.data ?? []).filter((h) => h.id && h.name).slice(0, 6);
 }
@@ -164,10 +186,14 @@ async function fetchLiteApiRates(
       currency: (query.currency || "EUR").toUpperCase(),
       guestNationality: "DE",
       occupancies,
+      maxRatesPerHotel: 1,
     }),
-    signal: AbortSignal.timeout(9000),
+    signal: AbortSignal.timeout(8000),
   });
-  if (!res.ok) return [];
+  if (!res.ok) {
+    console.warn("[staysSearch] LiteAPI rates lookup failed:", res.status);
+    return [];
+  }
   const json = (await res.json()) as { data?: LiteApiRateItem[] };
   return json.data ?? [];
 }
@@ -251,7 +277,7 @@ async function queryLiteApiStays(
   if (!apiKey || !query.checkIn || !query.checkOut) return [];
   try {
     const cityName = query.destination.split(",")[0]?.trim() || query.destination.trim();
-    const hotels = await fetchLiteApiHotels(apiKey, cityName);
+    const hotels = await fetchLiteApiHotels(apiKey, query.destination.trim());
     if (hotels.length === 0) return [];
 
     const roomsCount = Math.max(1, query.rooms ?? Math.ceil(query.guests / 2));
@@ -284,7 +310,8 @@ async function queryLiteApiStays(
     }
 
     return mapped.sort((a, b) => a.candidate.perPersonTotal - b.candidate.perPersonTotal).slice(0, 5);
-  } catch {
+  } catch (err) {
+    console.warn("[staysSearch] LiteAPI error:", err instanceof Error ? err.message : "unknown");
     return [];
   }
 }
