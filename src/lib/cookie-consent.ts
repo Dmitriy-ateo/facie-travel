@@ -50,11 +50,15 @@ export function writeCookieConsent(
   return record;
 }
 
+export function shouldInjectOptionalPartnerScripts(consent: CookieConsentRecord | null): boolean {
+  return consent?.level === "all";
+}
+
 export function shouldInjectTravelpayoutsClientScript(
   consent: CookieConsentRecord | null,
   verificationComplete: boolean
 ): boolean {
-  return Boolean(verificationComplete && consent?.level === "all");
+  return Boolean(verificationComplete && shouldInjectOptionalPartnerScripts(consent));
 }
 
 export function openCookieSettings(): void {

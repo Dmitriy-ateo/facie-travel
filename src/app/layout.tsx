@@ -43,6 +43,8 @@ export const viewport: Viewport = {
 
 const TRAVELPAYOUTS_SCRIPT_SRC = "https://tpembars.com/NjEzMDcy.js?t=613072";
 const TP_VERIFICATION_COMPLETE = process.env.NEXT_PUBLIC_TP_VERIFIED === "true";
+const STAY22_LMA_ID = "6b16d317031bccc8461455c3";
+const STAY22_SCRIPT_SRC = "https://lma.stay22.com/letmeallez.js";
 
 export default function RootLayout({
   children,
@@ -71,6 +73,8 @@ export default function RootLayout({
         <CookieConsentManager
           scriptSrc={TRAVELPAYOUTS_SCRIPT_SRC}
           verificationComplete={TP_VERIFICATION_COMPLETE}
+          stay22LmaId={STAY22_LMA_ID}
+          stay22ScriptSrc={STAY22_SCRIPT_SRC}
         />
       </body>
     </html>

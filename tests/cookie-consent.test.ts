@@ -7,6 +7,7 @@ import {
 } from "../convex/gdprHelpers";
 import {
   parseCookieConsentRecord,
+  shouldInjectOptionalPartnerScripts,
   shouldInjectTravelpayoutsClientScript,
 } from "../src/lib/cookie-consent";
 import {
@@ -38,6 +39,15 @@ describe("EU cookie consent helpers", () => {
     expect(parseCookieConsentRecord(JSON.stringify({ version: 2, level: "all", updatedAt: 1 }))).toBeNull();
     expect(parseCookieConsentRecord(JSON.stringify({ version: 1, level: "marketing", updatedAt: 1 }))).toBeNull();
     expect(parseCookieConsentRecord(JSON.stringify({ version: 1, level: "all", updatedAt: "bad" }))).toBeNull();
+  });
+
+  it("gates optional partner scripts (Stay22) strictly behind opt-in consent", () => {
+    const essential = { version: 1 as const, level: "essential" as const, updatedAt: 100 };
+    const all = { version: 1 as const, level: "all" as const, updatedAt: 100 };
+
+    expect(shouldInjectOptionalPartnerScripts(null)).toBe(false);
+    expect(shouldInjectOptionalPartnerScripts(essential)).toBe(false);
+    expect(shouldInjectOptionalPartnerScripts(all)).toBe(true);
   });
 
   it("gates Travelpayouts script strictly behind verificationComplete AND opt-in consent", () => {
