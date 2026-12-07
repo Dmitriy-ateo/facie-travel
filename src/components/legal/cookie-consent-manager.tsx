@@ -58,6 +58,9 @@ export function CookieConsentManager({
 
   const choose = (level: CookieConsentLevel) => {
     const saved = writeCookieConsent(level);
+    if (level === "essential") {
+      document.getElementById(TP_SCRIPT_ELEMENT_ID)?.remove();
+    }
     setConsent(saved);
     setPanelOpen(false);
   };

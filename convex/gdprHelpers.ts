@@ -67,12 +67,25 @@ export function isDeleteConfirmationValid(confirmText: string): boolean {
   return confirmText.trim().toUpperCase() === "DELETE";
 }
 
+export function matchesAuthUserKey(
+  candidateId: string | undefined,
+  authUserId: string,
+  exactKeys?: ReadonlySet<string>
+): boolean {
+  if (!candidateId) return false;
+  if (candidateId === authUserId || candidateId.startsWith(`${authUserId}|`)) {
+    return true;
+  }
+  return Boolean(exactKeys?.has(candidateId));
+}
+
 export function isSoloTripForUser(
   tripParticipants: ReadonlyArray<{ userId: string }>,
-  userKeys: ReadonlySet<string>
+  authUserId: string,
+  exactKeys?: ReadonlySet<string>
 ): boolean {
   if (tripParticipants.length === 0) return true;
-  return tripParticipants.every((p) => userKeys.has(p.userId));
+  return tripParticipants.every((p) => matchesAuthUserKey(p.userId, authUserId, exactKeys));
 }
 
 export function buildAnonymizedParticipantPatch(

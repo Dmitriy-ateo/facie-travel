@@ -12,8 +12,28 @@ import {
   buildAnonymizedParticipantPatch,
   isDeleteConfirmationValid,
   isSoloTripForUser,
+  matchesAuthUserKey,
   type GdprExportData,
 } from "./gdprHelpers";
+
+async function collectAllUserKeys(
+  ctx: AppQueryCtx | AppMutationCtx,
+  authUserId: GenericId<"users">,
+  identitySubject: string
+): Promise<string[]> {
+  const authUserIdStr = String(authUserId);
+  const sessions = await ctx.db
+    .query("authSessions")
+    .withIndex("userId", (q) => q.eq("userId", authUserId))
+    .collect();
+  return Array.from(
+    new Set([
+      identitySubject,
+      authUserIdStr,
+      ...sessions.map((s) => `${authUserIdStr}|${String(s._id)}`),
+    ])
+  );
+}
 
 async function collectUserMemberships(
   ctx: AppQueryCtx | AppMutationCtx,
@@ -34,6 +54,18 @@ function queryMembershipsByUser(ctx: AppQueryCtx | AppMutationCtx, userId: strin
     .query("trip_participants")
     .withIndex("by_user", (q) => q.eq("userId", userId))
     .collect();
+}
+
+async function deleteStorageFileSafe(
+  ctx: AppMutationCtx,
+  fileId: GenericId<"_storage"> | undefined
+): Promise<void> {
+  if (!fileId) return;
+  try {
+    await ctx.storage.delete(fileId);
+  } catch {
+    // Missing or already-removed storage objects must not block account erasure
+  }
 }
 
 async function deleteSoloTripGraph(
@@ -63,6 +95,11 @@ async function deleteSoloTripGraph(
     ctx.db.query("affiliate_deals").withIndex("by_trip", (q) => q.eq("tripId", tripId)).collect(),
   ]);
 
+  await Promise.all([
+    ...bookings.map((b) => deleteStorageFileSafe(ctx, b.voucherFileId)),
+    ...expenses.map((e) => deleteStorageFileSafe(ctx, e.receiptFileId)),
+  ]);
+
   for (const row of [
     ...participants,
     ...bookings,
@@ -81,29 +118,55 @@ async function deleteSoloTripGraph(
 async function anonymizeSharedTripData(
   ctx: AppMutationCtx,
   tripId: GenericId<"trips">,
+  authUserIdStr: string,
   userKeys: ReadonlySet<string>,
   now: number
 ): Promise<void> {
-  const [participants, messages] = await Promise.all([
+  const [trip, participants, messages, bookings] = await Promise.all([
+    ctx.db.get(tripId),
     ctx.db.query("trip_participants").withIndex("by_trip", (q) => q.eq("tripId", tripId)).collect(),
     ctx.db
       .query("messages")
       .withIndex("by_trip_and_scope", (q) => q.eq("tripId", tripId))
       .collect(),
+    ctx.db.query("bookings").withIndex("by_trip", (q) => q.eq("tripId", tripId)).collect(),
   ]);
 
+  if (trip && matchesAuthUserKey(trip.organizerId, authUserIdStr, userKeys)) {
+    await ctx.db.patch(trip._id, { organizerName: "Deleted user" });
+  }
+
   for (const p of participants) {
-    if (userKeys.has(p.userId)) {
+    if (matchesAuthUserKey(p.userId, authUserIdStr, userKeys)) {
       await ctx.db.patch(p._id, buildAnonymizedParticipantPatch(p.leftAt, now));
     }
   }
 
   for (const m of messages) {
-    if (m.ownerUserId && userKeys.has(m.ownerUserId)) {
+    if (matchesAuthUserKey(m.ownerUserId, authUserIdStr, userKeys)) {
       await ctx.db.delete(m._id);
-    } else if (userKeys.has(m.senderId)) {
+    } else if (matchesAuthUserKey(m.senderId, authUserIdStr, userKeys)) {
       await ctx.db.patch(m._id, { senderName: "Deleted user" });
     }
+  }
+
+  for (const b of bookings) {
+    const proposedByUser = matchesAuthUserKey(b.proposedByUserId, authUserIdStr, userKeys);
+    const hasUserNote = Boolean(b.notes?.some((n) => matchesAuthUserKey(n.userId, authUserIdStr, userKeys)));
+    if (!proposedByUser && !hasUserNote) continue;
+
+    await ctx.db.patch(b._id, {
+      ...(proposedByUser ? { proposedByName: "Deleted user" } : {}),
+      ...(hasUserNote && b.notes
+        ? {
+            notes: b.notes.map((n) =>
+              matchesAuthUserKey(n.userId, authUserIdStr, userKeys)
+                ? { ...n, userName: "Deleted user" }
+                : n
+            ),
+          }
+        : {}),
+    });
   }
 }
 
@@ -186,6 +249,7 @@ export const updateMyProfile = appMutation({
 async function collectTripExportSlice(
   ctx: AppQueryCtx,
   tripId: GenericId<"trips">,
+  authUserIdStr: string,
   userKeySet: ReadonlySet<string>
 ): Promise<{
   trip: GdprExportData["trips"][number] | null;
@@ -217,7 +281,11 @@ async function collectTripExportSlice(
         }
       : null,
     messages: tripMsgs
-      .filter((m) => userKeySet.has(m.senderId) || Boolean(m.ownerUserId && userKeySet.has(m.ownerUserId)))
+      .filter(
+        (m) =>
+          matchesAuthUserKey(m.senderId, authUserIdStr, userKeySet) ||
+          matchesAuthUserKey(m.ownerUserId, authUserIdStr, userKeySet)
+      )
       .map((m) => ({
         tripId: String(m.tripId),
         scope: m.scope,
@@ -228,9 +296,9 @@ async function collectTripExportSlice(
     bookings: tripBookings
       .filter(
         (b) =>
-          Boolean(b.proposedByUserId && userKeySet.has(b.proposedByUserId)) ||
-          Boolean(b.paidByUserId && userKeySet.has(b.paidByUserId)) ||
-          Boolean(b.notes?.some((n) => userKeySet.has(n.userId)))
+          matchesAuthUserKey(b.proposedByUserId, authUserIdStr, userKeySet) ||
+          matchesAuthUserKey(b.paidByUserId, authUserIdStr, userKeySet) ||
+          Boolean(b.notes?.some((n) => matchesAuthUserKey(n.userId, authUserIdStr, userKeySet)))
       )
       .map((b) => ({
         tripId: String(b.tripId),
@@ -246,7 +314,11 @@ async function collectTripExportSlice(
         createdAt: b.createdAt,
       })),
     expenses: tripExpenses
-      .filter((e) => userKeySet.has(e.payerId) || e.taggedParticipantIds.some((id) => userKeySet.has(id)))
+      .filter(
+        (e) =>
+          matchesAuthUserKey(e.payerId, authUserIdStr, userKeySet) ||
+          e.taggedParticipantIds.some((id) => matchesAuthUserKey(id, authUserIdStr, userKeySet))
+      )
       .map((e) => ({
         tripId: String(e.tripId),
         amount: e.amount,
@@ -274,19 +346,22 @@ export const exportMyData = appQuery({
       throw new Error("Unauthorized: Sign in to export your data.");
     }
 
-    const user = await ctx.db.get(authUserId);
-    const userKeys = Array.from(new Set([identity.subject, String(authUserId)]));
+    const authUserIdStr = String(authUserId);
+    const [user, userKeys] = await Promise.all([
+      ctx.db.get(authUserId),
+      collectAllUserKeys(ctx, authUserId, identity.subject),
+    ]);
     const userKeySet = new Set(userKeys);
     const memberships = await collectUserMemberships(ctx, userKeys);
     const tripIds = Array.from(new Set(memberships.map((m) => m.tripId)));
     const slices = await Promise.all(
-      tripIds.map((tripId) => collectTripExportSlice(ctx, tripId, userKeySet))
+      tripIds.map((tripId) => collectTripExportSlice(ctx, tripId, authUserIdStr, userKeySet))
     );
 
     return {
       exportedAt: Date.now(),
       profile: {
-        userId: String(authUserId),
+        userId: authUserIdStr,
         email: typeof user?.email === "string" ? user.email : null,
         name: typeof user?.name === "string" ? user.name : null,
       },
@@ -336,7 +411,8 @@ export const deleteMyAccount = appMutation({
     }
 
     const now = Date.now();
-    const userKeys = Array.from(new Set([identity.subject, String(authUserId)]));
+    const authUserIdStr = String(authUserId);
+    const userKeys = await collectAllUserKeys(ctx, authUserId, identity.subject);
     const userKeySet = new Set(userKeys);
     const memberships = await collectUserMemberships(ctx, userKeys);
     const tripIds = Array.from(new Set(memberships.map((m) => m.tripId)));
@@ -349,11 +425,11 @@ export const deleteMyAccount = appMutation({
         .query("trip_participants")
         .withIndex("by_trip", (q) => q.eq("tripId", tripId))
         .collect();
-      if (isSoloTripForUser(allParticipants, userKeySet)) {
+      if (isSoloTripForUser(allParticipants, authUserIdStr, userKeySet)) {
         await deleteSoloTripGraph(ctx, tripId);
         deletedSoloTrips += 1;
       } else {
-        await anonymizeSharedTripData(ctx, tripId, userKeySet, now);
+        await anonymizeSharedTripData(ctx, tripId, authUserIdStr, userKeySet, now);
         anonymizedSharedTrips += 1;
       }
     }

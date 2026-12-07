@@ -3,6 +3,7 @@ import {
   buildAnonymizedParticipantPatch,
   isDeleteConfirmationValid,
   isSoloTripForUser,
+  matchesAuthUserKey,
 } from "../convex/gdprHelpers";
 import {
   parseCookieConsentRecord,
@@ -81,12 +82,25 @@ describe("GDPR account deletion helpers", () => {
     expect(isDeleteConfirmationValid("REMOVE")).toBe(false);
   });
 
-  it("distinguishes solo trips from shared trips and scrubs private fields on anonymization", () => {
-    const myKeys = new Set(["user_1|sess_1", "user_1"]);
-    expect(isSoloTripForUser([{ userId: "user_1|sess_1" }], myKeys)).toBe(true);
-    expect(isSoloTripForUser([{ userId: "user_1|sess_1" }, { userId: "user_2|sess_2" }], myKeys)).toBe(
-      false
-    );
+  it("matches current and historical Convex Auth userId|sessionId keys without prefix collisions", () => {
+    const keys = new Set(["user_1|sess_current", "user_1"]);
+    expect(matchesAuthUserKey("user_1|sess_current", "user_1", keys)).toBe(true);
+    expect(matchesAuthUserKey("user_1|sess_old_99", "user_1", keys)).toBe(true);
+    expect(matchesAuthUserKey("user_1", "user_1", keys)).toBe(true);
+    expect(matchesAuthUserKey("user_10|sess_1", "user_1", keys)).toBe(false);
+    expect(matchesAuthUserKey(undefined, "user_1", keys)).toBe(false);
+  });
+
+  it("distinguishes solo trips from shared trips across sessions and scrubs private fields", () => {
+    const myKeys = new Set(["user_1|sess_2", "user_1"]);
+    expect(isSoloTripForUser([{ userId: "user_1|sess_1" }], "user_1", myKeys)).toBe(true);
+    expect(
+      isSoloTripForUser(
+        [{ userId: "user_1|sess_1" }, { userId: "user_2|sess_9" }],
+        "user_1",
+        myKeys
+      )
+    ).toBe(false);
 
     const patch = buildAnonymizedParticipantPatch(undefined, 999999);
     expect(patch).toEqual({
