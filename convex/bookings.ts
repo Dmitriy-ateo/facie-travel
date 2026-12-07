@@ -1,3 +1,4 @@
+import { makeFunctionReference } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { appMutation, assertRoomAccess, redactCardPanStrings } from "./auth";
 import {
@@ -6,6 +7,12 @@ import {
   isAllowedPartnerRedirect,
   sanitizeHttpUrl,
 } from "./affiliateLinks";
+
+const upgradeAffiliateDealRef = makeFunctionReference<
+  "action",
+  { dealId: string; targetUrl: string; subId?: string },
+  void
+>("travelpayouts:upgradeAffiliateDealWithTravelpayouts");
 
 function parseDateMs(raw: string | undefined, fallbackMs: number): number {
   if (!raw) return fallbackMs;
@@ -247,15 +254,21 @@ export const saveStayOption = appMutation({
     let dealId = args.affiliateDealId?.trim() || undefined;
     if (!dealId && safeExternalUrl && isAllowedPartnerRedirect(safeExternalUrl)) {
       dealId = createDealId(detected.partner);
+      const boundedTargetUrl = safeExternalUrl.slice(0, 1024);
       await ctx.db.insert("affiliate_deals", {
         dealId,
         tripId: args.tripId,
         tripSlug: trip.inviteSlug,
         partner: detected.partner,
-        targetUrl: safeExternalUrl.slice(0, 1024),
+        targetUrl: boundedTargetUrl,
         searchSummary: cleanTitle,
         createdAt: now,
         expiresAt: now + 90 * 86400000,
+      });
+      await ctx.scheduler.runAfter(0, upgradeAffiliateDealRef, {
+        dealId,
+        targetUrl: boundedTargetUrl,
+        subId: trip.inviteSlug,
       });
     }
 
@@ -363,16 +376,22 @@ export const updateStayOption = appMutation({
       if (safe && isAllowedPartnerRedirect(safe)) {
         const detected = detectPartnerFromUrl(safe);
         const dealId = createDealId(detected.partner);
+        const boundedTargetUrl = safe.slice(0, 1024);
         await ctx.db.insert("affiliate_deals", {
           dealId,
           tripId: args.tripId,
           tripSlug: trip.inviteSlug,
           bookingId: args.bookingId,
           partner: detected.partner,
-          targetUrl: safe.slice(0, 1024),
+          targetUrl: boundedTargetUrl,
           searchSummary: (patch.title as string | undefined) || booking.title,
           createdAt: Date.now(),
           expiresAt: Date.now() + 90 * 86400000,
+        });
+        await ctx.scheduler.runAfter(0, upgradeAffiliateDealRef, {
+          dealId,
+          targetUrl: boundedTargetUrl,
+          subId: trip.inviteSlug,
         });
         patch.affiliateDealId = dealId;
       } else {

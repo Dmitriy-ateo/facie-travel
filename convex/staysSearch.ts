@@ -12,6 +12,7 @@ import {
   type AffiliatePartner,
   type StayQueryInput,
 } from "./affiliateLinks";
+import { monetizeUrlsWithTravelpayouts, readTravelpayoutsLinksConfig } from "./travelpayouts";
 
 export interface NormalizedCompareLink {
   partner: AffiliatePartner;
@@ -131,6 +132,7 @@ interface LiteApiRateItem {
 function readAffiliateEnvConfig(): AffiliateEnvConfig {
   return {
     travelpayoutsMarker: process.env.TRAVELPAYOUTS_MARKER,
+    useLinksApi: Boolean(readTravelpayoutsLinksConfig()),
     bookingAid: process.env.BOOKING_AFFILIATE_AID,
     vrboCamref: process.env.VRBO_CAMREF,
     expediaAffcid: process.env.EXPEDIA_AFFCID,
@@ -442,6 +444,21 @@ export async function runStaySearchForRoom(
   }
 
   if (dealsToStore.length > 0) {
+    const monetizedMap = await monetizeUrlsWithTravelpayouts(
+      dealsToStore.map((d) => ({ url: d.targetUrl, subId: room.tripSlug }))
+    );
+    if (monetizedMap.size > 0) {
+      for (const deal of dealsToStore) {
+        deal.targetUrl = monetizedMap.get(deal.targetUrl) ?? deal.targetUrl;
+      }
+      for (const link of partnerLinks) {
+        const nextUrl = monetizedMap.get(link.targetUrl);
+        if (nextUrl) {
+          link.targetUrl = nextUrl;
+          link.monetized = true;
+        }
+      }
+    }
     await persistDeals(dealsToStore);
   }
 

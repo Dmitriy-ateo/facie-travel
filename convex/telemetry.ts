@@ -1,5 +1,6 @@
 import { internalMutationGeneric, internalQueryGeneric } from "convex/server";
 import { v } from "convex/values";
+import { isAllowedPartnerRedirect } from "./affiliateLinks";
 import type { AppQueryCtx } from "./auth";
 
 export const recordAffiliateClick = internalMutationGeneric({
@@ -75,5 +76,23 @@ export const getAffiliateDealById = internalQueryGeneric({
       tripSlug: deal.tripSlug,
       bookingId: deal.bookingId ? String(deal.bookingId) : undefined,
     };
+  },
+});
+
+export const updateAffiliateDealTargetUrl = internalMutationGeneric({
+  args: {
+    dealId: v.string(),
+    targetUrl: v.string(),
+  },
+  handler: async (ctx, args) => {
+    if (!isAllowedPartnerRedirect(args.targetUrl) || args.targetUrl.length > 1024) {
+      return;
+    }
+    const deal = await ctx.db
+      .query("affiliate_deals")
+      .withIndex("by_deal_id", (q) => q.eq("dealId", args.dealId))
+      .first();
+    if (!deal) return;
+    await ctx.db.patch(deal._id, { targetUrl: args.targetUrl });
   },
 });

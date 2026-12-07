@@ -11,6 +11,7 @@ export type AffiliatePartner =
 
 export interface AffiliateEnvConfig {
   travelpayoutsMarker?: string;
+  useLinksApi?: boolean;
   bookingAid?: string;
   vrboCamref?: string;
   expediaAffcid?: string;
@@ -52,6 +53,10 @@ const ALLOWED_REDIRECT_SUFFIXES: readonly string[] = [
   "agoda.com",
   "trip.com",
   "tp.media",
+  "tp.click",
+  "tp.st",
+  "tpx.lv",
+  "travelpayouts.com",
   "stay22.com",
   "skyscanner.net",
   "discovercars.com",
@@ -165,6 +170,9 @@ function buildBookingUrl(
     url.searchParams.set("aid", config.bookingAid.trim());
     return url.toString();
   }
+  if (config.useLinksApi) {
+    return url.toString();
+  }
   if (config.travelpayoutsMarker?.trim()) {
     return wrapTravelpayouts(url.toString(), config.travelpayoutsMarker, subId);
   }
@@ -186,6 +194,7 @@ function buildVrboUrl(
     url.searchParams.set("camref", config.vrboCamref.trim());
     return url.toString();
   }
+  if (config.useLinksApi) return url.toString();
   return wrapTravelpayouts(url.toString(), config.travelpayoutsMarker, subId);
 }
 
@@ -203,6 +212,7 @@ function buildExpediaUrl(
     url.searchParams.set("affcid", config.expediaAffcid.trim());
     return url.toString();
   }
+  if (config.useLinksApi) return url.toString();
   return wrapTravelpayouts(url.toString(), config.travelpayoutsMarker, subId);
 }
 
@@ -221,6 +231,7 @@ function buildAgodaUrl(
     url.searchParams.set("cid", config.agodaCid.trim());
     return url.toString();
   }
+  if (config.useLinksApi) return url.toString();
   return wrapTravelpayouts(url.toString(), config.travelpayoutsMarker, subId);
 }
 
