@@ -6,31 +6,12 @@ import { Cookie, X } from "lucide-react";
 import {
   OPEN_COOKIE_SETTINGS_EVENT,
   readCookieConsent,
-  shouldInjectOptionalPartnerScripts,
   writeCookieConsent,
   type CookieConsentLevel,
   type CookieConsentRecord,
 } from "@/lib/cookie-consent";
 
-const STAY22_SCRIPT_ELEMENT_ID = "facie-stay22-script";
-
-interface Stay22Window extends Window {
-  Stay22?: {
-    params?: {
-      lmaID: string;
-    };
-  };
-}
-
-interface CookieConsentManagerProps {
-  stay22LmaId: string;
-  stay22ScriptSrc: string;
-}
-
-export function CookieConsentManager({
-  stay22LmaId,
-  stay22ScriptSrc,
-}: CookieConsentManagerProps) {
+export function CookieConsentManager() {
   const [hydrated, setHydrated] = useState(false);
   const [consent, setConsent] = useState<CookieConsentRecord | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -44,29 +25,12 @@ export function CookieConsentManager({
     return () => window.removeEventListener(OPEN_COOKIE_SETTINGS_EVENT, handleOpen);
   }, []);
 
-  useEffect(() => {
-    if (!hydrated) return;
-    if (!shouldInjectOptionalPartnerScripts(consent)) return;
-    if (document.getElementById(STAY22_SCRIPT_ELEMENT_ID)) return;
-
-    const win = window as Stay22Window;
-    win.Stay22 = { ...(win.Stay22 ?? {}), params: { lmaID: stay22LmaId } };
-    const s22Script = document.createElement("script");
-    s22Script.id = STAY22_SCRIPT_ELEMENT_ID;
-    s22Script.async = true;
-    s22Script.src = stay22ScriptSrc;
-    document.head.appendChild(s22Script);
-  }, [hydrated, consent, stay22LmaId, stay22ScriptSrc]);
-
   if (!hydrated) return null;
   const visible = panelOpen || consent === null;
   if (!visible) return null;
 
   const choose = (level: CookieConsentLevel) => {
     const saved = writeCookieConsent(level);
-    if (level === "essential") {
-      document.getElementById(STAY22_SCRIPT_ELEMENT_ID)?.remove();
-    }
     setConsent(saved);
     setPanelOpen(false);
   };
@@ -86,7 +50,7 @@ export function CookieConsentManager({
             </div>
             <p className="text-xs text-on-surface-variant leading-snug">
               Facie uses essential storage for sign-in &amp; offline vouchers. With your permission,
-              we enable partner scripts (Stay22) for travel deals.{" "}
+              we enable optional partner attribution for travel deals.{" "}
               <Link
                 href="/privacy#cookies-local-storage"
                 className="text-primary font-semibold hover:underline"

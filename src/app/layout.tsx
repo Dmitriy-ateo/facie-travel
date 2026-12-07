@@ -41,9 +41,6 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-const STAY22_LMA_ID = "6b16d317031bccc8461455c3";
-const STAY22_SCRIPT_SRC = "https://lma.stay22.com/letmeallez.js";
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -56,7 +53,7 @@ export default function RootLayout({
         <ConvexClientProvider>
           <FacieStoreProvider>{children}</FacieStoreProvider>
         </ConvexClientProvider>
-        <CookieConsentManager stay22LmaId={STAY22_LMA_ID} stay22ScriptSrc={STAY22_SCRIPT_SRC} />
+        <CookieConsentManager />
       </body>
     </html>
   );

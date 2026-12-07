@@ -40,7 +40,7 @@ describe("EU cookie consent helpers", () => {
     expect(parseCookieConsentRecord(JSON.stringify({ version: 1, level: "all", updatedAt: "bad" }))).toBeNull();
   });
 
-  it("gates optional partner scripts (Stay22) strictly behind opt-in consent", () => {
+  it("gates optional partner attribution strictly behind opt-in consent", () => {
     const essential = { version: 1 as const, level: "essential" as const, updatedAt: 100 };
     const all = { version: 1 as const, level: "all" as const, updatedAt: 100 };
 

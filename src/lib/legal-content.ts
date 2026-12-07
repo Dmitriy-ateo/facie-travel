@@ -72,7 +72,7 @@ export const TERMS_SECTIONS: readonly LegalSection[] = [
     callout: {
       tone: "disclosure",
       title: "FTC Affiliate & Marketplace Disclosure",
-      body: "Facie Travel is a planning tool—not a travel agency, online travel agent (OTA), or merchant of record. Outbound stay, transport, car rental, and activity links routed via facie.to/go/:dealId or enhanced via Travelpayouts and Stay22 may earn Facie an affiliate commission if you book with a third-party partner, at zero extra cost to you.",
+      body: "Facie Travel is a planning tool—not a travel agency, online travel agent (OTA), or merchant of record. Outbound stay, transport, car rental, and activity links routed via facie.to/go/:dealId or enhanced via Travelpayouts may earn Facie an affiliate commission if you book with a third-party partner, at zero extra cost to you.",
     },
     paragraphs: [
       "All actual travel reservations, payments, modifications, cancellations, and refunds are executed directly on external third-party platforms (such as Booking.com, Vrbo, Expedia, Agoda, Airbnb, GetYourGuide, DiscoverCars, or Skyscanner). Facie does not issue tickets, guarantee room availability, or assume liability for merchant performance, overbookings, force majeure, or service disruptions.",
@@ -190,7 +190,7 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
       "Vercel & Vercel AI Gateway: Application hosting, Edge routing, and AI inference for trip setup and @facie room assistance (prompt context includes anonymized room metadata and excludes other travelers' private budgets).",
       "Resend: Transactional email delivery solely for sending 6-digit OTP verification codes and trip notifications.",
       "LiteAPI: Real-time stay directory and rate previews using only destination, travel dates, guest count, and currency—never your name, email, or individual private budgets.",
-      "Stay22, Travelpayouts & Booking Partners (Booking.com, Vrbo, Expedia, Agoda, Airbnb, GetYourGuide, DiscoverCars, Skyscanner): When you open a partner link, affiliate platforms (Stay22 via Let Me Allez where consented, and Travelpayouts server-side via its Partner Links API) and the destination booking site process your visit under their own privacy policies and set affiliate attribution cookies.",
+      "Travelpayouts & Booking Partners (Booking.com, Vrbo, Expedia, Agoda, Airbnb, GetYourGuide, DiscoverCars, Skyscanner): When you open a partner link, Travelpayouts (server-side via its Partner Links API) and the destination booking site process your visit under their own privacy policies and set affiliate attribution cookies.",
       "External Payment Services (Revolut, Wise, Venmo, PayPal): Invoked only when you tap a settlement deep link; any transaction occurs directly between you and that provider.",
     ],
   },
@@ -204,7 +204,7 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
       "Essential Session Storage: Convex Auth tokens to keep you signed in across reloads.",
       "Preferences & Drafts (localStorage): UI preferences and unsent draft state stored locally on your device.",
       "Offline PWA Service Worker Cache: Caches static assets and visited pages for offline access, while explicitly bypassing /api/* endpoints so redirects and partner cookies stay untouched.",
-      "Third-Party Affiliate Scripts & Cookies: Subject to your cookie preferences (manageable anytime via Cookie Settings), Facie may load the Stay22 Let Me Allez script (lma.stay22.com) to support partner link attribution on outbound travel referrals.",
+      "Optional Partner Attribution & Cookies: Subject to your cookie preferences (manageable anytime via Cookie Settings), Facie records your preference for optional partner attribution cookies used when opening outbound travel referrals.",
     ],
   },
   {
@@ -276,7 +276,7 @@ export const IMPRINT_SECTIONS: readonly LegalSection[] = [
     title: "3. Commercial & Regulatory Disclosures",
     paragraphs: [
       "Facie Travel is an AI-assisted group trip planning workspace and affiliate discovery tool. We do not act as a tour operator, travel agency, online travel agent (OTA), payment institution, or escrow provider.",
-      "Outbound travel links via facie.to/go/:dealId, Travelpayouts, and Stay22 may generate an affiliate commission when you book with third-party suppliers at zero extra cost to you. Peer-to-peer expense settlements redirect to external payment applications you already use. See our Terms of Use (Sections 4 and 5) for complete FTC Affiliate and Non-Custodial Disclosures.",
+      "Outbound travel links via facie.to/go/:dealId and Travelpayouts may generate an affiliate commission when you book with third-party suppliers at zero extra cost to you. Peer-to-peer expense settlements redirect to external payment applications you already use. See our Terms of Use (Sections 4 and 5) for complete FTC Affiliate and Non-Custodial Disclosures.",
     ],
   },
   {
