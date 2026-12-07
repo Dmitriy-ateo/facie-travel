@@ -1,19 +1,27 @@
 # Active Step-by-Step Implementation Backlog
 
 **Parent Plan:** [Plan.MD](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/Plan.MD)  
+**Affiliate Tracker:** [affiliate-programs-tracker.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/affiliate-programs-tracker.md)  
 **Engineering Rules:** [AGENTS.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/AGENTS.md) · [convex/AGENTS.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/convex/AGENTS.md) · [src/AGENTS.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/src/AGENTS.md)  
-**Updated:** 2026-12-03
+**Updated:** 2026-12-07
 
-> Phase 0 and Phase 1 engineering (Next.js 15 PWA, unified conversational agent dialogs, live Convex production deployment, `store.tsx` Convex sync, mandatory Email + 6-digit OTP Auth with inline verify-on-write, live Co-Organizer AI action, global search/notifications, Playwright E2E, and CI) are shipped and live on `facie-travel.vercel.app`. This backlog tracks **only remaining ops cutover, Phase 2, and Phase 3 work**.
+> Phase 0, Phase 1, core Convex production secrets, Stay Search Studio (LiteAPI v3.0), Travelpayouts server-side Partner Links API, and EU Legal/GDPR compliance (`/imprint`, `/terms`, `/privacy`, GDPR export/delete, `<CookieConsentManager />`) are shipped and live on `facie.name` / `facie.to`. This backlog tracks **remaining ops items, active affiliate network wrappers, Phase 2, and Phase 3 work**.
 
 ---
 
-## Phase 1 (Ops Cutover): Production Secrets & Custom Domains
+## Active Backlog: Affiliate Network Wrappers & Remaining Ops
 
-### Step 1: Production Env Vars & Custom Domain Cutover
-- Set `JWT_PRIVATE_KEY`, `JWKS`, `SITE_URL` (`https://facie-travel.vercel.app`), `AUTH_RESEND_KEY`, `AUTH_EMAIL_FROM`, and `VERCEL_AI_GATEWAY_KEY` in the Convex Production Dashboard (`superb-chihuahua-711.convex.cloud`).
-- Attach custom domains (`app.facie.name` + `facie.to`) in Vercel and verify real-device iOS/Android PWA install & offline mode.
+### Step 1 (Completed): Production Secrets, Custom Domains & Travelpayouts Server-Side API
+- Core Convex production env vars (`JWT_PRIVATE_KEY`, `JWKS`, `SITE_URL`, `AUTH_RESEND_KEY`, `AUTH_EMAIL_FROM`, `VERCEL_AI_GATEWAY_KEY`, `VERCEL_AI_GATEWAY_URL`, `LITEAPI_API_KEY`, `TRAVELPAYOUTS_API_TOKEN`, `TRAVELPAYOUTS_MARKER=818222`, `TRAVELPAYOUTS_TRS=613072`) live on `superb-chihuahua-711.convex.cloud`.
+- Custom domains (`facie.name` / `facie.to`) live on Vercel.
+
+### Step 2 (Next — Remaining Ops): Telemetry Secret & Settlement Resolution
+- Set `CONVEX_TELEMETRY_SECRET` in both Vercel and Convex Dashboard to authenticate Edge `/api/go/[dealId]` ↔ Convex telemetry (`/affiliate-deal` & `/affiliate-click`).
 - Update `src/app/api/pay/[settlementId]/route.ts` to resolve recipient payment handle and amount server-side from Convex once settlement records are persisted in Convex.
+
+### Step 3 (Next — Affiliate Network Wrappers): Awin & CJ Affiliate Server-Side Integration
+- Track programme approvals in [affiliate-programs-tracker.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/affiliate-programs-tracker.md) (25 pending Awin programmes under Publisher `3180044`, 23 pending CJ Affiliate programmes).
+- Upon first approvals, add server-side Awin (`https://www.awin1.com/cread.php`) and CJ deep-link wrappers in `convex/affiliateLinks.ts` and `src/lib/affiliate/deeplinks.ts` with allowlist updates and unit tests (zero client-side tracking scripts).
 
 ---
 
@@ -25,8 +33,8 @@ Detailed spec: [phase_2_richness_automation.md](file:///Users/dmitrijkabakov/Wor
 - HTML5 `<input type="file" accept="image/*" capture="environment">` with client-side canvas downsampling (`<= 2048px`) uploading via `convex/files.ts` `generateUploadUrl`.
 - Convex Node.js action running PAN redaction + vision extraction; hold items `< 95%` confidence in an interactive validation card before committing to `expenses`.
 
-### Step 6: Live Travel Search APIs (Duffel & Beds24)
-- Convex actions querying Duffel flights and Beds24/Booking lodging matched to locked dates, group size `N`, and floor-bound cap, linking out via `facie.to/go/:dealId`.
+### Step 6: Live Travel Search APIs (Duffel & Lodging Expansion)
+- LiteAPI v3.0 lodging search is already live (`convex/staysSearch.ts`). Next: Convex actions querying Duffel flights and additional lodging feeds matched to locked dates, group size `N`, and floor-bound cap, linking out via `facie.to/go/:dealId`.
 
 ### Step 7: Price-Drop Watchers & VAPID Web Push
 - Scheduled Convex cron (every 12h) detecting `>= 8%` price drops and dispatching Web Push payloads to `public/sw.js` via `web-push`.

@@ -19,10 +19,14 @@ These rules apply across the entire **Facie Travel** repository (`facie.name` / 
 - **Penny-Conserving Ledger Math:** Compute expense splits and debt simplification in integer minor units (cents) with deterministic remainder distribution so `sum(netBalance) === 0`. Exclude `disputed` expenses and participants who departed before `incurredAt` (`leftAt < expense.incurredAt`), deduplicate `taggedParticipantIds`, and preserve exact `€0.01` balances.
 - **RBAC:** Only debtors or organizers may mark a transfer `pending_confirmation`; only creditors or organizers may mark it `confirmed_received`. Only payers or organizers may resolve disputed expenses.
 
-## 4. SOLID & Code Quality Gates
+## 4. Documentation-First Workflow (MANDATORY)
+- **Document Before Building:** Before implementing any new feature, architectural change, affiliate/partner integration, or ops cutover, record the scope, design decisions, env vars/IDs, and verification steps in the appropriate `docs/tech/` document ([Plan.MD](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/Plan.MD), [step_by_step_implementation_plan.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/step_by_step_implementation_plan.md), [affiliate-programs-tracker.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/affiliate-programs-tracker.md), or a focused spec).
+- **Sync Every Shipped Step:** Update `docs/tech/Plan.MD`, `docs/tech/step_by_step_implementation_plan.md`, `.env.example` (for any env var changes), and living trackers (such as `docs/tech/affiliate-programs-tracker.md`) in the same task/commit whenever a step ships, changes direction, or is rolled back.
+- **Documentation Hygiene:** Keep `docs/tech/` focused on active/upcoming work and living trackers; archive or remove completed one-off implementation specs once superseded so docs never drift from production.
+
+## 5. SOLID & Code Quality Gates
 - **Mandatory Pre-Commit & Pre-Deploy Code Review:** Before committing or pushing/deploying ANY code change, ALWAYS perform the full 4-gate `.agents/skills/code-review/SKILL.md` review on the staged/modified diff:
   1. Run `bash .agents/skills/code-review/scripts/run-checks.sh` — it must exit `0` with **0 ESLint errors, 0 ESLint warnings**, `tsc --noEmit` 0 errors, and all Vitest tests passing.
   2. Audit changed files against SOLID (`SRP`, `OCP`, `LSP`, `ISP`, `DIP`), privacy/security guardrails, and domain/browser edge cases.
   3. Fix all **CRITICAL** and **MAJOR** findings *before* committing and deploying, then re-verify `run-checks.sh`.
 - **ESLint Structural Limits:** Keep functions `<= 220` lines, cyclomatic complexity `<= 18`, and zero explicit `any`. Extract pure domain logic into `src/lib/*.ts` and decompose large pages/modals into focused subcomponents.
-- **Documentation Hygiene:** Keep `docs/tech/` focused on active and upcoming engineering work. Update status docs and remove completed implementation specs once shipped.
