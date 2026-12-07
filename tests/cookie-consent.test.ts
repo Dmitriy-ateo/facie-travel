@@ -8,7 +8,6 @@ import {
 import {
   parseCookieConsentRecord,
   shouldInjectOptionalPartnerScripts,
-  shouldInjectTravelpayoutsClientScript,
 } from "../src/lib/cookie-consent";
 import {
   IMPRINT_SECTIONS,
@@ -48,19 +47,6 @@ describe("EU cookie consent helpers", () => {
     expect(shouldInjectOptionalPartnerScripts(null)).toBe(false);
     expect(shouldInjectOptionalPartnerScripts(essential)).toBe(false);
     expect(shouldInjectOptionalPartnerScripts(all)).toBe(true);
-  });
-
-  it("gates Travelpayouts script strictly behind verificationComplete AND opt-in consent", () => {
-    const essential = { version: 1 as const, level: "essential" as const, updatedAt: 100 };
-    const all = { version: 1 as const, level: "all" as const, updatedAt: 100 };
-
-    expect(shouldInjectTravelpayoutsClientScript(null, false)).toBe(false);
-    expect(shouldInjectTravelpayoutsClientScript(essential, false)).toBe(false);
-    expect(shouldInjectTravelpayoutsClientScript(all, false)).toBe(false);
-
-    expect(shouldInjectTravelpayoutsClientScript(null, true)).toBe(false);
-    expect(shouldInjectTravelpayoutsClientScript(essential, true)).toBe(false);
-    expect(shouldInjectTravelpayoutsClientScript(all, true)).toBe(true);
   });
 });
 

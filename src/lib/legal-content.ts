@@ -190,7 +190,7 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
       "Vercel & Vercel AI Gateway: Application hosting, Edge routing, and AI inference for trip setup and @facie room assistance (prompt context includes anonymized room metadata and excludes other travelers' private budgets).",
       "Resend: Transactional email delivery solely for sending 6-digit OTP verification codes and trip notifications.",
       "LiteAPI: Real-time stay directory and rate previews using only destination, travel dates, guest count, and currency—never your name, email, or individual private budgets.",
-      "Travelpayouts, Stay22 & Booking Partners (Booking.com, Vrbo, Expedia, Agoda, Airbnb, GetYourGuide, DiscoverCars, Skyscanner): When you open a partner link, affiliate platforms (Travelpayouts via its script and Partner Links API, and Stay22 via Let Me Allez where consented) and the destination booking site process your visit under their own privacy policies and set affiliate attribution cookies.",
+      "Stay22, Travelpayouts & Booking Partners (Booking.com, Vrbo, Expedia, Agoda, Airbnb, GetYourGuide, DiscoverCars, Skyscanner): When you open a partner link, affiliate platforms (Stay22 via Let Me Allez where consented, and Travelpayouts server-side via its Partner Links API) and the destination booking site process your visit under their own privacy policies and set affiliate attribution cookies.",
       "External Payment Services (Revolut, Wise, Venmo, PayPal): Invoked only when you tap a settlement deep link; any transaction occurs directly between you and that provider.",
     ],
   },
@@ -204,7 +204,7 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
       "Essential Session Storage: Convex Auth tokens to keep you signed in across reloads.",
       "Preferences & Drafts (localStorage): UI preferences and unsent draft state stored locally on your device.",
       "Offline PWA Service Worker Cache: Caches static assets and visited pages for offline access, while explicitly bypassing /api/* endpoints so redirects and partner cookies stay untouched.",
-      "Third-Party Affiliate Scripts & Cookies: Subject to your cookie preferences (manageable anytime via Cookie Settings), Facie may load Travelpayouts (tpembars.com) and Stay22 Let Me Allez (lma.stay22.com) scripts to support partner link attribution on outbound travel referrals.",
+      "Third-Party Affiliate Scripts & Cookies: Subject to your cookie preferences (manageable anytime via Cookie Settings), Facie may load the Stay22 Let Me Allez script (lma.stay22.com) to support partner link attribution on outbound travel referrals.",
     ],
   },
   {

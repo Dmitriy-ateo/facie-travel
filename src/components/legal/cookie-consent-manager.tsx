@@ -7,13 +7,11 @@ import {
   OPEN_COOKIE_SETTINGS_EVENT,
   readCookieConsent,
   shouldInjectOptionalPartnerScripts,
-  shouldInjectTravelpayoutsClientScript,
   writeCookieConsent,
   type CookieConsentLevel,
   type CookieConsentRecord,
 } from "@/lib/cookie-consent";
 
-const TP_SCRIPT_ELEMENT_ID = "facie-tp-script";
 const STAY22_SCRIPT_ELEMENT_ID = "facie-stay22-script";
 
 interface Stay22Window extends Window {
@@ -25,15 +23,11 @@ interface Stay22Window extends Window {
 }
 
 interface CookieConsentManagerProps {
-  scriptSrc: string;
-  verificationComplete: boolean;
-  stay22LmaId?: string;
-  stay22ScriptSrc?: string;
+  stay22LmaId: string;
+  stay22ScriptSrc: string;
 }
 
 export function CookieConsentManager({
-  scriptSrc,
-  verificationComplete,
   stay22LmaId,
   stay22ScriptSrc,
 }: CookieConsentManagerProps) {
@@ -52,35 +46,17 @@ export function CookieConsentManager({
 
   useEffect(() => {
     if (!hydrated) return;
-    if (shouldInjectTravelpayoutsClientScript(consent, verificationComplete)) {
-      if (!document.getElementById(TP_SCRIPT_ELEMENT_ID)) {
-        const tpScript = document.createElement("script");
-        tpScript.id = TP_SCRIPT_ELEMENT_ID;
-        tpScript.async = true;
-        tpScript.setAttribute("data-noptimize", "1");
-        tpScript.setAttribute("data-cfasync", "false");
-        tpScript.setAttribute("data-wpfc-render", "false");
-        tpScript.setAttribute("data-cmp-ab", "2");
-        tpScript.src = scriptSrc;
-        document.head.appendChild(tpScript);
-      }
-    }
+    if (!shouldInjectOptionalPartnerScripts(consent)) return;
+    if (document.getElementById(STAY22_SCRIPT_ELEMENT_ID)) return;
 
-    if (
-      shouldInjectOptionalPartnerScripts(consent) &&
-      stay22LmaId &&
-      stay22ScriptSrc &&
-      !document.getElementById(STAY22_SCRIPT_ELEMENT_ID)
-    ) {
-      const win = window as Stay22Window;
-      win.Stay22 = { ...(win.Stay22 ?? {}), params: { lmaID: stay22LmaId } };
-      const s22Script = document.createElement("script");
-      s22Script.id = STAY22_SCRIPT_ELEMENT_ID;
-      s22Script.async = true;
-      s22Script.src = stay22ScriptSrc;
-      document.head.appendChild(s22Script);
-    }
-  }, [hydrated, consent, verificationComplete, scriptSrc, stay22LmaId, stay22ScriptSrc]);
+    const win = window as Stay22Window;
+    win.Stay22 = { ...(win.Stay22 ?? {}), params: { lmaID: stay22LmaId } };
+    const s22Script = document.createElement("script");
+    s22Script.id = STAY22_SCRIPT_ELEMENT_ID;
+    s22Script.async = true;
+    s22Script.src = stay22ScriptSrc;
+    document.head.appendChild(s22Script);
+  }, [hydrated, consent, stay22LmaId, stay22ScriptSrc]);
 
   if (!hydrated) return null;
   const visible = panelOpen || consent === null;
@@ -89,7 +65,6 @@ export function CookieConsentManager({
   const choose = (level: CookieConsentLevel) => {
     const saved = writeCookieConsent(level);
     if (level === "essential") {
-      document.getElementById(TP_SCRIPT_ELEMENT_ID)?.remove();
       document.getElementById(STAY22_SCRIPT_ELEMENT_ID)?.remove();
     }
     setConsent(saved);
@@ -111,7 +86,7 @@ export function CookieConsentManager({
             </div>
             <p className="text-xs text-on-surface-variant leading-snug">
               Facie uses essential storage for sign-in &amp; offline vouchers. With your permission,
-              we enable partner scripts (Travelpayouts, Stay22) for travel deals.{" "}
+              we enable partner scripts (Stay22) for travel deals.{" "}
               <Link
                 href="/privacy#cookies-local-storage"
                 className="text-primary font-semibold hover:underline"
