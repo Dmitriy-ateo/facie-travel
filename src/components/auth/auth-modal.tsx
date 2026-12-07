@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { CheckCircle2, LogOut, UserCheck } from "lucide-react";
 import { useState } from "react";
 import { EmailOtpForm } from "@/components/auth/email-otp-form";
@@ -68,11 +69,32 @@ export function AuthHeaderControl() {
             </div>
           </div>
         ) : (
-          <EmailOtpForm
-            variant="standalone"
-            helperText="Enter your email to receive a one-time 6-digit login code. All trip rooms and consensus votes require a verified session."
-            onAuthenticated={() => setOpen(false)}
-          />
+          <div className="space-y-3">
+            <EmailOtpForm
+              variant="standalone"
+              helperText="Enter your email to receive a one-time 6-digit login code. All trip rooms and consensus votes require a verified session."
+              onAuthenticated={() => setOpen(false)}
+            />
+            <p className="text-[11px] text-on-surface-variant text-center leading-relaxed">
+              By signing in, you agree to our{" "}
+              <Link
+                href="/terms"
+                onClick={() => setOpen(false)}
+                className="text-primary font-semibold hover:underline"
+              >
+                Terms of Use
+              </Link>{" "}
+              and{" "}
+              <Link
+                href="/privacy"
+                onClick={() => setOpen(false)}
+                className="text-primary font-semibold hover:underline"
+              >
+                Privacy Policy
+              </Link>
+              .
+            </p>
+          </div>
         )}
       </ModalDialog>
     </>

@@ -77,15 +77,15 @@ export function PublicFooter() {
           <span>Non-custodial group travel planner · Private budgets stay strictly yours</span>
         </div>
         <div className="flex items-center gap-4">
-          <a href="#privacy" className="hover:text-on-surface transition-colors">
+          <Link href="/privacy" className="hover:text-on-surface transition-colors">
             Privacy
-          </a>
-          <a href="#terms" className="hover:text-on-surface transition-colors">
+          </Link>
+          <Link href="/terms" className="hover:text-on-surface transition-colors">
             Terms
-          </a>
-          <a href="#ftc" className="hover:text-on-surface transition-colors">
+          </Link>
+          <Link href="/terms#ftc-disclosure" className="hover:text-on-surface transition-colors">
             FTC Disclosure
-          </a>
+          </Link>
         </div>
       </div>
     </footer>
