@@ -9,7 +9,7 @@
 
 | Network / Platform | Account / Publisher ID | Status | Integration & Notes |
 | --- | --- | --- | --- |
-| **Travelpayouts** | Marker `818222` · TRS `613072` | Active (Site Verified) | Server-side Partner Links API wired in `convex/travelpayouts.ts` (`TRAVELPAYOUTS_API_TOKEN`, `TRAVELPAYOUTS_MARKER`, `TRAVELPAYOUTS_TRS`) **plus** client-side Drive script (`https://tpembars.com/NjEzMDcy.js?t=613072`). Site verification is **completed**, so `tpembars.com` is strictly gated behind EU cookie consent by default (`NEXT_PUBLIC_TP_VERIFIED !== "false"`). 20 strict programs require revalidation once `facie.name` reaches 3+ months of steady traffic & content; instant-approval programs monetize automatically once enabled. |
+| **Travelpayouts** | Marker `818222` · TRS `613072` | Active (Site Verified · 25 Connected) | Server-side Partner Links API wired in `convex/travelpayouts.ts` (`TRAVELPAYOUTS_API_TOKEN`, `TRAVELPAYOUTS_MARKER`, `TRAVELPAYOUTS_TRS`) **plus** client-side Drive script (`https://tpembars.com/NjEzMDcy.js?t=613072`). **25 active programs** connected across activities, flights, car rentals, airport transfers, eSIMs, storage & flight claims. Site verification is **completed**, so `tpembars.com` is strictly gated behind EU cookie consent by default (`NEXT_PUBLIC_TP_VERIFIED !== "false"`). 20 strict programs require revalidation once `facie.name` reaches 3+ months of steady traffic & content. |
 | **Awin** | Publisher ID `3180044` (`Facie`) | Registered (EUR SEPA) | Ready to wire `https://www.awin1.com/cread.php` server-side wrapper in `convex/affiliateLinks.ts` once first advertiser approves. Zero browser scripts needed. |
 | **CJ Affiliate** | Account `Facie` *(Website `PID` TBD — check Account → Websites)* | Registered (EUR) | Ready to wire CJ server-side deep-link wrapper once first advertiser approves. Zero browser scripts needed. |
 | **LiteAPI** | `LITEAPI_API_KEY` *(Convex Prod)* | Active | Live hotel search and rates feed (non-affiliate inventory API). |
@@ -61,6 +61,12 @@
 | Brand / Program | Network | Advertiser ID | Region / Currency | Commission (Observed) | Status | Convex Wiring |
 | --- | --- | --- | --- | --- | --- | --- |
 | Hertz Europe | CJ Affiliate | `8097252` | EU (EUR) | Sale 3% | Pending | Needs CJ wrapper |
+| Localrent.com | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| GetRentacar.com | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| Economybookings.com | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| BikesBooking.com | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| QEEQ | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| AutoEurope (EU, UK) | Travelpayouts | `Marker 818222` | EU / UK | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
 | *DiscoverCars* *(Recommended)* | Direct / Travelpayouts / Awin | — | Global / EU | — | Not Yet Applied | Candidate for next wave |
 | *Sixt* *(Recommended)* | Awin / CJ Affiliate | — | EU / Global | — | Not Yet Applied | Candidate for next wave |
 
@@ -72,7 +78,10 @@
 | *Trainline* *(Recommended)* | Awin | — | UK / EU | — | Not Yet Applied | Candidate for next wave |
 | *Omio* *(Recommended)* | Awin / Travelpayouts | — | EU / Global | — | Not Yet Applied | Candidate for next wave |
 | FlixBus & FlixTrain (24 regional programmes) | Awin | `TBD per region` | EU / UK / US / Global | Dynamic | Pending (24) | Needs Awin wrapper (`awinaffid=3180044`) |
-| *Welcome Pickups* *(Recommended)* | Travelpayouts | — | Global | — | Not Yet Applied | Candidate for instant Travelpayouts activation |
+| Welcome Pickups | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| Kiwitaxi | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| GetTransfer.com | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| intui.travel | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
 
 <details>
 <summary>Pending Awin FlixBus / FlixTrain Programmes (24 regions — MIDs to fill upon approval)</summary>
@@ -89,14 +98,26 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | *GetYourGuide* *(Recommended)* | Direct Partner Portal / Travelpayouts / Awin | — | Global | — | Not Yet Applied | Direct portal is app-friendly |
 | *Viator* *(Recommended)* | Awin / CJ Affiliate / Travelpayouts | — | Global | — | Not Yet Applied | Candidate for next wave |
-| *Tiqets / Klook* *(Recommended)* | Travelpayouts / Awin | — | EU / Global | — | Not Yet Applied | Candidate for next wave |
+| Klook | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (`klook.tpk.lv/TXEhNxwt`; allowlist domain) |
+| Tiqets | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| Go City | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| WeGoTrip | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| KKday | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
 
-### 2.7 Flights & Travel Add-Ons (eSIM / Insurance)
+### 2.7 Flights & Travel Add-Ons (eSIM, Storage & Flight Compensation)
 
 | Brand / Program | Network | Advertiser ID | Region / Currency | Commission (Observed) | Status | Convex Wiring |
 | --- | --- | --- | --- | --- | --- | --- |
-| *Kiwi.com / Aviasales* *(Recommended)* | Travelpayouts | — | Global | — | Not Yet Applied | Instant-approval via Travelpayouts Partner Links API |
-| *Airalo (eSIM)* *(Recommended)* | Travelpayouts | — | Global | — | Not Yet Applied | Instant-approval via Travelpayouts Partner Links API |
+| Kiwi.com | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| Aviasales | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| Airalo | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| Yesim | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| Saily | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| GigSky | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| Drimsim | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| Radical Storage | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| AirHelp | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| Compensair | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
 | *Skyscanner* *(Recommended)* | Impact / Travelpayouts | — | Global | — | Not Yet Applied | Candidate for next wave |
 
 ---
@@ -116,6 +137,8 @@ All server-side affiliate attribution in Facie runs through Edge `facie.to/go/:d
   - `AGODA_CID`
 
 ### Upcoming Wrappers to Add (`convex/affiliateLinks.ts` & `src/lib/affiliate/deeplinks.ts`)
+- [ ] **Travelpayouts Short Domain & 25 Active Brand Allowlist:**
+  - Add `tpk.lv` plus the 25 active Travelpayouts brand domains (`klook.com`, `tiqets.com`, `gocity.com`, `wegotrip.com`, `kkday.com`, `kiwi.com`, `aviasales.com`, `airalo.com`, `yesim.app`, `saily.com`, `gigsky.com`, `drimsim.com`, `radicalstorage.com`, `airhelp.com`, `compensair.com`, `localrent.com`, `getrentacar.com`, `economybookings.com`, `bikesbooking.com`, `qeeq.com`, `autoeurope.com`, `welcomepickups.com`, `kiwitaxi.com`, `gettransfer.com`, `intui.travel`) to `convex/affiliateLinks.ts`, `src/lib/affiliate/deeplinks.ts`, and `convex/travelpayoutsHelpers.ts` so `/api/go/:dealId` and server-side conversion handle all 25 programs.
 - [ ] **Awin Server-Side Wrapper:**
   - Add `AWIN_PUBLISHER_ID=3180044` and per-partner `awinmid` mapping (`https://www.awin1.com/cread.php?awinmid=<MID>&awinaffid=3180044&ued=<ENCODED_URL>`).
   - Add `awin1.com` to `ALLOWED_REDIRECT_SUFFIXES` / `ALLOWED_AFFILIATE_HOST_SUFFIXES`.
@@ -133,3 +156,4 @@ All server-side affiliate attribution in Facie runs through Edge `facie.to/go/:d
 - **2026-12-07:** Synced **24 pending Awin FlixBus / FlixTrain regional programmes** under Publisher `3180044` (total Awin pending: 25 including `Trip.com EU`).
 - **2026-12-07:** Restored the Travelpayouts client script (`https://tpembars.com/NjEzMDcy.js?t=613072`, consent-gated via `NEXT_PUBLIC_TP_VERIFIED` + `<CookieConsentManager />`) as sole active client-side affiliate script while awaiting Awin/CJ approvals.
 - **2026-12-07:** Marked Travelpayouts site verification as **completed** — flipped `TP_VERIFICATION_COMPLETE` default in `src/app/layout.tsx` (`!== "false"`) so `tpembars.com` is strictly gated behind EU cookie consent by default, and recorded traffic-growth revalidation milestone for the 20 restricted Travelpayouts programs.
+- **2026-12-07:** Synced all **25 active Travelpayouts programs** split by travel type (6 car rentals, 4 transfers, 5 activities including `klook.tpk.lv/TXEhNxwt`, and 10 flights/eSIM/storage/flight-claim programs) and logged the `tpk.lv` + 25-domain allowlist task.
