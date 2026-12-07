@@ -9,7 +9,7 @@
 
 | Network / Platform | Account / Publisher ID | Status | Integration & Notes |
 | --- | --- | --- | --- |
-| **Travelpayouts** | Marker `818222` · TRS `613072` | Active | Server-side Partner Links API wired in `convex/travelpayouts.ts` (`TRAVELPAYOUTS_API_TOKEN`, `TRAVELPAYOUTS_MARKER`, `TRAVELPAYOUTS_TRS`). 20 strict programs blocked until 3+ months traffic & content; instant-approval programs monetize automatically once enabled. |
+| **Travelpayouts** | Marker `818222` · TRS `613072` | Active | Server-side Partner Links API wired in `convex/travelpayouts.ts` (`TRAVELPAYOUTS_API_TOKEN`, `TRAVELPAYOUTS_MARKER`, `TRAVELPAYOUTS_TRS`) **plus** client-side Drive script (`https://tpembars.com/NjEzMDcy.js?t=613072`, gated via `NEXT_PUBLIC_TP_VERIFIED` + EU cookie consent). 20 strict programs blocked until 3+ months traffic & content; instant-approval programs monetize automatically once enabled. |
 | **Awin** | Publisher ID `3180044` (`Facie`) | Registered (EUR SEPA) | Ready to wire `https://www.awin1.com/cread.php` server-side wrapper in `convex/affiliateLinks.ts` once first advertiser approves. Zero browser scripts needed. |
 | **CJ Affiliate** | Account `Facie` *(Website `PID` TBD — check Account → Websites)* | Registered (EUR) | Ready to wire CJ server-side deep-link wrapper once first advertiser approves. Zero browser scripts needed. |
 | **LiteAPI** | `LITEAPI_API_KEY` *(Convex Prod)* | Active | Live hotel search and rates feed (non-affiliate inventory API). |
@@ -103,10 +103,11 @@
 
 ## 3. Technical Integration Checklist (When First Approvals Land)
 
-All affiliate attribution in Facie runs **server-side** through Edge `facie.to/go/:dealId` → Convex, preserving EU ePrivacy compliance with zero client-side tracking scripts.
+All server-side affiliate attribution in Facie runs through Edge `facie.to/go/:dealId` → Convex, paired with the consent-gated Travelpayouts Drive client script (`tpembars.com/NjEzMDcy.js?t=613072` via `NEXT_PUBLIC_TP_VERIFIED` + `<CookieConsentManager />`) while Awin and CJ applications are pending.
 
-### Already Configured in Convex Production (`superb-chihuahua-711`)
-- `TRAVELPAYOUTS_API_TOKEN`, `TRAVELPAYOUTS_MARKER=818222`, `TRAVELPAYOUTS_TRS=613072`
+### Already Configured in Convex Production (`superb-chihuahua-711`) & Vercel
+- `TRAVELPAYOUTS_API_TOKEN`, `TRAVELPAYOUTS_MARKER=818222`, `TRAVELPAYOUTS_TRS=613072` (Convex server-side Links API)
+- `tpembars.com/NjEzMDcy.js?t=613072` client script in `src/app/layout.tsx` & `src/components/legal/cookie-consent-manager.tsx` (`NEXT_PUBLIC_TP_VERIFIED`)
 - `LITEAPI_API_KEY`
 - Optional direct OTA overrides already supported in `convex/affiliateLinks.ts`:
   - `BOOKING_AFFILIATE_AID`
@@ -128,3 +129,4 @@ All affiliate attribution in Facie runs **server-side** through Edge `facie.to/g
 
 - **2026-12-07:** Initialized tracker from browser & deployment findings: synced **23 pending CJ Affiliate applications** (Agoda EU, Booking.com x5, Hotels.com x7, Vrbo x3, Expedia x4, Trip.com Global, Hertz Europe, Infobus.eu), **1 Awin application** (`Trip.com EU`, `22403` under Publisher `3180044`), active **Travelpayouts** (`818222`) & **LiteAPI** config, and removal of **Stay22** (`67b67c3`).
 - **2026-12-07:** Synced **24 pending Awin FlixBus / FlixTrain regional programmes** under Publisher `3180044` (total Awin pending: 25 including `Trip.com EU`).
+- **2026-12-07:** Restored the Travelpayouts client script (`https://tpembars.com/NjEzMDcy.js?t=613072`, consent-gated via `NEXT_PUBLIC_TP_VERIFIED` + `<CookieConsentManager />`) as sole active client-side affiliate script while awaiting Awin/CJ approvals.

@@ -6,12 +6,23 @@ import { Cookie, X } from "lucide-react";
 import {
   OPEN_COOKIE_SETTINGS_EVENT,
   readCookieConsent,
+  shouldInjectTravelpayoutsClientScript,
   writeCookieConsent,
   type CookieConsentLevel,
   type CookieConsentRecord,
 } from "@/lib/cookie-consent";
 
-export function CookieConsentManager() {
+const TP_SCRIPT_ELEMENT_ID = "facie-tp-script";
+
+interface CookieConsentManagerProps {
+  scriptSrc: string;
+  verificationComplete: boolean;
+}
+
+export function CookieConsentManager({
+  scriptSrc,
+  verificationComplete,
+}: CookieConsentManagerProps) {
   const [hydrated, setHydrated] = useState(false);
   const [consent, setConsent] = useState<CookieConsentRecord | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -25,12 +36,31 @@ export function CookieConsentManager() {
     return () => window.removeEventListener(OPEN_COOKIE_SETTINGS_EVENT, handleOpen);
   }, []);
 
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!shouldInjectTravelpayoutsClientScript(consent, verificationComplete)) return;
+    if (document.getElementById(TP_SCRIPT_ELEMENT_ID)) return;
+
+    const tpScript = document.createElement("script");
+    tpScript.id = TP_SCRIPT_ELEMENT_ID;
+    tpScript.async = true;
+    tpScript.setAttribute("data-noptimize", "1");
+    tpScript.setAttribute("data-cfasync", "false");
+    tpScript.setAttribute("data-wpfc-render", "false");
+    tpScript.setAttribute("data-cmp-ab", "2");
+    tpScript.src = scriptSrc;
+    document.head.appendChild(tpScript);
+  }, [hydrated, consent, scriptSrc, verificationComplete]);
+
   if (!hydrated) return null;
   const visible = panelOpen || consent === null;
   if (!visible) return null;
 
   const choose = (level: CookieConsentLevel) => {
     const saved = writeCookieConsent(level);
+    if (level === "essential") {
+      document.getElementById(TP_SCRIPT_ELEMENT_ID)?.remove();
+    }
     setConsent(saved);
     setPanelOpen(false);
   };
@@ -50,7 +80,7 @@ export function CookieConsentManager() {
             </div>
             <p className="text-xs text-on-surface-variant leading-snug">
               Facie uses essential storage for sign-in &amp; offline vouchers. With your permission,
-              we enable optional partner attribution for travel deals.{" "}
+              we enable partner scripts (Travelpayouts) for travel deals.{" "}
               <Link
                 href="/privacy#cookies-local-storage"
                 className="text-primary font-semibold hover:underline"

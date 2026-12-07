@@ -54,6 +54,13 @@ export function shouldInjectOptionalPartnerScripts(consent: CookieConsentRecord 
   return consent?.level === "all";
 }
 
+export function shouldInjectTravelpayoutsClientScript(
+  consent: CookieConsentRecord | null,
+  verificationComplete: boolean
+): boolean {
+  return Boolean(verificationComplete && shouldInjectOptionalPartnerScripts(consent));
+}
+
 export function openCookieSettings(): void {
   if (typeof window === "undefined") return;
   try {
