@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { FileText, Info, Lock, ShieldCheck, Sparkles } from "lucide-react";
+import { Building2, FileText, Info, Lock, ShieldCheck, Sparkles } from "lucide-react";
 import { PublicFooter, PublicHeader } from "@/components/layout/public-chrome";
 import { LEGAL_META, type LegalCallout, type LegalSection } from "@/lib/legal-content";
 
+export type LegalDocKind = "terms" | "privacy" | "imprint";
+
 interface LegalPageShellProps {
-  docKind: "terms" | "privacy";
+  docKind: LegalDocKind;
   title: string;
   subtitle: string;
   sections: readonly LegalSection[];
@@ -38,33 +40,55 @@ function CalloutBox({ callout }: { callout: LegalCallout }) {
   );
 }
 
-function DocSwitcher({ docKind }: { docKind: "terms" | "privacy" }) {
+const DOC_NAV_ITEMS: ReadonlyArray<{
+  kind: LegalDocKind;
+  href: string;
+  label: string;
+  icon: typeof FileText;
+  iconClass: string;
+}> = [
+  { kind: "terms", href: "/terms", label: "Terms of Use", icon: FileText, iconClass: "text-primary" },
+  {
+    kind: "privacy",
+    href: "/privacy",
+    label: "Privacy Policy",
+    icon: ShieldCheck,
+    iconClass: "text-secondary",
+  },
+  {
+    kind: "imprint",
+    href: "/imprint",
+    label: "Legal Notice",
+    icon: Building2,
+    iconClass: "text-primary",
+  },
+];
+
+function DocSwitcher({ docKind }: { docKind: LegalDocKind }) {
   return (
-    <nav aria-label="Legal documents" className="inline-flex items-center gap-1.5 p-1 rounded-xl bg-surface-sandstone/75 ring-1 ring-border-stone/50">
-      <Link
-        href="/terms"
-        aria-current={docKind === "terms" ? "page" : undefined}
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-          docKind === "terms"
-            ? "bg-surface-container-lowest text-on-surface shadow-xs"
-            : "text-on-surface-variant hover:text-on-surface"
-        }`}
-      >
-        <FileText className="w-3.5 h-3.5 text-primary" />
-        <span>Terms of Use</span>
-      </Link>
-      <Link
-        href="/privacy"
-        aria-current={docKind === "privacy" ? "page" : undefined}
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-          docKind === "privacy"
-            ? "bg-surface-container-lowest text-on-surface shadow-xs"
-            : "text-on-surface-variant hover:text-on-surface"
-        }`}
-      >
-        <ShieldCheck className="w-3.5 h-3.5 text-secondary" />
-        <span>Privacy Policy</span>
-      </Link>
+    <nav
+      aria-label="Legal documents"
+      className="inline-flex items-center gap-1 p-1 rounded-xl bg-surface-sandstone/75 ring-1 ring-border-stone/50 flex-wrap"
+    >
+      {DOC_NAV_ITEMS.map((item) => {
+        const Icon = item.icon;
+        const active = docKind === item.kind;
+        return (
+          <Link
+            key={item.kind}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+              active
+                ? "bg-surface-container-lowest text-on-surface shadow-xs"
+                : "text-on-surface-variant hover:text-on-surface"
+            }`}
+          >
+            <Icon className={`w-3.5 h-3.5 ${item.iconClass}`} />
+            <span>{item.label}</span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }

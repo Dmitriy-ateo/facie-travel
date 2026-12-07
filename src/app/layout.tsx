@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { ConvexClientProvider } from "@/components/convex-client-provider";
+import { CookieConsentManager } from "@/components/legal/cookie-consent-manager";
 import { PwaRegister } from "@/components/pwa-register";
 import { FacieStoreProvider } from "@/lib/store";
 
@@ -41,6 +42,7 @@ export const viewport: Viewport = {
 };
 
 const TRAVELPAYOUTS_SCRIPT_SRC = "https://tpembars.com/NjEzMDcy.js?t=613072";
+const TP_VERIFICATION_COMPLETE = process.env.NEXT_PUBLIC_TP_VERIFIED === "true";
 
 export default function RootLayout({
   children,
@@ -50,20 +52,26 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${plusJakarta.variable}`}>
       <head>
-        <script
-          async
-          data-noptimize="1"
-          data-cfasync="false"
-          data-wpfc-render="false"
-          data-cmp-ab="2"
-          src={TRAVELPAYOUTS_SCRIPT_SRC}
-        />
+        {!TP_VERIFICATION_COMPLETE && (
+          <script
+            async
+            data-noptimize="1"
+            data-cfasync="false"
+            data-wpfc-render="false"
+            data-cmp-ab="2"
+            src={TRAVELPAYOUTS_SCRIPT_SRC}
+          />
+        )}
       </head>
       <body className="bg-surface text-on-surface font-sans antialiased min-h-screen flex flex-col selection:bg-primary-container selection:text-on-primary-container">
         <PwaRegister />
         <ConvexClientProvider>
           <FacieStoreProvider>{children}</FacieStoreProvider>
         </ConvexClientProvider>
+        <CookieConsentManager
+          scriptSrc={TRAVELPAYOUTS_SCRIPT_SRC}
+          verificationComplete={TP_VERIFICATION_COMPLETE}
+        />
       </body>
     </html>
   );

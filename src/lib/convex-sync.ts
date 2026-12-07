@@ -1,5 +1,6 @@
 import type { ConvexReactClient } from "convex/react";
 import { makeFunctionReference } from "convex/server";
+import type { GdprExportData } from "@convex/gdprHelpers";
 import type { StayPropertyType, StaySearchResult } from "./affiliate/types";
 import type { ConvexRoomSnapshot } from "./convex-mapper";
 import type { ConfirmStayInput, StayOptionInput, StayOptionPatch } from "./stay-shortlist";
@@ -49,6 +50,18 @@ export const updateMyProfileRef = makeFunctionReference<
   { name: string },
   { name: string | null }
 >("users:updateMyProfile");
+
+export const exportMyDataRef = makeFunctionReference<
+  "query",
+  Record<string, never>,
+  GdprExportData
+>("users:exportMyData");
+
+export const deleteMyAccountRef = makeFunctionReference<
+  "mutation",
+  { confirmText: string },
+  { deleted: boolean; deletedSoloTrips: number; anonymizedSharedTrips: number }
+>("users:deleteMyAccount");
 
 export const getInvitePreviewRef = makeFunctionReference<
   "query",
@@ -662,4 +675,19 @@ export function syncConfirmStayBookingToConvex(
   void client
     .mutation(confirmStayBookingRef, { tripId: trip.convexId, bookingId, ...input })
     .catch(() => undefined);
+}
+
+export async function exportMyDataFromConvex(
+  client: ConvexReactClient | null
+): Promise<GdprExportData | null> {
+  if (!client) return null;
+  return client.query(exportMyDataRef, {});
+}
+
+export async function deleteMyAccountViaConvex(
+  client: ConvexReactClient | null,
+  confirmText: string
+): Promise<{ deleted: boolean; deletedSoloTrips: number; anonymizedSharedTrips: number } | null> {
+  if (!client) return null;
+  return client.mutation(deleteMyAccountRef, { confirmText });
 }

@@ -11,11 +11,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import type { GdprExportData } from "@convex/gdprHelpers";
 import { useFacieAuth } from "./auth-state";
 import type { StayPropertyType, StaySearchResult } from "./affiliate/types";
 import { mapConvexSnapshotToTripRoom } from "./convex-mapper";
 import {
   askCoOrganizerViaConvex,
+  deleteMyAccountViaConvex,
+  exportMyDataFromConvex,
   listMyTripsRef,
   searchStaysViaConvex,
   syncAddStayNoteToConvex,
@@ -135,6 +138,12 @@ interface FacieStoreValue {
     settlementId: string,
     status: SettlementTransfer["status"]
   ) => void;
+  exportMyData: () => Promise<GdprExportData>;
+  deleteMyAccount: (confirmText: string) => Promise<{
+    deleted: boolean;
+    deletedSoloTrips: number;
+    anonymizedSharedTrips: number;
+  }>;
 }
 
 const DEFAULT_USER: UserProfile = {
@@ -460,6 +469,92 @@ function useRoomInteractionActions(
   };
 }
 
+function buildLocalGdprExport(trips: TripRoom[], currentUser: UserProfile): GdprExportData {
+  const mine = trips.filter((t) => t.participants.some((p) => p.userId === currentUser.userId));
+  return {
+    exportedAt: Date.now(),
+    profile: {
+      userId: currentUser.userId,
+      email: currentUser.email || null,
+      name: currentUser.name,
+    },
+    memberships: mine.flatMap((t) =>
+      t.participants
+        .filter((p) => p.userId === currentUser.userId)
+        .map((p) => ({
+          tripId: t.slug,
+          role: p.role,
+          name: p.name,
+          email: p.email,
+          departureCity: p.departureCity,
+          timezone: p.timezone,
+          flightSummary: p.flightSummary,
+          selectedWindowIds: [],
+          availability: p.availability,
+          votedDestinationIds: [],
+          travelVibe: p.travelVibe,
+          dietaryTags: p.dietaryTags,
+          budgetMaxPrivate: p.budgetMaxPrivate ?? 0,
+          leftAt: p.leftAt,
+        }))
+    ),
+    trips: mine.map((t) => ({
+      tripId: t.slug,
+      title: t.title,
+      inviteSlug: t.slug,
+      shortCode: t.shortCode,
+      status: t.status,
+      confirmedDestination: t.locationSummary,
+      createdAt: 0,
+    })),
+    messages: mine.flatMap((t) =>
+      t.messages
+        .filter((m) => m.senderId === currentUser.userId)
+        .map((m) => ({
+          tripId: t.slug,
+          scope: "room_chat",
+          senderName: m.senderName,
+          content: m.content,
+          createdAt: 0,
+        }))
+    ),
+    bookings: mine.flatMap((t) =>
+      t.bookings
+        .filter((b) => b.proposedByUserId === currentUser.userId || b.paidByUserId === currentUser.userId)
+        .map((b) => ({
+          tripId: t.slug,
+          title: b.title,
+          category: b.category,
+          status: b.status,
+          provider: b.provider,
+          bookingRef: b.bookingRef,
+          locationLabel: b.locationLabel,
+          totalCost: b.totalCost,
+          currency: b.currency,
+          externalUrl: b.externalUrl,
+          createdAt: 0,
+        }))
+    ),
+    expenses: mine.flatMap((t) =>
+      t.expenses
+        .filter(
+          (e) =>
+            e.payerId === currentUser.userId ||
+            e.taggedParticipantIds.includes(currentUser.userId)
+        )
+        .map((e) => ({
+          tripId: t.slug,
+          amount: e.amount,
+          currency: e.currency,
+          description: e.description,
+          status: e.status,
+          incurredAt: e.incurredAt,
+          payerId: e.payerId,
+        }))
+    ),
+  };
+}
+
 export function FacieStoreProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated, userEmail, userName } = useFacieAuth();
   const [trips, setTrips] = useState<TripRoom[]>([]);
@@ -582,6 +677,28 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     [findTrip, updateTrip]
   );
 
+  const exportMyData = useCallback(async (): Promise<GdprExportData> => {
+    const remote = await exportMyDataFromConvex(convexRef.current);
+    if (remote) return remote;
+    return buildLocalGdprExport(trips, currentUser);
+  }, [trips, currentUser]);
+
+  const deleteMyAccount = useCallback(
+    async (confirmText: string) => {
+      const remote = await deleteMyAccountViaConvex(convexRef.current, confirmText);
+      try {
+        window.localStorage.removeItem(STORAGE_KEY);
+        window.localStorage.removeItem(USER_PREFS_KEY);
+      } catch {
+        // ignore storage errors
+      }
+      if (remote) return remote;
+      setTrips([]);
+      return { deleted: true, deletedSoloTrips: 0, anonymizedSharedTrips: 0 };
+    },
+    []
+  );
+
   const actor = useMemo(
     () => ({ userId: currentUser.userId, name: currentUser.name }),
     [currentUser.userId, currentUser.name]
@@ -604,6 +721,8 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
       deleteTrip,
       archiveTrip,
       restoreTrip,
+      exportMyData,
+      deleteMyAccount,
       ...roomActions,
       ...bookingActions,
     }),
@@ -619,6 +738,8 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
       deleteTrip,
       archiveTrip,
       restoreTrip,
+      exportMyData,
+      deleteMyAccount,
       roomActions,
       bookingActions,
     ]

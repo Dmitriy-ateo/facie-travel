@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { WifiOff } from "lucide-react";
 import { AuthHeaderControl } from "@/components/auth/auth-modal";
+import { openCookieSettings } from "@/lib/cookie-consent";
 
 interface PublicHeaderProps {
   badgeText?: string;
@@ -76,16 +77,26 @@ export function PublicFooter() {
           <span className="text-border-stone">·</span>
           <span>Non-custodial group travel planner · Private budgets stay strictly yours</span>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 flex-wrap justify-center">
           <Link href="/privacy" className="hover:text-on-surface transition-colors">
             Privacy
           </Link>
           <Link href="/terms" className="hover:text-on-surface transition-colors">
             Terms
           </Link>
+          <Link href="/imprint" className="hover:text-on-surface transition-colors">
+            Legal Notice
+          </Link>
           <Link href="/terms#ftc-disclosure" className="hover:text-on-surface transition-colors">
             FTC Disclosure
           </Link>
+          <button
+            type="button"
+            onClick={openCookieSettings}
+            className="hover:text-on-surface transition-colors cursor-pointer"
+          >
+            Cookie Settings
+          </button>
         </div>
       </div>
     </footer>

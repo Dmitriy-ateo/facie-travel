@@ -12,6 +12,7 @@ import {
   User,
   Wallet,
 } from "lucide-react";
+import { GdprAccountControls } from "@/components/dashboard/gdpr-account-controls";
 import { useFacieAuth } from "@/lib/auth-state";
 import { redactCardPanStrings } from "@/lib/consensus-math";
 import { formatHostFirstName } from "@/lib/invitee-agent";
@@ -320,6 +321,8 @@ export default function SettingsPage() {
       </form>
 
       <NotificationsCard />
+
+      <GdprAccountControls />
     </main>
   );
 }

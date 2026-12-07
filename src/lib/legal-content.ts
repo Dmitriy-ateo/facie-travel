@@ -12,12 +12,26 @@ export interface LegalSection {
   callout?: LegalCallout;
 }
 
-export const LEGAL_META = {
+export const OPERATOR_IMPRINT = {
+  legalName: "Računalniško programiranje in druge računalniške storitve, Dmytro Kabakov, s.p.",
   brandName: "Facie Travel",
-  domains: "facie.name and facie.to",
-  lastUpdated: "December 7, 2026",
-  privacyEmail: "privacy@facie.name",
+  address: "Ulica Vita Kraigherja 12, 101, 2000 Maribor, Slovenia",
+  registrationNumber: "9242287000",
+  taxId: "31890113",
+  vatStatus: "Not registered for VAT (small business / nismo zavezanec za DDV)",
+  registry: "Business Register of Slovenia (AJPES)",
   supportEmail: "support@facie.name",
+  privacyEmail: "privacy@facie.name",
+  domains: "facie.name and facie.to",
+} as const;
+
+export const LEGAL_META = {
+  brandName: OPERATOR_IMPRINT.brandName,
+  legalName: OPERATOR_IMPRINT.legalName,
+  domains: OPERATOR_IMPRINT.domains,
+  lastUpdated: "December 7, 2026",
+  privacyEmail: OPERATOR_IMPRINT.privacyEmail,
+  supportEmail: OPERATOR_IMPRINT.supportEmail,
   jurisdiction: "Republic of Slovenia (European Union)",
 } as const;
 
@@ -113,7 +127,7 @@ export const TERMS_SECTIONS: readonly LegalSection[] = [
     title: "9. Changes, Governing Law & Contact",
     paragraphs: [
       `We may update these Terms of Use as Facie evolves; the updated effective date at the top of this page reflects the latest revision. Continued use after an update constitutes acceptance of the revised Terms. These Terms are governed by the laws of the ${LEGAL_META.jurisdiction}, without prejudice to any mandatory consumer protections in your country of residence.`,
-      `Questions about these Terms or affiliate disclosures? Contact us at ${LEGAL_META.supportEmail}.`,
+      `Operated by ${OPERATOR_IMPRINT.legalName}, ${OPERATOR_IMPRINT.address} (Reg. No.: ${OPERATOR_IMPRINT.registrationNumber}, Tax ID: ${OPERATOR_IMPRINT.taxId}, ${OPERATOR_IMPRINT.vatStatus}). Questions about these Terms or affiliate disclosures? Contact us at ${LEGAL_META.supportEmail}.`,
     ],
   },
 ] as const;
@@ -123,8 +137,8 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
     id: "controller",
     title: "1. Who We Are & Data Controller",
     paragraphs: [
-      `This Privacy Policy explains how ${LEGAL_META.brandName} ('Facie', 'we', 'our') collects, uses, isolates, and protects personal data across ${LEGAL_META.domains}. For purposes of the EU General Data Protection Regulation (GDPR), Facie Travel is the data controller operating from Maribor, ${LEGAL_META.jurisdiction}.`,
-      `You can reach our privacy team at ${LEGAL_META.privacyEmail} for any data access, correction, export, or deletion request.`,
+      `This Privacy Policy explains how ${OPERATOR_IMPRINT.brandName} ('Facie', 'we', 'our') collects, uses, isolates, and protects personal data across ${LEGAL_META.domains}. For purposes of the EU General Data Protection Regulation (GDPR), the data controller is ${OPERATOR_IMPRINT.legalName}, ${OPERATOR_IMPRINT.address} (Registration No.: ${OPERATOR_IMPRINT.registrationNumber}, Tax ID: ${OPERATOR_IMPRINT.taxId}).`,
+      `You can reach our privacy team at ${LEGAL_META.privacyEmail} for any data access, correction, export, or deletion request, or use the self-service Data & Privacy controls in Dashboard Settings.`,
     ],
   },
   {
@@ -190,7 +204,7 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
       "Essential Session Storage: Convex Auth tokens to keep you signed in across reloads.",
       "Preferences & Drafts (localStorage): UI preferences and unsent draft state stored locally on your device.",
       "Offline PWA Service Worker Cache: Caches static assets and visited pages for offline access, while explicitly bypassing /api/* endpoints so redirects and partner cookies stay untouched.",
-      "Third-Party Affiliate Scripts & Cookies: Our pages include the Travelpayouts script (tpembars.com) to support partner link attribution on outbound travel referrals.",
+      "Third-Party Affiliate Scripts & Cookies: Subject to your cookie preferences (manageable anytime via Cookie Settings), Facie may load the Travelpayouts script (tpembars.com) to support partner link attribution on outbound travel referrals.",
     ],
   },
   {
@@ -198,7 +212,7 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
     title: "7. Data Retention & Security",
     paragraphs: [
       "All trip-scoped backend queries and mutations verify authenticated room membership before reading or modifying data, and HTTPS/TLS protects all data in transit. Our primary Convex database and object storage are provisioned in the EU (aws-eu-west-1).",
-      "Generated dynamic affiliate deal pointers expire automatically after 90 days. Trip rooms and account profiles remain active while your room is open or until you request account or trip deletion, after which personal data is deleted or irreversibly anonymized unless retention is required by law.",
+      "Generated dynamic affiliate deal pointers expire automatically after 90 days. Trip rooms and account profiles remain active while your room is open or until you request account or trip deletion (or use the self-service delete tool in Dashboard Settings), after which personal data is deleted or irreversibly anonymized unless retention is required by law.",
     ],
   },
   {
@@ -208,9 +222,9 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
       "Depending on where you live (including all EEA/UK residents under GDPR), you have the right to request:",
     ],
     bullets: [
-      "Access to a copy of the personal data we hold about you.",
+      "Access to a copy of the personal data we hold about you (or download it instantly as JSON from Dashboard Settings).",
       "Rectification of inaccurate profile details (which you can also update anytime in Dashboard Settings).",
-      "Erasure ('right to be forgotten') of your account and personal contributions.",
+      "Erasure ('right to be forgotten') of your account and personal contributions—available directly via Dashboard Settings (which deletes solo trips and anonymizes shared-trip participation so group expense splits remain accurate) or by emailing us.",
       "Restriction of processing, objection to legitimate-interest processing, or data portability in a machine-readable format.",
       "Lodging a complaint with your local data protection authority—including the Information Commissioner of the Republic of Slovenia (Informacijski pooblaščenec, ip-rs.si).",
     ],
@@ -221,6 +235,56 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
     paragraphs: [
       "Facie is not directed at children under 16 in the EU (or under 13 elsewhere), and we do not knowingly collect personal data from them. If you believe a child has submitted personal information, contact us for prompt deletion.",
       `We may revise this Privacy Policy as new capabilities launch and will update the date at the top of the page. For any privacy inquiry, write to ${LEGAL_META.privacyEmail}.`,
+    ],
+  },
+] as const;
+
+export const IMPRINT_SECTIONS: readonly LegalSection[] = [
+  {
+    id: "operator",
+    title: "1. Service Provider & Legal Entity (ZEPT / EU E-Commerce Directive Art. 5)",
+    callout: {
+      tone: "info",
+      title: "Official Operator Information",
+      body: `${OPERATOR_IMPRINT.legalName} — ${OPERATOR_IMPRINT.address}`,
+    },
+    paragraphs: [
+      `The website and Progressive Web App ${OPERATOR_IMPRINT.brandName} (${OPERATOR_IMPRINT.domains}) is operated by the following sole proprietor registered in the Republic of Slovenia:`,
+    ],
+    bullets: [
+      `Legal Name: ${OPERATOR_IMPRINT.legalName}`,
+      `Registered Address: ${OPERATOR_IMPRINT.address}`,
+      `Registration Number (Matična številka): ${OPERATOR_IMPRINT.registrationNumber}`,
+      `Tax ID (Davčna številka): ${OPERATOR_IMPRINT.taxId}`,
+      `VAT Status: ${OPERATOR_IMPRINT.vatStatus}`,
+      `Commercial Register: ${OPERATOR_IMPRINT.registry}`,
+    ],
+  },
+  {
+    id: "contact",
+    title: "2. Contact & Rapid Electronic Communication",
+    paragraphs: [
+      "For support, partnership inquiries, notice-and-takedown requests, or legal correspondence, please write to us electronically:",
+    ],
+    bullets: [
+      `General Support & Terms Inquiries: ${OPERATOR_IMPRINT.supportEmail}`,
+      `GDPR & Privacy Requests: ${OPERATOR_IMPRINT.privacyEmail}`,
+    ],
+  },
+  {
+    id: "affiliate-non-custodial",
+    title: "3. Commercial & Regulatory Disclosures",
+    paragraphs: [
+      "Facie Travel is an AI-assisted group trip planning workspace and affiliate discovery tool. We do not act as a tour operator, travel agency, online travel agent (OTA), payment institution, or escrow provider.",
+      "Outbound travel links via facie.to/go/:dealId and Travelpayouts may generate an affiliate commission when you book with third-party suppliers at zero extra cost to you. Peer-to-peer expense settlements redirect to external payment applications you already use. See our Terms of Use (Sections 4 and 5) for complete FTC Affiliate and Non-Custodial Disclosures.",
+    ],
+  },
+  {
+    id: "dispute-resolution",
+    title: "4. Consumer Dispute Resolution (Republic of Slovenia / EU)",
+    paragraphs: [
+      "In accordance with Article 32 of the Slovenian Out-of-Court Resolution of Consumer Disputes Act (ZIsRPS), we inform consumers that we do not recognize any specific out-of-court consumer dispute resolution provider as competent for resolving consumer disputes that could be initiated under ZIsRPS.",
+      `Consumers retain all mandatory rights under Slovenian and EU consumer protection law and may contact us first at ${OPERATOR_IMPRINT.supportEmail} for swift amicable resolution.`,
     ],
   },
 ] as const;
