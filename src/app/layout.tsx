@@ -50,7 +50,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${plusJakarta.variable}`}>
+    <html lang="en" className={`${inter.variable} ${plusJakarta.variable} scroll-pb-32 sm:scroll-pb-20`}>
       <head>
         {!TP_VERIFICATION_COMPLETE && (
           <script

@@ -66,58 +66,58 @@ export function CookieConsentManager({
   };
 
   return (
-    <aside
-      role="dialog"
-      aria-label="Cookie & privacy preferences"
-      className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 sm:max-w-md z-50 rounded-2xl bg-surface-container-lowest/95 backdrop-blur-xl ring-1 ring-border-stone/80 shadow-lg p-4 flex flex-col gap-3"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-surface-sandstone text-primary flex items-center justify-center shrink-0">
-            <Cookie className="w-4 h-4" />
+    <>
+      <div aria-hidden="true" className="h-28 sm:h-16 shrink-0" />
+      <aside
+        role="dialog"
+        aria-label="Cookie & privacy preferences"
+        className="fixed bottom-0 inset-x-0 z-40 border-t border-border-stone/75 bg-surface-container-lowest/95 backdrop-blur-xl shadow-lg px-4 py-2.5"
+      >
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 rounded-lg bg-surface-sandstone text-primary flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+              <Cookie className="w-4 h-4" />
+            </div>
+            <p className="text-xs text-on-surface-variant leading-snug">
+              Facie uses essential storage for sign-in &amp; offline vouchers. With your permission,
+              we enable partner scripts (Travelpayouts) for travel deals.{" "}
+              <Link
+                href="/privacy#cookies-local-storage"
+                className="text-primary font-semibold hover:underline"
+              >
+                Learn more
+              </Link>
+            </p>
           </div>
-          <h2 className="font-display text-xs sm:text-sm font-bold text-on-surface">
-            Cookie &amp; Partner Preferences
-          </h2>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => choose("essential")}
+              className="flex-1 sm:flex-initial px-3.5 py-1.5 rounded-xl ring-1 ring-border-stone bg-surface-sandstone/75 text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors whitespace-nowrap"
+            >
+              Essential only
+            </button>
+            <button
+              type="button"
+              onClick={() => choose("all")}
+              className="flex-1 sm:flex-initial px-3.5 py-1.5 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant transition-colors shadow-2xs whitespace-nowrap"
+            >
+              Accept all
+            </button>
+            {consent !== null && (
+              <button
+                type="button"
+                onClick={() => setPanelOpen(false)}
+                aria-label="Close cookie preferences"
+                className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-sandstone/70 transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
-        {consent !== null && (
-          <button
-            type="button"
-            onClick={() => setPanelOpen(false)}
-            aria-label="Close cookie preferences"
-            className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-sandstone/70 transition-colors"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        )}
-      </div>
-
-      <p className="text-xs text-on-surface-variant leading-relaxed">
-        Facie uses essential storage for passwordless sign-in and offline vouchers. With your
-        permission, we also enable optional partner attribution scripts (Travelpayouts) when you
-        explore travel deals.{" "}
-        <Link href="/privacy#cookies-local-storage" className="text-primary font-semibold hover:underline">
-          Learn more
-        </Link>
-        .
-      </p>
-
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => choose("essential")}
-          className="px-3 py-2 rounded-xl ring-1 ring-border-stone bg-surface-sandstone/75 text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors"
-        >
-          Essential only
-        </button>
-        <button
-          type="button"
-          onClick={() => choose("all")}
-          className="px-3 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant transition-colors shadow-2xs"
-        >
-          Accept all
-        </button>
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 }
