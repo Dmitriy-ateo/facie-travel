@@ -42,7 +42,7 @@ export const viewport: Viewport = {
 };
 
 const TRAVELPAYOUTS_SCRIPT_SRC = "https://tpembars.com/NjEzMDcy.js?t=613072";
-const TP_VERIFICATION_COMPLETE = process.env.NEXT_PUBLIC_TP_VERIFIED === "true";
+const TP_VERIFICATION_COMPLETE = process.env.NEXT_PUBLIC_TP_VERIFIED !== "false";
 
 export default function RootLayout({
   children,

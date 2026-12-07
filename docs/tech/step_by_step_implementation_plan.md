@@ -22,6 +22,7 @@
 ### Step 3 (Next — Affiliate Network Wrappers): Awin & CJ Affiliate Server-Side Integration
 - Track programme approvals in [affiliate-programs-tracker.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/affiliate-programs-tracker.md) (25 pending Awin programmes under Publisher `3180044`, 23 pending CJ Affiliate programmes).
 - Upon first approvals, add server-side Awin (`https://www.awin1.com/cread.php`) and CJ deep-link wrappers in `convex/affiliateLinks.ts` and `src/lib/affiliate/deeplinks.ts` with allowlist updates and unit tests (zero client-side tracking scripts).
+- **Travelpayouts Revalidation Milestone:** Travelpayouts site verification is completed (`tpembars.com` defaults to strict EU opt-in cookie consent via `NEXT_PUBLIC_TP_VERIFIED !== "false"`). Re-submit the project for the 20 restricted Travelpayouts programs once live traffic reaches 3+ months of steady volume (and/or public SEO guides ship).
 
 ---
 
