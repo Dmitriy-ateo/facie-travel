@@ -70,12 +70,19 @@ export function ShortlistHighlightsStrip({
     >
       <button
         type="button"
+        aria-pressed={activeSort === "votes"}
         onClick={() => onSelectSort("votes")}
         className={`text-left rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 transition-all ${
           hasSoleLeader
-            ? "bg-secondary-container/45 ring-1 ring-secondary/35 hover:ring-secondary/60"
-            : "bg-surface-container-lowest ring-1 ring-border-stone/60 hover:ring-border-stone"
-        } ${activeSort === "votes" ? "shadow-2xs" : ""}`}
+            ? "bg-secondary-container/45 hover:ring-secondary/60"
+            : "bg-surface-container-lowest hover:ring-border-stone"
+        } ${
+          activeSort === "votes"
+            ? "ring-2 ring-secondary/50 shadow-2xs"
+            : hasSoleLeader
+              ? "ring-1 ring-secondary/35"
+              : "ring-1 ring-border-stone/60"
+        }`}
       >
         <div className="min-w-0">
           <div
@@ -100,6 +107,7 @@ export function ShortlistHighlightsStrip({
       {leaders.bestValueStay && (
         <button
           type="button"
+          aria-pressed={activeSort === "price_asc"}
           onClick={() => onSelectSort("price_asc")}
           className={`text-left rounded-xl bg-surface-container-lowest px-3.5 py-2.5 flex items-center justify-between gap-2 transition-all ${
             activeSort === "price_asc"
@@ -129,6 +137,7 @@ export function ShortlistHighlightsStrip({
       {leaders.highestRatedStay && (
         <button
           type="button"
+          aria-pressed={activeSort === "rating"}
           onClick={() => onSelectSort("rating")}
           className={`text-left rounded-xl bg-surface-container-lowest px-3.5 py-2.5 flex items-center justify-between gap-2 transition-all ${
             activeSort === "rating"
@@ -242,6 +251,7 @@ export function ShortlistCompareTable({
                   <td className="py-3 pl-4 pr-3 min-w-[210px]">
                     <div className="flex items-center gap-2.5">
                       <CompareThumb
+                        key={stay.imageUrl || "none"}
                         imageUrl={stay.imageUrl}
                         title={stay.title}
                         providerLabel={providerLabel}
@@ -279,7 +289,7 @@ export function ShortlistCompareTable({
                       {perNight ? ` · ${formatCompactCurrency(perNight, stay.currency)}/nt` : ""}
                     </div>
                     <span
-                      className={`inline-block mt-0.5 px-1.5 py-0.25 rounded-full text-[9px] font-semibold ${getStayFitBadgeClass(fit.fitStatus)}`}
+                      className={`inline-block mt-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold ${getStayFitBadgeClass(fit.fitStatus)}`}
                     >
                       {fit.fitLabel}
                     </span>
@@ -311,6 +321,7 @@ export function ShortlistCompareTable({
                       <button
                         type="button"
                         onClick={() => onVote(stay.id, hasUpvoted ? "clear" : "up")}
+                        aria-pressed={hasUpvoted}
                         aria-label={`Upvote ${stay.title}`}
                         className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold transition-colors ${
                           hasUpvoted
@@ -324,6 +335,7 @@ export function ShortlistCompareTable({
                       <button
                         type="button"
                         onClick={() => onVote(stay.id, hasDownvoted ? "clear" : "down")}
+                        aria-pressed={hasDownvoted}
                         aria-label={`Downvote ${stay.title}`}
                         className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold border-l border-border-stone/50 transition-colors ${
                           hasDownvoted

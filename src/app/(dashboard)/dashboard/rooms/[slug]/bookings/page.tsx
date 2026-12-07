@@ -571,7 +571,10 @@ export default function RoomBookingsPage() {
               trip={trip}
               existingBookings={trip.bookings}
               onSearch={handleStaySearch}
-              onSaveCandidate={(input) => saveStayOption(trip.slug, input)}
+              onSaveCandidate={(input) => {
+                setFinderOverride({ slug: trip.slug, open: true });
+                saveStayOption(trip.slug, input);
+              }}
               onClose={
                 hasShortlist ? () => setFinderOverride({ slug: trip.slug, open: false }) : undefined
               }

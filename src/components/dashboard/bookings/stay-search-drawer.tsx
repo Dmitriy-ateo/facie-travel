@@ -69,8 +69,14 @@ function SearchResultThumb({ candidate }: { candidate: StayCandidate }) {
   }
 
   return (
-    <div className="w-full sm:w-20 h-16 sm:h-20 rounded-xl bg-surface-sandstone/85 text-primary flex items-center justify-center shrink-0">
+    <div className="relative w-full sm:w-24 h-20 sm:h-24 rounded-xl bg-surface-sandstone/85 text-primary flex flex-col items-center justify-center gap-1 shrink-0">
       <Building2 className="w-5 h-5" />
+      {typeof candidate.rating === "number" && (
+        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-surface-container-lowest text-on-surface text-[10px] font-bold tabular-nums">
+          <Star className="w-2.5 h-2.5 text-warning-ochre fill-warning-ochre" />
+          {candidate.rating.toFixed(1)}
+        </span>
+      )}
     </div>
   );
 }
@@ -113,12 +119,6 @@ function LiveStayResultRow({
               >
                 {c.fitLabel}
               </span>
-              {!c.imageUrl && typeof c.rating === "number" && (
-                <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-surface-container-lowest text-[10px] font-semibold text-on-surface tabular-nums">
-                  <Star className="w-2.5 h-2.5 text-warning-ochre fill-warning-ochre" />
-                  {c.rating.toFixed(1)}
-                </span>
-              )}
               {c.freeCancellationUntil && (
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-secondary">
                   <ShieldCheck className="w-3 h-3" /> Free cancel

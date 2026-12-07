@@ -82,8 +82,16 @@ function StayVisualTile({
     <div
       className={`w-full sm:w-32 h-24 sm:h-auto sm:min-h-[110px] rounded-xl bg-gradient-to-br ${getProviderCoverGradient(providerLabel)} text-white p-3 flex sm:flex-col items-center sm:items-start justify-between shrink-0`}
     >
-      <div className="w-8 h-8 rounded-lg bg-white/15 backdrop-blur-xs flex items-center justify-center">
-        <Building2 className="w-4 h-4" />
+      <div className="flex items-center justify-between w-full gap-2">
+        <div className="w-8 h-8 rounded-lg bg-white/15 backdrop-blur-xs flex items-center justify-center shrink-0">
+          <Building2 className="w-4 h-4" />
+        </div>
+        {typeof stay.rating === "number" && (
+          <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-black/25 text-white text-[10px] font-bold tabular-nums">
+            <Star className="w-2.5 h-2.5 text-warning-ochre fill-warning-ochre" />
+            {stay.rating.toFixed(1)}
+          </span>
+        )}
       </div>
       <div className="text-right sm:text-left">
         <div className="text-xs font-bold leading-tight">{providerLabel}</div>
@@ -106,12 +114,8 @@ function ShortlistCardBadges({
   leaderState: "sole" | "tied_pair" | "none";
   isBestValue: boolean;
 }) {
-  const showInlineRating = !stay.imageUrl && typeof stay.rating === "number";
   const hasAny =
-    leaderState !== "none" ||
-    isBestValue ||
-    Boolean(stay.freeCancellationUntil) ||
-    showInlineRating;
+    leaderState !== "none" || isBestValue || Boolean(stay.freeCancellationUntil);
   if (!hasAny) return null;
 
   return (
@@ -136,12 +140,6 @@ function ShortlistCardBadges({
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container/50 text-secondary text-[10px] font-semibold">
           <ShieldCheck className="w-3 h-3" />
           Free cancel until {stay.freeCancellationUntil}
-        </span>
-      )}
-      {showInlineRating && (
-        <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-surface-sandstone/80 text-[10px] font-semibold text-on-surface tabular-nums">
-          <Star className="w-2.5 h-2.5 text-warning-ochre fill-warning-ochre" />
-          {stay.rating?.toFixed(1)}
         </span>
       )}
     </div>
