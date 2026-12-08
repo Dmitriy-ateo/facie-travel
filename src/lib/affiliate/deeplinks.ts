@@ -52,6 +52,7 @@ export const ALLOWED_AFFILIATE_HOST_SUFFIXES: readonly string[] = [
   "intui.travel",
   "liteapi.travel",
   "nuitee.link",
+  "stays.facie.name",
 ];
 
 const PARTNER_DISPLAY_NAMES: Record<AffiliatePartnerId, string> = {
@@ -60,7 +61,7 @@ const PARTNER_DISPLAY_NAMES: Record<AffiliatePartnerId, string> = {
   expedia: "Expedia",
   agoda: "Agoda",
   hotels: "Hotels.com",
-  liteapi: "LiteAPI",
+  liteapi: "Facie Stays",
   tripcom: "Trip.com",
   getyourguide: "GetYourGuide",
   discovercars: "DiscoverCars",
@@ -75,6 +76,7 @@ const PARTNER_DOMAIN_MAP: ReadonlyArray<{ suffix: string; partner: AffiliatePart
   { suffix: "expedia.com", partner: "expedia" },
   { suffix: "hotels.com", partner: "hotels" },
   { suffix: "agoda.com", partner: "agoda" },
+  { suffix: "stays.facie.name", partner: "liteapi" },
   { suffix: "trip.com", partner: "tripcom" },
   { suffix: "airbnb.com", partner: "airbnb" },
   { suffix: "airbnb.co.uk", partner: "airbnb" },

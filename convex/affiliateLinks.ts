@@ -92,6 +92,7 @@ export const ALLOWED_REDIRECT_SUFFIXES: readonly string[] = [
   "intui.travel",
   "liteapi.travel",
   "nuitee.link",
+  "stays.facie.name",
 ];
 
 function hostMatches(host: string, suffix: string): boolean {
@@ -347,6 +348,33 @@ export function buildHotelCompareLinks(
       targetUrl: buildAgodaUrl(scopedQuery, config, subId),
     },
   ];
+}
+
+export function buildNuiteeWhitelabelHotelUrl(params: {
+  hotelId: string;
+  checkIn?: string;
+  checkOut?: string;
+  guests: number;
+  roomsCount: number;
+  whitelabelOrigin?: string;
+}): string {
+  const origin = (params.whitelabelOrigin?.trim() || "https://stays.facie.name").replace(
+    /\/+$/,
+    ""
+  );
+  const safeGuests = Math.max(1, Math.round(params.guests || 1));
+  const safeRooms = Math.max(1, Math.min(safeGuests, Math.round(params.roomsCount || 1)));
+  const baseAdults = Math.floor(safeGuests / safeRooms);
+  const remainder = safeGuests % safeRooms;
+  const occupancies = Array.from({ length: safeRooms }, (_, idx) => ({
+    adults: baseAdults + (idx < remainder ? 1 : 0),
+  }));
+
+  const url = new URL(`${origin}/hotels/${encodeURIComponent(params.hotelId)}`);
+  if (params.checkIn) url.searchParams.set("checkin", params.checkIn);
+  if (params.checkOut) url.searchParams.set("checkout", params.checkOut);
+  url.searchParams.set("occupancies", btoa(JSON.stringify(occupancies)));
+  return url.toString();
 }
 
 export function createDealId(partner: string): string {

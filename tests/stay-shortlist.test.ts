@@ -316,7 +316,7 @@ describe("collaborative stay shortlist workflow", () => {
 
   it("sanitizes legacy provider labels and formats compact currency cleanly", () => {
     expect(formatCleanProviderLabel("Booking.com · Live Rate")).toBe("Booking.com");
-    expect(formatCleanProviderLabel("LiteAPI · Sandbox Rate")).toBe("Booking.com");
+    expect(formatCleanProviderLabel("LiteAPI · Sandbox Rate")).toBe("Facie Stays");
     expect(formatCleanProviderLabel("Airbnb")).toBe("Airbnb");
     expect(formatCompactCurrency(1050, "EUR")).toBe("€1,050");
     expect(formatCompactCurrency(251.03, "EUR")).toBe("€251.03");

@@ -4,6 +4,7 @@ import { actionGeneric, makeFunctionReference } from "convex/server";
 import { v } from "convex/values";
 import {
   buildHotelCompareLinks,
+  buildNuiteeWhitelabelHotelUrl,
   buildPartnerSearchLinks,
   computeBudgetFit,
   computeNights,
@@ -253,13 +254,30 @@ function mapLiteRateToCandidate(params: {
     params.config,
     params.tripSlug
   );
-  const deals = rawCompare.map((link) => ({
+  const linksWithWhitelabel = !params.isSandbox
+    ? [
+        {
+          partner: "liteapi" as const,
+          partnerLabel: "Facie Stays",
+          targetUrl: buildNuiteeWhitelabelHotelUrl({
+            hotelId: params.meta.id,
+            checkIn: params.query.checkIn,
+            checkOut: params.query.checkOut,
+            guests: params.query.guests,
+            roomsCount: params.roomsCount,
+            whitelabelOrigin: process.env.LITEAPI_WHITELABEL_URL,
+          }),
+        },
+        ...rawCompare,
+      ]
+    : rawCompare;
+  const deals = linksWithWhitelabel.map((link) => ({
     dealId: createDealId(link.partner),
     partner: link.partner,
     targetUrl: link.targetUrl,
     summary: params.meta.name,
   }));
-  const compareLinks: NormalizedCompareLink[] = rawCompare.map((link, idx) => ({
+  const compareLinks: NormalizedCompareLink[] = linksWithWhitelabel.map((link, idx) => ({
     partner: link.partner,
     partnerLabel: link.partnerLabel,
     dealId: deals[idx].dealId,
@@ -274,7 +292,7 @@ function mapLiteRateToCandidate(params: {
       id: `lite_${params.meta.id}`,
       title: params.meta.name,
       provider: "liteapi",
-      providerLabel: params.isSandbox ? "LiteAPI · Sandbox Rate" : "LiteAPI · Live Rate",
+      providerLabel: params.isSandbox ? "LiteAPI · Sandbox Rate" : "Facie Stays · Live Rate",
       propertyType: stars >= 4 ? "Boutique Hotel" : "Hotel & Suites",
       locationLabel: params.meta.address || params.meta.city || params.query.destination,
       imageUrl: params.meta.main_photo,

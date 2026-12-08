@@ -75,7 +75,7 @@ export function formatCleanProviderLabel(provider: string | undefined): string {
   const raw = (provider || "").trim();
   if (!raw) return "Partner";
   const base = raw.split("·")[0]?.trim() || raw;
-  if (/^liteapi$/i.test(base)) return "Booking.com";
+  if (/^liteapi$/i.test(base)) return "Facie Stays";
   return base;
 }
 

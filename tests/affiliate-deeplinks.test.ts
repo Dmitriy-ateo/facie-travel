@@ -13,6 +13,10 @@ import {
   sanitizeExternalHttpUrl,
 } from "../src/lib/affiliate/deeplinks";
 import { EXTRA_TRAVEL_SERVICES } from "../src/lib/affiliate/extra-services";
+import {
+  buildNuiteeWhitelabelHotelUrl,
+  isAllowedPartnerRedirect,
+} from "../convex/affiliateLinks";
 
 describe("affiliate deep-link builders & security validators", () => {
   it("builds parameter-exact Booking.com, Vrbo, Expedia, and Agoda deep links", () => {
@@ -144,5 +148,25 @@ describe("affiliate deep-link builders & security validators", () => {
 
     expect(isAllowedAffiliateRedirectUrl("https://evil-awin1.com/cread.php")).toBe(false);
     expect(isAllowedAffiliateRedirectUrl("https://tpk.lv.evil.org/TXEhNxwt")).toBe(false);
+  });
+
+  it("allows stays.facie.name Whitelabel domain and builds Base64 occupancy hotel deep links", () => {
+    const sampleUrl = buildNuiteeWhitelabelHotelUrl({
+      hotelId: "lp4aa75",
+      checkIn: "2026-12-26",
+      checkOut: "2026-12-30",
+      guests: 3,
+      roomsCount: 2,
+    });
+    expect(isAllowedAffiliateRedirectUrl(sampleUrl)).toBe(true);
+    expect(isAllowedPartnerRedirect(sampleUrl)).toBe(true);
+
+    const parsed = new URL(sampleUrl);
+    expect(parsed.origin).toBe("https://stays.facie.name");
+    expect(parsed.pathname).toBe("/hotels/lp4aa75");
+    expect(parsed.searchParams.get("checkin")).toBe("2026-12-26");
+    expect(parsed.searchParams.get("checkout")).toBe("2026-12-30");
+    const encodedOcc = parsed.searchParams.get("occupancies") ?? "";
+    expect(JSON.parse(atob(encodedOcc))).toEqual([{ adults: 2 }, { adults: 1 }]);
   });
 });
