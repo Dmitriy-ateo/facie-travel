@@ -168,5 +168,35 @@ describe("affiliate deep-link builders & security validators", () => {
     expect(parsed.searchParams.get("checkout")).toBe("2026-12-30");
     const encodedOcc = parsed.searchParams.get("occupancies") ?? "";
     expect(JSON.parse(atob(encodedOcc))).toEqual([{ adults: 2 }, { adults: 1 }]);
+
+    const malformed = new URL(
+      buildNuiteeWhitelabelHotelUrl({
+        hotelId: "lp4aa75",
+        guests: 2,
+        roomsCount: 1,
+        whitelabelOrigin: "not a url",
+      })
+    );
+    expect(malformed.origin).toBe("https://stays.facie.name");
+
+    const disallowed = new URL(
+      buildNuiteeWhitelabelHotelUrl({
+        hotelId: "lp4aa75",
+        guests: 2,
+        roomsCount: 1,
+        whitelabelOrigin: "https://evil.example/steal",
+      })
+    );
+    expect(disallowed.origin).toBe("https://stays.facie.name");
+
+    const schemeLess = new URL(
+      buildNuiteeWhitelabelHotelUrl({
+        hotelId: "lp4aa75",
+        guests: 2,
+        roomsCount: 1,
+        whitelabelOrigin: "stays.facie.name",
+      })
+    );
+    expect(schemeLess.origin).toBe("https://stays.facie.name");
   });
 });

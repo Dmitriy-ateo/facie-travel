@@ -350,6 +350,23 @@ export function buildHotelCompareLinks(
   ];
 }
 
+const DEFAULT_NUITEE_WHITELABEL_ORIGIN = "https://stays.facie.name";
+
+export function resolveSafeWhitelabelOrigin(raw: string | undefined): string {
+  const trimmed = raw?.trim();
+  if (!trimmed) return DEFAULT_NUITEE_WHITELABEL_ORIGIN;
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === "https:" && isAllowedPartnerRedirect(parsed.origin)) {
+      return parsed.origin;
+    }
+  } catch {
+    // Fall back to default Facie Stays Whitelabel origin on malformed input
+  }
+  return DEFAULT_NUITEE_WHITELABEL_ORIGIN;
+}
+
 export function buildNuiteeWhitelabelHotelUrl(params: {
   hotelId: string;
   checkIn?: string;
@@ -358,10 +375,7 @@ export function buildNuiteeWhitelabelHotelUrl(params: {
   roomsCount: number;
   whitelabelOrigin?: string;
 }): string {
-  const origin = (params.whitelabelOrigin?.trim() || "https://stays.facie.name").replace(
-    /\/+$/,
-    ""
-  );
+  const origin = resolveSafeWhitelabelOrigin(params.whitelabelOrigin);
   const safeGuests = Math.max(1, Math.round(params.guests || 1));
   const safeRooms = Math.max(1, Math.min(safeGuests, Math.round(params.roomsCount || 1)));
   const baseAdults = Math.floor(safeGuests / safeRooms);

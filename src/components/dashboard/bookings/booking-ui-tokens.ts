@@ -37,6 +37,13 @@ const PARTNER_BRAND_MAP: Record<string, PartnerBrandStyle> = {
     monogram: "A",
     shortNote: "Multi-room group deals",
   },
+  liteapi: {
+    badgeBg: "bg-primary",
+    badgeText: "text-white",
+    dotBg: "bg-primary",
+    monogram: "F",
+    shortNote: "Member-only CUG rates",
+  },
 };
 
 const DEFAULT_PARTNER_STYLE: PartnerBrandStyle = {

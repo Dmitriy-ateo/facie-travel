@@ -462,12 +462,18 @@ export async function runStaySearchForRoom(
   }
 
   if (dealsToStore.length > 0) {
-    const monetizedMap = await monetizeUrlsWithTravelpayouts(
-      dealsToStore.map((d) => ({ url: d.targetUrl, subId: room.tripSlug }))
-    );
+    const affiliateCandidates = dealsToStore.filter((d) => d.partner !== "liteapi");
+    const monetizedMap =
+      affiliateCandidates.length > 0
+        ? await monetizeUrlsWithTravelpayouts(
+            affiliateCandidates.map((d) => ({ url: d.targetUrl, subId: room.tripSlug }))
+          )
+        : new Map<string, string>();
     if (monetizedMap.size > 0) {
       for (const deal of dealsToStore) {
-        deal.targetUrl = monetizedMap.get(deal.targetUrl) ?? deal.targetUrl;
+        if (deal.partner !== "liteapi") {
+          deal.targetUrl = monetizedMap.get(deal.targetUrl) ?? deal.targetUrl;
+        }
       }
       for (const link of partnerLinks) {
         const nextUrl = monetizedMap.get(link.targetUrl);
