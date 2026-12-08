@@ -34,6 +34,7 @@
   - **Organizer:** Full CRUD (add, edit any stop, move/reorder any stop, lock/unlock stops, remove any stop, edit day title/location).
   - **Member:** Can add stops, vote (`👍`) on any stop, and edit/move only their own stops (`createdByUserId === userId`); cannot remove any stop, lock/unlock stops, or edit day metadata.
 - **Transport Schedule Auto-Sync (Next):** Automatically mirror confirmed arrival/departure times and intercity transit legs from the Transport tab into Day 1 / transit days / departure day as locked chronological timeline anchors.
+- **Production Auth Hardening (Done — 2026-12-08):** Normalized Convex Auth user IDs (`resolveCanonicalUserId`, `normalizeUserId`, `isSameUser`, `findAllMembershipsForUser`, `findTripMembershipForUser` in `convex/auth.ts`) to canonical `users._id` instead of per-session `identity.subject` (`userId|sessionId`), with backward-compatible `by_user` prefix lookup and client ID normalization so signing in with the same email on Desktop and Mobile shares all trips identically.
 - **Travelpayouts Revalidation Milestone:** Travelpayouts site verification is completed (`tpembars.com` defaults to strict EU opt-in cookie consent via `NEXT_PUBLIC_TP_VERIFIED !== "false"`). Re-submit the project for the 20 restricted Travelpayouts programs once live traffic reaches 3+ months of steady volume (and/or public SEO guides ship).
 
 ---

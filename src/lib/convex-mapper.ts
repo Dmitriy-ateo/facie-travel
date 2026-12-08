@@ -225,6 +225,19 @@ const VALID_CARD_TYPES = new Set<NonNullable<TripMessage["cardType"]>>([
   "stay_search_results",
 ]);
 
+export function normalizeConvexUserId(raw: string | undefined): string {
+  if (!raw) return "";
+  const pipeIdx = raw.indexOf("|");
+  return pipeIdx >= 0 ? raw.slice(0, pipeIdx) : raw;
+}
+
+function dedupeNormalizedIds(ids: readonly string[] | undefined): string[] {
+  if (!ids || ids.length === 0) return [];
+  return Array.from(
+    new Set(ids.map((id) => normalizeConvexUserId(id)).filter(Boolean))
+  );
+}
+
 function toInitials(name: string): string {
   return (
     name
@@ -247,7 +260,7 @@ function formatShortDate(ms: number): string {
 
 function mapParticipants(rows: ConvexRoomSnapshot["participants"]): TripParticipant[] {
   return rows.map((p) => ({
-    userId: p.userId,
+    userId: normalizeConvexUserId(p.userId),
     name: p.name,
     initials: toInitials(p.name),
     email: p.email,
@@ -287,6 +300,10 @@ function mapBookings(
     const daysLeft = b.freeCancellationUntil
       ? Math.max(0, Math.ceil((b.freeCancellationUntil - now) / 86400000))
       : undefined;
+    const paidByUserId = normalizeConvexUserId(b.paidByUserId);
+    const proposedByUserId = b.proposedByUserId
+      ? normalizeConvexUserId(b.proposedByUserId)
+      : undefined;
     return {
       id: b._id,
       category: b.category,
@@ -303,8 +320,8 @@ function mapBookings(
       totalCost: b.totalCost,
       perPersonCost: Math.round((b.totalCost / divisor) * 100) / 100,
       currency: b.currency,
-      paidByUserId: b.paidByUserId || "",
-      paidByName: (b.paidByUserId && nameByUserId.get(b.paidByUserId)) || "Group Member",
+      paidByUserId,
+      paidByName: (paidByUserId && nameByUserId.get(paidByUserId)) || "Group Member",
       freeCancellationUntil: b.freeCancellationUntil
         ? formatShortDate(b.freeCancellationUntil)
         : undefined,
@@ -320,12 +337,15 @@ function mapBookings(
       propertyType: b.propertyType,
       amenities: b.amenities,
       sourceType: b.sourceType,
-      proposedByUserId: b.proposedByUserId,
+      proposedByUserId,
       proposedByName:
-        b.proposedByName || (b.proposedByUserId ? nameByUserId.get(b.proposedByUserId) : undefined),
-      upvoterIds: b.upvoterIds ?? [],
-      downvoterIds: b.downvoterIds ?? [],
-      notes: b.notes ?? [],
+        b.proposedByName || (proposedByUserId ? nameByUserId.get(proposedByUserId) : undefined),
+      upvoterIds: dedupeNormalizedIds(b.upvoterIds),
+      downvoterIds: dedupeNormalizedIds(b.downvoterIds),
+      notes: (b.notes ?? []).map((n) => ({
+        ...n,
+        userId: normalizeConvexUserId(n.userId),
+      })),
       priceCheckedAt: b.priceCheckedAt,
       qrCodeData: b.qrCodeData,
     };
@@ -361,13 +381,16 @@ function mapPolls(
     closingLabel: p.status === "locked" ? "Locked" : "Open",
     status: p.status,
     winningOptionId: p.winningOptionId,
-    options: p.options.map((o) => ({
-      id: o.id,
-      label: o.label,
-      priceDeltaPerPerson: o.priceDeltaPerPerson,
-      voterUserIds: o.voterUserIds,
-      voterNames: o.voterUserIds.map((uid) => nameByUserId.get(uid) || "Member"),
-    })),
+    options: p.options.map((o) => {
+      const voterUserIds = dedupeNormalizedIds(o.voterUserIds);
+      return {
+        id: o.id,
+        label: o.label,
+        priceDeltaPerPerson: o.priceDeltaPerPerson,
+        voterUserIds,
+        voterNames: voterUserIds.map((uid) => nameByUserId.get(uid) || "Member"),
+      };
+    }),
   }));
 }
 
@@ -375,27 +398,30 @@ function mapExpenses(
   rows: ConvexRoomSnapshot["expenses"],
   nameByUserId: Map<string, string>
 ): TripExpense[] {
-  return rows.map((e) => ({
-    id: e._id,
-    payerId: e.payerId,
-    payerName: nameByUserId.get(e.payerId) || "Group Member",
-    amount: e.amount,
-    currency: e.currency,
-    description: e.description,
-    splitType: e.splitType,
-    taggedParticipantIds: e.taggedParticipantIds,
-    status: e.status,
-    disputeNote: e.disputeNote,
-    incurredAt: e.incurredAt,
-    receiptAttached: Boolean(e.receiptFileId),
-  }));
+  return rows.map((e) => {
+    const payerId = normalizeConvexUserId(e.payerId);
+    return {
+      id: e._id,
+      payerId,
+      payerName: nameByUserId.get(payerId) || "Group Member",
+      amount: e.amount,
+      currency: e.currency,
+      description: e.description,
+      splitType: e.splitType,
+      taggedParticipantIds: dedupeNormalizedIds(e.taggedParticipantIds),
+      status: e.status,
+      disputeNote: e.disputeNote,
+      incurredAt: e.incurredAt,
+      receiptAttached: Boolean(e.receiptFileId),
+    };
+  });
 }
 
 function mapMessages(rows: ConvexRoomSnapshot["messages"]): TripMessage[] {
   return rows.map((m) => ({
     id: m._id,
     scope: m.scope,
-    senderId: m.senderId,
+    senderId: m.senderId === "ai_agent" ? "ai_agent" : normalizeConvexUserId(m.senderId),
     senderName: m.senderName,
     senderInitials: m.senderId === "ai_agent" ? "AI" : toInitials(m.senderName),
     senderRole: m.senderRole,
@@ -446,9 +472,11 @@ function mapItinerary(
       location: a.location,
       estimatedCostPerPerson: a.estimatedCostPerPerson,
       externalUrl: a.externalUrl,
-      createdByUserId: a.createdByUserId,
+      createdByUserId: a.createdByUserId
+        ? normalizeConvexUserId(a.createdByUserId)
+        : undefined,
       createdByName: a.createdByName,
-      upvoterIds: a.upvoterIds,
+      upvoterIds: a.upvoterIds ? dedupeNormalizedIds(a.upvoterIds) : undefined,
       verifiedAt: a.verifiedAt,
       freshnessStatus: a.freshnessStatus,
       bookingDealId: a.bookingDealId,
@@ -492,6 +520,9 @@ export function mapConvexSnapshotToTripRoom(snapshot: ConvexRoomSnapshot): TripR
 
   const destinationCandidates: DestinationCandidate[] = trip.destinationCandidates.map((d) => ({
     ...d,
+    proposedByUserId: d.proposedByUserId
+      ? normalizeConvexUserId(d.proposedByUserId)
+      : undefined,
     highlightIcon: VALID_HIGHLIGHT_ICONS.has(d.highlightIcon as DestinationCandidate["highlightIcon"])
       ? (d.highlightIcon as DestinationCandidate["highlightIcon"])
       : "sunny",
@@ -513,7 +544,7 @@ export function mapConvexSnapshotToTripRoom(snapshot: ConvexRoomSnapshot): TripR
     nightsCount: meta.nightsCount,
     synopsis: trip.synopsis || trip.tripBrief.rawPrompt,
     coverGradient: pickCoverGradient(trip.inviteSlug),
-    organizerId: trip.organizerId,
+    organizerId: normalizeConvexUserId(trip.organizerId),
     organizerName: trip.organizerName,
     hostNote: trip.hostNote || `Welcome to ${trip.title}!`,
     expectedGroupSize: meta.expectedGroupSize,

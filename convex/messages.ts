@@ -25,7 +25,7 @@ export const sendRoomMessage = appMutation({
     content: v.string(),
   },
   handler: async (ctx, args) => {
-    const { identity, membership } = await assertRoomAccess(ctx, args.tripId, {
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId, {
       requireActive: true,
     });
     const sanitized = redactCardPanStrings(args.content.trim());
@@ -36,7 +36,7 @@ export const sendRoomMessage = appMutation({
     await ctx.db.insert("messages", {
       tripId: args.tripId,
       scope: "room_chat",
-      senderId: identity.subject,
+      senderId: userId,
       senderName: membership.name,
       senderRole: membership.role,
       content: sanitized,

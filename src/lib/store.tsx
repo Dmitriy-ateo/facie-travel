@@ -230,23 +230,32 @@ function computeInitials(name: string): string {
 function syncRemoteIdentity(
   prev: UserProfile,
   isAuthenticated: boolean,
+  remoteUserId: string | null,
   email: string | null,
   remoteName: string | null
 ): UserProfile {
   if (!isAuthenticated) {
-    return { ...prev, email: "", name: "Your friend", initials: "YF" };
+    return {
+      ...prev,
+      userId: DEFAULT_USER.userId,
+      email: "",
+      name: "Your friend",
+      initials: "YF",
+    };
   }
+  const nextUserId = remoteUserId || prev.userId;
   const nextEmail = email ?? prev.email;
   const cleanRemote = remoteName?.trim();
   if (cleanRemote) {
     return {
       ...prev,
+      userId: nextUserId,
       email: nextEmail,
       name: cleanRemote,
       initials: computeInitials(cleanRemote),
     };
   }
-  return { ...prev, email: nextEmail };
+  return { ...prev, userId: nextUserId, email: nextEmail };
 }
 
 const HAS_CONVEX = Boolean(process.env.NEXT_PUBLIC_CONVEX_URL);
@@ -696,7 +705,7 @@ function buildLocalGdprExport(trips: TripRoom[], currentUser: UserProfile): Gdpr
 }
 
 export function FacieStoreProvider({ children }: { children: ReactNode }) {
-  const { isAuthenticated, userEmail, userName } = useFacieAuth();
+  const { isAuthenticated, userId: authUserId, userEmail, userName } = useFacieAuth();
   const [trips, setTrips] = useState<TripRoom[]>([]);
   const [currentUser, setCurrentUser] = useState<UserProfile>(DEFAULT_USER);
   const [hasLiveRemote, setHasLiveRemote] = useState(false);
@@ -709,8 +718,10 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   }, [trips]);
 
   useEffect(() => {
-    setCurrentUser((prev) => syncRemoteIdentity(prev, isAuthenticated, userEmail, userName));
-  }, [isAuthenticated, userEmail, userName]);
+    setCurrentUser((prev) =>
+      syncRemoteIdentity(prev, isAuthenticated, authUserId, userEmail, userName)
+    );
+  }, [isAuthenticated, authUserId, userEmail, userName]);
 
   const handleClientReady = useCallback((client: ConvexReactClient | null) => {
     convexRef.current = client;

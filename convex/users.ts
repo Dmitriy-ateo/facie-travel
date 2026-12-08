@@ -4,6 +4,7 @@ import type { GenericId } from "convex/values";
 import {
   appMutation,
   appQuery,
+  findAllMembershipsForUser,
   redactCardPanStrings,
   type AppMutationCtx,
   type AppQueryCtx,
@@ -37,12 +38,19 @@ async function collectAllUserKeys(
 
 async function collectUserMemberships(
   ctx: AppQueryCtx | AppMutationCtx,
-  userKeys: readonly string[]
+  userKeys: readonly string[],
+  authUserIdStr?: string
 ) {
   const byId = new Map<string, Awaited<ReturnType<typeof queryMembershipsByUser>>[number]>();
   for (const key of userKeys) {
     const rows = await queryMembershipsByUser(ctx, key);
     for (const row of rows) {
+      byId.set(String(row._id), row);
+    }
+  }
+  if (authUserIdStr) {
+    const legacyOrCanonical = await findAllMembershipsForUser(ctx, authUserIdStr);
+    for (const row of legacyOrCanonical) {
       byId.set(String(row._id), row);
     }
   }
@@ -352,7 +360,7 @@ export const exportMyData = appQuery({
       collectAllUserKeys(ctx, authUserId, identity.subject),
     ]);
     const userKeySet = new Set(userKeys);
-    const memberships = await collectUserMemberships(ctx, userKeys);
+    const memberships = await collectUserMemberships(ctx, userKeys, authUserIdStr);
     const tripIds = Array.from(new Set(memberships.map((m) => m.tripId)));
     const slices = await Promise.all(
       tripIds.map((tripId) => collectTripExportSlice(ctx, tripId, authUserIdStr, userKeySet))
@@ -414,7 +422,7 @@ export const deleteMyAccount = appMutation({
     const authUserIdStr = String(authUserId);
     const userKeys = await collectAllUserKeys(ctx, authUserId, identity.subject);
     const userKeySet = new Set(userKeys);
-    const memberships = await collectUserMemberships(ctx, userKeys);
+    const memberships = await collectUserMemberships(ctx, userKeys, authUserIdStr);
     const tripIds = Array.from(new Set(memberships.map((m) => m.tripId)));
 
     let deletedSoloTrips = 0;

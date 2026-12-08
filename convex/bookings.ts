@@ -1,6 +1,12 @@
 import { makeFunctionReference } from "convex/server";
 import { ConvexError, v } from "convex/values";
-import { appMutation, assertRoomAccess, redactCardPanStrings } from "./auth";
+import {
+  appMutation,
+  assertRoomAccess,
+  isSameUser,
+  normalizeUserId,
+  redactCardPanStrings,
+} from "./auth";
 import {
   createDealId,
   detectPartnerFromUrl,
@@ -235,7 +241,7 @@ export const saveStayOption = appMutation({
     alsoLogExpense: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const { identity, membership } = await assertRoomAccess(ctx, args.tripId, {
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId, {
       requireActive: true,
     });
     const trip = await ctx.db.get(args.tripId);
@@ -276,7 +282,7 @@ export const saveStayOption = appMutation({
       tripId: args.tripId,
       tripDefaultLocation: trip.locationSummary || trip.confirmedDestination || "Destination",
       tripCurrency: trip.budgetRule.currency,
-      userId: identity.subject,
+      userId,
       userName: membership.name,
       now,
       dealId,
@@ -291,11 +297,18 @@ export const saveStayOption = appMutation({
         .query("trip_participants")
         .withIndex("by_trip", (q) => q.eq("tripId", args.tripId))
         .collect();
-      const activeIds = participants.filter((p) => p.leftAt === undefined).map((p) => p.userId);
+      const activeIds = Array.from(
+        new Set(
+          participants
+            .filter((p) => p.leftAt === undefined)
+            .map((p) => normalizeUserId(p.userId))
+            .filter(Boolean)
+        )
+      );
       if (activeIds.length > 0) {
         const expenseId = await ctx.db.insert("expenses", {
           tripId: args.tripId,
-          payerId: identity.subject,
+          payerId: userId,
           amount: doc.totalCost,
           currency: doc.currency,
           fxRate: 1,
@@ -335,7 +348,7 @@ export const updateStayOption = appMutation({
     freeCancellationUntilIso: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const { identity, membership } = await assertRoomAccess(ctx, args.tripId, {
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId, {
       requireActive: true,
     });
     const [trip, booking] = await Promise.all([
@@ -348,9 +361,9 @@ export const updateStayOption = appMutation({
 
     const canEdit =
       membership.role === "organizer" ||
-      trip.organizerId === identity.subject ||
-      booking.proposedByUserId === identity.subject ||
-      booking.paidByUserId === identity.subject;
+      isSameUser(trip.organizerId, userId) ||
+      isSameUser(booking.proposedByUserId, userId) ||
+      isSameUser(booking.paidByUserId, userId);
     if (!canEdit) {
       throw new ConvexError("Only the option author or trip organizer can edit this stay.");
     }
@@ -413,7 +426,7 @@ export const removeStayOption = appMutation({
     bookingId: v.id("bookings"),
   },
   handler: async (ctx, args) => {
-    const { identity, membership } = await assertRoomAccess(ctx, args.tripId, {
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId, {
       requireActive: true,
     });
     const [trip, booking] = await Promise.all([
@@ -424,8 +437,8 @@ export const removeStayOption = appMutation({
       throw new ConvexError("Booking option not found in this trip room.");
     }
 
-    const isOrg = membership.role === "organizer" || trip.organizerId === identity.subject;
-    const isAuthor = booking.proposedByUserId === identity.subject;
+    const isOrg = membership.role === "organizer" || isSameUser(trip.organizerId, userId);
+    const isAuthor = isSameUser(booking.proposedByUserId, userId);
     if (!isOrg && !isAuthor) {
       throw new ConvexError("Only the option author or trip organizer can remove this option.");
     }
@@ -447,7 +460,7 @@ export const voteStayOption = appMutation({
     vote: v.union(v.literal("up"), v.literal("down"), v.literal("clear")),
   },
   handler: async (ctx, args) => {
-    const { identity } = await assertRoomAccess(ctx, args.tripId, { requireActive: true });
+    const { userId } = await assertRoomAccess(ctx, args.tripId, { requireActive: true });
     const booking = await ctx.db.get(args.bookingId);
     if (!booking || booking.tripId !== args.tripId) {
       throw new ConvexError("Shortlist option not found.");
@@ -456,24 +469,23 @@ export const voteStayOption = appMutation({
       throw new ConvexError("Voting is only open on shortlisted options.");
     }
 
-    const uid = identity.subject;
-    const prevUp = new Set(booking.upvoterIds ?? []);
-    const prevDown = new Set(booking.downvoterIds ?? []);
-    const alreadyUp = prevUp.has(uid);
-    const alreadyDown = prevDown.has(uid);
+    const prevUp = booking.upvoterIds ?? [];
+    const prevDown = booking.downvoterIds ?? [];
+    const alreadyUp = prevUp.some((id) => isSameUser(id, userId));
+    const alreadyDown = prevDown.some((id) => isSameUser(id, userId));
 
-    prevUp.delete(uid);
-    prevDown.delete(uid);
+    const nextUp = prevUp.filter((id) => !isSameUser(id, userId));
+    const nextDown = prevDown.filter((id) => !isSameUser(id, userId));
 
     if (args.vote === "up" && !alreadyUp) {
-      prevUp.add(uid);
+      nextUp.push(userId);
     } else if (args.vote === "down" && !alreadyDown) {
-      prevDown.add(uid);
+      nextDown.push(userId);
     }
 
     await ctx.db.patch(args.bookingId, {
-      upvoterIds: Array.from(prevUp),
-      downvoterIds: Array.from(prevDown),
+      upvoterIds: nextUp,
+      downvoterIds: nextDown,
     });
   },
 });
@@ -488,7 +500,7 @@ export const addStayNote = appMutation({
     text: v.string(),
   },
   handler: async (ctx, args) => {
-    const { identity, membership } = await assertRoomAccess(ctx, args.tripId, {
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId, {
       requireActive: true,
     });
     const booking = await ctx.db.get(args.bookingId);
@@ -506,7 +518,7 @@ export const addStayNote = appMutation({
         ...existing.slice(-24),
         {
           id: `note_${now}_${Math.random().toString(36).slice(2, 6)}`,
-          userId: identity.subject,
+          userId,
           userName: membership.name,
           text: clean,
           createdAt: now,
@@ -526,7 +538,7 @@ export const deleteStayNote = appMutation({
     noteId: v.string(),
   },
   handler: async (ctx, args) => {
-    const { identity, membership } = await assertRoomAccess(ctx, args.tripId, {
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId, {
       requireActive: true,
     });
     const [trip, booking] = await Promise.all([
@@ -540,9 +552,9 @@ export const deleteStayNote = appMutation({
     const target = existing.find((n) => n.id === args.noteId);
     if (!target) return;
     const canDelete =
-      target.userId === identity.subject ||
+      isSameUser(target.userId, userId) ||
       membership.role === "organizer" ||
-      trip.organizerId === identity.subject;
+      isSameUser(trip.organizerId, userId);
     if (!canDelete) {
       throw new ConvexError("Only the note author or trip organizer can delete this note.");
     }
@@ -587,7 +599,7 @@ export const confirmStayBooking = appMutation({
     alsoLogExpense: v.boolean(),
   },
   handler: async (ctx, args) => {
-    const { identity, membership } = await assertRoomAccess(ctx, args.tripId, {
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId, {
       requireActive: true,
     });
     const booking = await ctx.db.get(args.bookingId);
@@ -608,11 +620,18 @@ export const confirmStayBooking = appMutation({
         .query("trip_participants")
         .withIndex("by_trip", (q) => q.eq("tripId", args.tripId))
         .collect();
-      const activeIds = participants.filter((p) => p.leftAt === undefined).map((p) => p.userId);
+      const activeIds = Array.from(
+        new Set(
+          participants
+            .filter((p) => p.leftAt === undefined)
+            .map((p) => normalizeUserId(p.userId))
+            .filter(Boolean)
+        )
+      );
       if (activeIds.length > 0) {
         linkedExpenseId = await ctx.db.insert("expenses", {
           tripId: args.tripId,
-          payerId: identity.subject,
+          payerId: userId,
           amount: totalCost,
           currency: booking.currency,
           fxRate: 1,
@@ -630,7 +649,7 @@ export const confirmStayBooking = appMutation({
       status: "confirmed",
       bookingRef: cleanRef,
       totalCost,
-      paidByUserId: identity.subject,
+      paidByUserId: userId,
       freeCancellationUntil: freeCancelMs,
       linkedExpenseId,
       qrCodeData: `FACIE-VOUCHER:${cleanRef}:${booking.title.toUpperCase().slice(0, 16)}`,

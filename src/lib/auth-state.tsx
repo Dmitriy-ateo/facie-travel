@@ -19,6 +19,7 @@ const CLOUD_EMAIL_KEY = "facie_cloud_auth_email_v1";
 export interface FacieAuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
+  userId: string | null;
   userEmail: string | null;
   userName: string | null;
   isLocalDemoAuth: boolean;
@@ -60,6 +61,7 @@ export function ConvexBackedAuthProvider({ children }: { children: ReactNode }) 
     }
   }, [isAuthenticated, isLoading]);
 
+  const userId = remoteMe?.userId ?? null;
   const userEmail = remoteMe?.email ?? sessionEmail;
   const userName = remoteMe?.name ?? null;
 
@@ -95,6 +97,7 @@ export function ConvexBackedAuthProvider({ children }: { children: ReactNode }) 
     () => ({
       isAuthenticated,
       isLoading,
+      userId,
       userEmail,
       userName,
       isLocalDemoAuth: false,
@@ -102,7 +105,7 @@ export function ConvexBackedAuthProvider({ children }: { children: ReactNode }) 
       verifyEmailOtp,
       signOut,
     }),
-    [isAuthenticated, isLoading, userEmail, userName, requestEmailOtp, verifyEmailOtp, signOut]
+    [isAuthenticated, isLoading, userId, userEmail, userName, requestEmailOtp, verifyEmailOtp, signOut]
   );
 
   return <FacieAuthContext.Provider value={value}>{children}</FacieAuthContext.Provider>;
@@ -142,6 +145,7 @@ export function LocalDemoAuthProvider({ children }: { children: ReactNode }) {
     () => ({
       isAuthenticated: Boolean(userEmail),
       isLoading,
+      userId: null,
       userEmail,
       userName: null,
       isLocalDemoAuth: true,

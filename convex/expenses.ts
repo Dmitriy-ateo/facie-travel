@@ -1,5 +1,11 @@
 import { v } from "convex/values";
-import { appMutation, assertRoomAccess, redactCardPanStrings } from "./auth";
+import {
+  appMutation,
+  assertRoomAccess,
+  isSameUser,
+  normalizeUserId,
+  redactCardPanStrings,
+} from "./auth";
 
 /**
  * Logs a validated group expense with mandatory PAN redaction and active member verification.
@@ -16,7 +22,7 @@ export const logExpense = appMutation({
     receiptFileId: v.optional(v.id("_storage")),
   },
   handler: async (ctx, args) => {
-    const { identity, membership } = await assertRoomAccess(ctx, args.tripId, { requireActive: true });
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId, { requireActive: true });
     if (!Number.isFinite(args.amount) || args.amount <= 0 || args.amount > 100000) {
       throw new Error("Expense amount must be a positive finite number.");
     }
@@ -31,12 +37,15 @@ export const logExpense = appMutation({
       .withIndex("by_trip", (q) => q.eq("tripId", args.tripId))
       .collect();
     const activeMemberIds = new Set(
-      participants.filter((p) => p.leftAt === undefined).map((p) => p.userId)
+      participants
+        .filter((p) => p.leftAt === undefined)
+        .map((p) => normalizeUserId(p.userId))
+        .filter(Boolean)
     );
 
-    const uniqueTagged = Array.from(new Set(args.taggedParticipantIds)).filter((id) =>
-      activeMemberIds.has(id)
-    );
+    const uniqueTagged = Array.from(
+      new Set(args.taggedParticipantIds.map((id) => normalizeUserId(id)))
+    ).filter((id) => activeMemberIds.has(id));
     if (uniqueTagged.length === 0) {
       throw new Error("At least one active room participant must be tagged for an expense.");
     }
@@ -45,7 +54,7 @@ export const logExpense = appMutation({
     const roundedAmount = Math.round(args.amount * 100) / 100;
     const expenseId = await ctx.db.insert("expenses", {
       tripId: args.tripId,
-      payerId: identity.subject,
+      payerId: userId,
       amount: roundedAmount,
       currency: args.currency,
       fxRate: args.fxRate ?? 1,
@@ -85,7 +94,7 @@ export const flagDispute = appMutation({
     disputeNote: v.string(),
   },
   handler: async (ctx, args) => {
-    const { identity, membership } = await assertRoomAccess(ctx, args.tripId);
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId);
     const expense = await ctx.db.get(args.expenseId);
     if (!expense || expense.tripId !== args.tripId) {
       throw new Error("Expense not found in this trip room.");
@@ -95,8 +104,8 @@ export const flagDispute = appMutation({
     }
 
     const canDispute =
-      expense.taggedParticipantIds.includes(identity.subject) ||
-      expense.payerId === identity.subject ||
+      expense.taggedParticipantIds.some((id) => isSameUser(id, userId)) ||
+      isSameUser(expense.payerId, userId) ||
       membership.role === "organizer";
     if (!canDispute) {
       throw new Error("Forbidden: Only tagged members, payer, or organizer may dispute.");
@@ -123,13 +132,13 @@ export const resolveDispute = appMutation({
     expenseId: v.id("expenses"),
   },
   handler: async (ctx, args) => {
-    const { identity, membership } = await assertRoomAccess(ctx, args.tripId);
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId);
     const expense = await ctx.db.get(args.expenseId);
     if (!expense || expense.tripId !== args.tripId || expense.status !== "disputed") {
       throw new Error("Disputed expense not found.");
     }
 
-    const canResolve = expense.payerId === identity.subject || membership.role === "organizer";
+    const canResolve = isSameUser(expense.payerId, userId) || membership.role === "organizer";
     if (!canResolve) {
       throw new Error("Forbidden: Only payer or organizer may resolve a dispute.");
     }

@@ -1,7 +1,7 @@
 import { makeFunctionReference } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import type { GenericId } from "convex/values";
-import { appMutation, assertRoomAccess, redactCardPanStrings, type AppMutationCtx } from "./auth";
+import { appMutation, assertRoomAccess, isSameUser, redactCardPanStrings, type AppMutationCtx } from "./auth";
 import {
   createDealId,
   detectPartnerFromUrl,
@@ -320,7 +320,7 @@ export const addActivity = appMutation({
     bookingDealId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const { identity, membership } = await assertRoomAccess(ctx, args.tripId, {
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId, {
       requireActive: true,
     });
     const trip = await ctx.db.get(args.tripId);
@@ -365,9 +365,9 @@ export const addActivity = appMutation({
       estimatedCostPerPerson: sanitizeCost(args.estimatedCostPerPerson),
       externalUrl: dealResult.safeExternalUrl,
       bookingDealId: dealResult.bookingDealId,
-      createdByUserId: identity.subject,
+      createdByUserId: userId,
       createdByName: membership.name,
-      upvoterIds: [identity.subject],
+      upvoterIds: [userId],
       verifiedAt: now,
       freshnessStatus: "unverified",
     };
@@ -445,7 +445,7 @@ export const updateActivity = appMutation({
     externalUrl: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const { identity, membership } = await assertRoomAccess(ctx, args.tripId, {
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId, {
       requireActive: true,
     });
     const trip = await ctx.db.get(args.tripId);
@@ -459,7 +459,7 @@ export const updateActivity = appMutation({
     if (!existing) throw new ConvexError("Schedule item not found.");
 
     const isOrganizer = membership.role === "organizer";
-    if (!isOrganizer && existing.createdByUserId !== identity.subject) {
+    if (!isOrganizer && !isSameUser(existing.createdByUserId, userId)) {
       throw new ConvexError("Only the organizer or item creator can edit this stop.");
     }
 
@@ -539,7 +539,7 @@ export const moveActivity = appMutation({
     direction: v.optional(v.union(v.literal("up"), v.literal("down"))),
   },
   handler: async (ctx, args) => {
-    const { identity, membership } = await assertRoomAccess(ctx, args.tripId, {
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId, {
       requireActive: true,
     });
     const trip = await ctx.db.get(args.tripId);
@@ -555,7 +555,7 @@ export const moveActivity = appMutation({
     if (index === -1) throw new ConvexError("Schedule item not found.");
 
     const target = baseList[index];
-    if (membership.role !== "organizer" && target.createdByUserId !== identity.subject) {
+    if (membership.role !== "organizer" && !isSameUser(target.createdByUserId, userId)) {
       throw new ConvexError("Only the organizer or item creator can move this stop.");
     }
 
@@ -598,7 +598,7 @@ export const toggleActivityVote = appMutation({
     activityId: v.string(),
   },
   handler: async (ctx, args) => {
-    const { identity } = await assertRoomAccess(ctx, args.tripId, { requireActive: true });
+    const { userId } = await assertRoomAccess(ctx, args.tripId, { requireActive: true });
     const trip = await ctx.db.get(args.tripId);
     if (!trip) throw new ConvexError("Trip room not found.");
 
@@ -610,13 +610,12 @@ export const toggleActivityVote = appMutation({
       ...targetDay,
       activities: targetDay.activities.map((act) => {
         if (act.id !== args.activityId) return act;
-        const votes = new Set(act.upvoterIds ?? []);
-        if (votes.has(identity.subject)) {
-          votes.delete(identity.subject);
-        } else {
-          votes.add(identity.subject);
-        }
-        return { ...act, upvoterIds: Array.from(votes) };
+        const existingVotes = act.upvoterIds ?? [];
+        const hasVoted = existingVotes.some((id) => isSameUser(id, userId));
+        const nextVotes = hasVoted
+          ? existingVotes.filter((id) => !isSameUser(id, userId))
+          : [...existingVotes, userId];
+        return { ...act, upvoterIds: nextVotes };
       }),
     });
     await ctx.db.patch(args.tripId, { itinerary: toSortedItinerary(daysMap) });

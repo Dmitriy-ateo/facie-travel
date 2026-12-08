@@ -6,8 +6,12 @@ import {
   appQuery,
   assertOrganizerAccess,
   assertRoomAccess,
+  findAllMembershipsForUser,
+  findTripMembershipForUser,
+  isSameUser,
   maskParticipantBudgets,
   redactCardPanStrings,
+  resolveCanonicalUserId,
 } from "./auth";
 import { generateConvexShortCode, isCompactShortCode } from "./shortCode";
 
@@ -100,13 +104,10 @@ export const getInvitePreview = appQuery({
 export const listMyTrips = appQuery({
   args: {},
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) return [];
+    const resolved = await resolveCanonicalUserId(ctx);
+    if (!resolved) return [];
 
-    const memberships = await ctx.db
-      .query("trip_participants")
-      .withIndex("by_user", (q) => q.eq("userId", identity.subject))
-      .collect();
+    const memberships = await findAllMembershipsForUser(ctx, resolved.userId);
 
     const snapshots = await Promise.all(
       memberships.map(async (m) => {
@@ -140,7 +141,7 @@ export const listMyTrips = appQuery({
 
         return {
           trip,
-          participants: maskParticipantBudgets(participants, identity.subject),
+          participants: maskParticipantBudgets(participants, resolved.userId),
           bookings,
           transportLegs,
           polls,
@@ -162,7 +163,7 @@ export const listMyTrips = appQuery({
 export const getRoomSnapshot = appQuery({
   args: { tripId: v.id("trips") },
   handler: async (ctx, args) => {
-    const { identity } = await assertRoomAccess(ctx, args.tripId);
+    const { userId } = await assertRoomAccess(ctx, args.tripId);
     const trip = await ctx.db.get(args.tripId);
     if (!trip) return null;
 
@@ -184,7 +185,7 @@ export const getRoomSnapshot = appQuery({
 
     return {
       trip,
-      participants: maskParticipantBudgets(participants, identity.subject),
+      participants: maskParticipantBudgets(participants, userId),
       bookings,
       transportLegs,
       polls,
@@ -250,10 +251,11 @@ export const createRoom = appMutation({
     expectedGroupSize: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) {
+    const resolved = await resolveCanonicalUserId(ctx);
+    if (!resolved) {
       throw new Error("Unauthorized: Sign in to create a trip room.");
     }
+    const { identity, userId } = resolved;
 
     const cleanSlug = args.inviteSlug.trim().toLowerCase();
     if (!cleanSlug) {
@@ -266,7 +268,7 @@ export const createRoom = appMutation({
       .withIndex("by_invite_slug", (q) => q.eq("inviteSlug", cleanSlug))
       .first();
     if (existingSlug) {
-      if (existingSlug.organizerId === identity.subject) {
+      if (isSameUser(existingSlug.organizerId, userId)) {
         await ctx.db.patch(existingSlug._id, {
           title: args.title,
           organizerName: cleanOrganizerName,
@@ -308,7 +310,7 @@ export const createRoom = appMutation({
       inviteSlug: cleanSlug,
       shortCode,
       title: args.title,
-      organizerId: identity.subject,
+      organizerId: userId,
       organizerName,
       expectedGroupSize: safeGroupSize ?? 5,
       tripBrief: {
@@ -332,7 +334,7 @@ export const createRoom = appMutation({
 
     await ctx.db.insert("trip_participants", {
       tripId,
-      userId: identity.subject,
+      userId,
       name: organizerName,
       email: identity.email,
       role: "organizer",
@@ -433,11 +435,12 @@ export const submitOnboarding = appMutation({
     customDestinations: v.optional(v.array(v.string())),
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) {
+    const resolved = await resolveCanonicalUserId(ctx);
+    if (!resolved) {
       // ConvexError messages survive production redaction so the invitee sees an actionable reason.
       throw new ConvexError("Please verify your email with the 6-digit code before joining this trip room.");
     }
+    const { identity, userId } = resolved;
 
     const trip = await findTripByInviteKey(ctx.db, args.inviteSlug);
     if (!trip) {
@@ -453,12 +456,7 @@ export const submitOnboarding = appMutation({
     }
 
     const cleanName = args.name.trim() || identity.name || "Guest Traveler";
-    const existing = await ctx.db
-      .query("trip_participants")
-      .withIndex("by_trip_and_user", (q) =>
-        q.eq("tripId", trip._id).eq("userId", identity.subject)
-      )
-      .unique();
+    const existing = await findTripMembershipForUser(ctx, trip._id, userId);
 
     const votedIds = new Set(args.votedDestinationIds);
     const updatedDestinations = mergeWildcardDestinations(
@@ -468,7 +466,7 @@ export const submitOnboarding = appMutation({
       trip.allowDestinationWriteIns,
       trip.budgetRule.targetRangeMax,
       cleanName,
-      identity.subject
+      userId
     );
 
     const participantPatch = {
@@ -487,11 +485,11 @@ export const submitOnboarding = appMutation({
     };
 
     if (existing) {
-      await ctx.db.patch(existing._id, participantPatch);
+      await ctx.db.patch(existing._id, { ...participantPatch, userId });
     } else {
       await ctx.db.insert("trip_participants", {
         tripId: trip._id,
-        userId: identity.subject,
+        userId,
         role: "member",
         roleBadge: "Confirmed Member",
         ...participantPatch,
@@ -526,7 +524,7 @@ export const voteOnPoll = appMutation({
     optionId: v.string(),
   },
   handler: async (ctx, args) => {
-    const { identity } = await assertRoomAccess(ctx, args.tripId, { requireActive: true });
+    const { userId } = await assertRoomAccess(ctx, args.tripId, { requireActive: true });
     const poll = await ctx.db.get(args.pollId);
     if (!poll || poll.tripId !== args.tripId || poll.status === "locked") {
       throw new Error("Poll is not available for voting.");
@@ -536,9 +534,9 @@ export const voteOnPoll = appMutation({
     }
 
     const updatedOptions = poll.options.map((opt) => {
-      const cleaned = opt.voterUserIds.filter((id) => id !== identity.subject);
+      const cleaned = opt.voterUserIds.filter((id) => !isSameUser(id, userId));
       return opt.id === args.optionId
-        ? { ...opt, voterUserIds: [...cleaned, identity.subject] }
+        ? { ...opt, voterUserIds: [...cleaned, userId] }
         : { ...opt, voterUserIds: cleaned };
     });
 
