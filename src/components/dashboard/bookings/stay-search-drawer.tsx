@@ -256,10 +256,19 @@ function LiveStayResultsList({
   const [hideSaved, setHideSaved] = useState(false);
   const [ssoSynced, setSsoSynced] = useState(false);
   const [ssoPending, setSsoPending] = useState(false);
+  const ssoRedirectTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setSsoSynced(readSsoSessionFlag(currentUser.userId));
   }, [currentUser.userId]);
+
+  useEffect(() => {
+    return () => {
+      if (ssoRedirectTimerRef.current !== null) {
+        window.clearTimeout(ssoRedirectTimerRef.current);
+      }
+    };
+  }, []);
 
   if (result.candidates.length === 0) return null;
 
@@ -272,26 +281,44 @@ function LiveStayResultsList({
     const popup = window.open("about:blank", "_blank");
     if (popup) popup.opener = null;
     const safeClientFallback = sanitizeClientGoFallbackPath(fallbackHref);
+    const absoluteFallbackUrl = safeClientFallback.startsWith("/api/go/")
+      ? `${window.location.origin}${safeClientFallback}`
+      : safeClientFallback;
     try {
       const res = await getWhitelabelSsoUrl(tripSlug, safeClientFallback);
       const targetUrl =
         res.url.startsWith("https://") || res.url.startsWith("/api/go/")
           ? res.url
-          : safeClientFallback;
+          : absoluteFallbackUrl;
       if (res.sso) {
         writeSsoSessionFlag(currentUser.userId);
         setSsoSynced(true);
       }
       if (popup && !popup.closed) {
         popup.location.replace(targetUrl);
+        if (res.sso && safeClientFallback.startsWith("/api/go/")) {
+          if (ssoRedirectTimerRef.current !== null) {
+            window.clearTimeout(ssoRedirectTimerRef.current);
+          }
+          ssoRedirectTimerRef.current = window.setTimeout(() => {
+            ssoRedirectTimerRef.current = null;
+            try {
+              if (!popup.closed) {
+                popup.location.replace(absoluteFallbackUrl);
+              }
+            } catch {
+              // Ignore cross-origin window closed/navigation restrictions
+            }
+          }, 2200);
+        }
       } else {
         window.location.assign(targetUrl);
       }
     } catch {
       if (popup && !popup.closed) {
-        popup.location.replace(safeClientFallback);
+        popup.location.replace(absoluteFallbackUrl);
       } else {
-        window.location.assign(safeClientFallback);
+        window.location.assign(absoluteFallbackUrl);
       }
     } finally {
       setSsoPending(false);
