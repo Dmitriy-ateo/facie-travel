@@ -1,3 +1,4 @@
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import type { DataModelFromSchemaDefinition, GenericDatabaseReader } from "convex/server";
 import type schema from "./schema";
@@ -12,6 +13,7 @@ import {
   maskParticipantBudgets,
   redactCardPanStrings,
   resolveCanonicalUserId,
+  type AppQueryCtx,
 } from "./auth";
 import { generateConvexShortCode, isCompactShortCode } from "./shortCode";
 
@@ -96,6 +98,36 @@ export const getInvitePreview = appQuery({
   },
 });
 
+async function resolveEffectiveProfileName(ctx: AppQueryCtx): Promise<string | null> {
+  const authUserId = await getAuthUserId(ctx);
+  if (!authUserId) return null;
+  const user = await ctx.db.get(authUserId);
+  const clean = typeof user?.name === "string" ? user.name.trim() : "";
+  return clean && clean !== "Your friend" ? clean : null;
+}
+
+function applyEffectiveProfileNameToSnapshot<
+  TTrip extends { organizerId: string; organizerName: string },
+  TParticipant extends { userId: string; name: string },
+>(
+  trip: TTrip,
+  participants: TParticipant[],
+  userId: string,
+  effectiveName: string | null
+): { trip: TTrip; participants: TParticipant[] } {
+  if (!effectiveName) return { trip, participants };
+  const patchedTrip =
+    isSameUser(trip.organizerId, userId) && trip.organizerName === "Your friend"
+      ? { ...trip, organizerName: effectiveName }
+      : trip;
+  const patchedParticipants = participants.map((p) =>
+    isSameUser(p.userId, userId) && p.name === "Your friend"
+      ? { ...p, name: effectiveName }
+      : p
+  );
+  return { trip: patchedTrip, participants: patchedParticipants };
+}
+
 /**
  * Lists all trip room snapshots for the currently authenticated user.
  * Returns [] when unauthenticated so the client can gracefully fall back to local/demo mode.
@@ -107,7 +139,10 @@ export const listMyTrips = appQuery({
     const resolved = await resolveCanonicalUserId(ctx);
     if (!resolved) return [];
 
-    const memberships = await findAllMembershipsForUser(ctx, resolved.userId);
+    const [memberships, effectiveName] = await Promise.all([
+      findAllMembershipsForUser(ctx, resolved.userId),
+      resolveEffectiveProfileName(ctx),
+    ]);
 
     const snapshots = await Promise.all(
       memberships.map(async (m) => {
@@ -139,9 +174,16 @@ export const listMyTrips = appQuery({
               .collect(),
           ]);
 
-        return {
+        const patched = applyEffectiveProfileNameToSnapshot(
           trip,
-          participants: maskParticipantBudgets(participants, resolved.userId),
+          participants,
+          resolved.userId,
+          effectiveName
+        );
+
+        return {
+          trip: patched.trip,
+          participants: maskParticipantBudgets(patched.participants, resolved.userId),
           bookings,
           transportLegs,
           polls,
@@ -166,7 +208,10 @@ export const getRoomSnapshot = appQuery({
   args: { tripId: v.id("trips") },
   handler: async (ctx, args) => {
     const { userId } = await assertRoomAccess(ctx, args.tripId);
-    const trip = await ctx.db.get(args.tripId);
+    const [trip, effectiveName] = await Promise.all([
+      ctx.db.get(args.tripId),
+      resolveEffectiveProfileName(ctx),
+    ]);
     if (!trip) return null;
 
     const [participants, bookings, transportLegs, polls, milestones, expenses, messages] =
@@ -185,9 +230,16 @@ export const getRoomSnapshot = appQuery({
           .collect(),
       ]);
 
-    return {
+    const patched = applyEffectiveProfileNameToSnapshot(
       trip,
-      participants: maskParticipantBudgets(participants, userId),
+      participants,
+      userId,
+      effectiveName
+    );
+
+    return {
+      trip: patched.trip,
+      participants: maskParticipantBudgets(patched.participants, userId),
       bookings,
       transportLegs,
       polls,
