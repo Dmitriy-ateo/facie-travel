@@ -201,6 +201,15 @@ export const searchStaysRef = makeFunctionReference<
   StaySearchResult
 >("staysSearch:searchStays");
 
+export const createWhitelabelSsoUrlRef = makeFunctionReference<
+  "action",
+  {
+    tripId: string;
+    fallbackPath?: string;
+  },
+  { url: string; sso: boolean }
+>("staysSearch:createWhitelabelSsoUrl");
+
 export const saveStayOptionRef = makeFunctionReference<
   "mutation",
   {
@@ -570,6 +579,28 @@ export async function searchStaysViaConvex(
     return {
       error: formatActionError(err, "Could not search stays right now."),
     };
+  }
+}
+
+export async function createWhitelabelSsoUrlViaConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  fallbackPath?: string
+): Promise<{ url: string; sso: boolean }> {
+  const safeFallback =
+    fallbackPath && fallbackPath.startsWith("/api/go/")
+      ? fallbackPath
+      : "https://stays.facie.name";
+  if (!client || !isConvexDocumentId(trip?.convexId)) {
+    return { url: safeFallback, sso: false };
+  }
+  try {
+    return await client.action(createWhitelabelSsoUrlRef, {
+      tripId: trip.convexId,
+      fallbackPath,
+    });
+  } catch {
+    return { url: safeFallback, sso: false };
   }
 }
 

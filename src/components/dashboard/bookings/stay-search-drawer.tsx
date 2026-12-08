@@ -33,7 +33,26 @@ import {
   deriveDefaultStaySearchParams,
   type StayOptionInput,
 } from "@/lib/stay-shortlist";
+import { useFacieStore } from "@/lib/store";
 import type { TripBooking, TripRoom } from "@/lib/types";
+
+const STAYS_SSO_SESSION_KEY = "facie_stays_sso_ok_v1";
+
+function readSsoSessionFlag(): boolean {
+  try {
+    return window.sessionStorage.getItem(STAYS_SSO_SESSION_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeSsoSessionFlag(): void {
+  try {
+    window.sessionStorage.setItem(STAYS_SSO_SESSION_KEY, "1");
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+}
 
 const STYLE_OPTIONS: ReadonlyArray<{ value: StayPropertyType; label: string }> = [
   { value: "any", label: "All stays" },
@@ -84,11 +103,17 @@ function SearchResultThumb({ candidate }: { candidate: StayCandidate }) {
 function LiveStayResultRow({
   candidate: c,
   saved,
+  ssoSynced,
+  ssoPending,
   onSave,
+  onOpenWithSso,
 }: {
   candidate: StayCandidate;
   saved: boolean;
+  ssoSynced: boolean;
+  ssoPending: boolean;
   onSave: (c: StayCandidate) => void;
+  onOpenWithSso: (fallbackHref: string) => void;
 }) {
   const links = c.compareLinks?.length
     ? c.compareLinks
@@ -164,21 +189,49 @@ function LiveStayResultRow({
 
         <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-border-stone/35">
           <span className="text-[10px] text-on-surface-variant">Check live dates:</span>
-          {links.map((l) => (
-            <a
-              key={l.dealId}
-              href={`${l.goPath}?src=search_drawer`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-container-lowest ring-1 ring-border-stone/70 text-[10px] font-semibold text-on-surface hover:bg-surface-sandstone/70 transition-colors"
-            >
+          {links.map((l) => {
+            const href = `${l.goPath}?src=search_drawer`;
+            const needsSso = l.partner === "liteapi" && !ssoSynced;
+            const dot = (
               <span
                 className={`w-1.5 h-1.5 rounded-full ${getPartnerBrandStyle(l.partner).dotBg}`}
               />
-              <span>{l.partnerLabel.replace(".com", "")}</span>
-              <ExternalLink className="w-2.5 h-2.5 text-on-surface-variant" />
-            </a>
-          ))}
+            );
+            const label = <span>{l.partnerLabel.replace(".com", "")}</span>;
+            const icon = <ExternalLink className="w-2.5 h-2.5 text-on-surface-variant" />;
+            const pillClass =
+              "inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-container-lowest ring-1 ring-border-stone/70 text-[10px] font-semibold text-on-surface hover:bg-surface-sandstone/70 transition-colors disabled:opacity-55";
+
+            if (needsSso) {
+              return (
+                <button
+                  key={l.dealId}
+                  type="button"
+                  disabled={ssoPending}
+                  onClick={() => onOpenWithSso(href)}
+                  className={pillClass}
+                >
+                  {dot}
+                  {label}
+                  {icon}
+                </button>
+              );
+            }
+
+            return (
+              <a
+                key={l.dealId}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={pillClass}
+              >
+                {dot}
+                {label}
+                {icon}
+              </a>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -186,20 +239,50 @@ function LiveStayResultRow({
 }
 
 function LiveStayResultsList({
+  tripSlug,
   result,
   isSaved,
   onSave,
 }: {
+  tripSlug: string;
   result: StaySearchResult;
   isSaved: (c: StayCandidate) => boolean;
   onSave: (c: StayCandidate) => void;
 }) {
+  const { getWhitelabelSsoUrl } = useFacieStore();
   const [hideSaved, setHideSaved] = useState(false);
+  const [ssoSynced, setSsoSynced] = useState(false);
+  const [ssoPending, setSsoPending] = useState(false);
+
+  useEffect(() => {
+    setSsoSynced(readSsoSessionFlag());
+  }, []);
 
   if (result.candidates.length === 0) return null;
 
   const savedCount = result.candidates.filter((c) => isSaved(c)).length;
   const visible = hideSaved ? result.candidates.filter((c) => !isSaved(c)) : result.candidates;
+
+  const handleOpenWithSso = async (fallbackHref?: string) => {
+    if (ssoPending) return;
+    setSsoPending(true);
+    const popup = window.open("about:blank", "_blank");
+    if (popup) popup.opener = null;
+    try {
+      const res = await getWhitelabelSsoUrl(tripSlug, fallbackHref);
+      if (res.sso) {
+        writeSsoSessionFlag();
+        setSsoSynced(true);
+      }
+      if (popup && !popup.closed) {
+        popup.location.replace(res.url);
+      } else {
+        window.location.assign(res.url);
+      }
+    } finally {
+      setSsoPending(false);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-2.5 pt-3 border-t border-border-stone/45">
@@ -225,6 +308,26 @@ function LiveStayResultsList({
         )}
       </div>
 
+      {!result.isSandbox && (
+        <div className="flex items-center justify-between gap-2 flex-wrap rounded-xl bg-surface-sandstone/55 px-3 py-2 text-[11px]">
+          <span className="inline-flex items-center gap-1.5 text-on-surface font-medium">
+            <ShieldCheck className="w-3.5 h-3.5 text-secondary shrink-0" aria-hidden="true" />
+            {ssoSynced
+              ? "Signed in to Facie Stays (member CUG rates active)"
+              : "Member CUG rates available on Facie Stays"}
+          </span>
+          <button
+            type="button"
+            disabled={ssoPending}
+            onClick={() => void handleOpenWithSso()}
+            className="inline-flex items-center gap-1 font-semibold text-primary hover:underline disabled:opacity-55 shrink-0"
+          >
+            <span>{ssoPending ? "Signing in..." : ssoSynced ? "Re-sync SSO" : "Sign in to Facie Stays"}</span>
+            <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {result.isSandbox && (
         <p className="text-[11px] text-on-surface-variant bg-surface-sandstone/60 rounded-lg px-3 py-1.5">
           Preview prices from LiteAPI sandbox — check live room availability across Booking.com,
@@ -246,7 +349,15 @@ function LiveStayResultsList({
       ) : (
         <div className="flex flex-col gap-2.5">
           {visible.map((c) => (
-            <LiveStayResultRow key={c.id} candidate={c} saved={isSaved(c)} onSave={onSave} />
+            <LiveStayResultRow
+              key={c.id}
+              candidate={c}
+              saved={isSaved(c)}
+              ssoSynced={ssoSynced}
+              ssoPending={ssoPending}
+              onSave={onSave}
+              onOpenWithSso={(fallbackHref) => void handleOpenWithSso(fallbackHref)}
+            />
           ))}
         </div>
       )}
@@ -607,7 +718,14 @@ export function StaySearchStudio({
         </p>
       )}
 
-      {result && <LiveStayResultsList result={result} isSaved={isSaved} onSave={handleSave} />}
+      {result && (
+        <LiveStayResultsList
+          tripSlug={trip.slug}
+          result={result}
+          isSaved={isSaved}
+          onSave={handleSave}
+        />
+      )}
 
       <div className="flex flex-col gap-2 pt-1">
         <div className="flex items-center justify-between gap-2">

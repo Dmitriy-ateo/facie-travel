@@ -17,6 +17,7 @@ import type { StayPropertyType, StaySearchResult } from "./affiliate/types";
 import { mapConvexSnapshotToTripRoom } from "./convex-mapper";
 import {
   askCoOrganizerViaConvex,
+  createWhitelabelSsoUrlViaConvex,
   deleteMyAccountViaConvex,
   exportMyDataFromConvex,
   listMyTripsRef,
@@ -140,6 +141,10 @@ interface FacieStoreValue {
       propertyType?: StayPropertyType;
     }
   ) => Promise<{ result?: StaySearchResult; error?: string }>;
+  getWhitelabelSsoUrl: (
+    slug: string,
+    fallbackPath?: string
+  ) => Promise<{ url: string; sso: boolean }>;
   saveStayOption: (slug: string, input: StayOptionInput) => void;
   updateStayOption: (slug: string, bookingId: string, patch: StayOptionPatch) => void;
   removeStayOption: (slug: string, bookingId: string) => void;
@@ -354,6 +359,13 @@ function useExpenseAndBookingActions(
     [findTrip, convexRef]
   );
 
+  const getWhitelabelSsoUrl = useCallback(
+    async (slug: string, fallbackPath?: string): Promise<{ url: string; sso: boolean }> => {
+      return createWhitelabelSsoUrlViaConvex(convexRef.current, findTrip(slug), fallbackPath);
+    },
+    [findTrip, convexRef]
+  );
+
   const saveStayOption = useCallback(
     (slug: string, input: StayOptionInput) => {
       updateTrip(slug, (trip) => applySaveStayOption(trip, input, actor));
@@ -443,6 +455,7 @@ function useExpenseAndBookingActions(
 
   return {
     searchStays,
+    getWhitelabelSsoUrl,
     saveStayOption,
     updateStayOption,
     removeStayOption,

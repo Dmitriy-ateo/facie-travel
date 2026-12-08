@@ -1,5 +1,6 @@
 "use node";
 
+import { createHmac } from "node:crypto";
 import { actionGeneric, makeFunctionReference } from "convex/server";
 import { v } from "convex/values";
 import {
@@ -9,10 +10,13 @@ import {
   computeBudgetFit,
   computeNights,
   createDealId,
+  isAllowedPartnerRedirect,
+  resolveSafeWhitelabelOrigin,
   type AffiliateEnvConfig,
   type AffiliatePartner,
   type StayQueryInput,
 } from "./affiliateLinks";
+import { buildNuiteeSsoRequestBody } from "./staysSsoHelpers";
 import { monetizeUrlsWithTravelpayouts, readTravelpayoutsLinksConfig } from "./travelpayouts";
 
 export interface NormalizedCompareLink {
@@ -98,6 +102,12 @@ const getAnonymizedRoomContextRef = makeFunctionReference<
   { tripId: string },
   RoomContextForSearch
 >("aiHelpers:getAnonymizedRoomContext");
+
+const getMeRef = makeFunctionReference<
+  "query",
+  Record<string, never>,
+  { userId: string; email: string | null; name: string | null } | null
+>("users:getMe");
 
 export const createAffiliateDealsRef = makeFunctionReference<
   "mutation",
@@ -533,5 +543,67 @@ export const searchStays = actionGeneric({
         propertyType: args.propertyType,
       }
     );
+  },
+});
+
+/**
+ * Generates a one-time Nuitée Whitelabel SSO login URL for an authenticated room member
+ * so stays.facie.name unlocks CUG member pricing without a second sign-in prompt.
+ */
+export const createWhitelabelSsoUrl = actionGeneric({
+  args: {
+    tripId: v.id("trips"),
+    fallbackPath: v.optional(v.string()),
+  },
+  handler: async (ctx, args): Promise<{ url: string; sso: boolean }> => {
+    const tripId = args.tripId as unknown as string;
+    const origin = resolveSafeWhitelabelOrigin(process.env.LITEAPI_WHITELABEL_URL);
+    const fallbackUrl = args.fallbackPath?.startsWith("/api/go/") ? args.fallbackPath : origin;
+
+    const [me] = await Promise.all([
+      ctx.runQuery(getMeRef, {}),
+      ctx.runQuery(getAnonymizedRoomContextRef, { tripId }),
+    ]);
+
+    const apiKey = process.env.LITEAPI_API_KEY?.trim();
+    if (!apiKey || apiKey.startsWith("sand_") || !me?.email) {
+      return { url: fallbackUrl, sso: false };
+    }
+
+    const body = buildNuiteeSsoRequestBody({
+      email: me.email,
+      name: me.name,
+      externalUserId: me.userId,
+      nowSeconds: Math.floor(Date.now() / 1000),
+      signHex: (payload) => createHmac("sha256", apiKey).update(payload).digest("hex"),
+    });
+
+    try {
+      const res = await fetch(`${origin}/v1/guest/auth/external-auth`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Liteapi-Key": apiKey,
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!res.ok) {
+        console.warn("[staysSearch] Nuitee SSO HTTP error:", res.status);
+        return { url: fallbackUrl, sso: false };
+      }
+      const data = (await res.json()) as { loginUrl?: unknown };
+      if (typeof data.loginUrl === "string" && isAllowedPartnerRedirect(data.loginUrl)) {
+        return { url: data.loginUrl, sso: true };
+      }
+      console.warn("[staysSearch] Nuitee SSO missing or disallowed loginUrl");
+      return { url: fallbackUrl, sso: false };
+    } catch (err) {
+      console.warn(
+        "[staysSearch] Nuitee SSO request failed:",
+        err instanceof Error ? err.message : "unknown"
+      );
+      return { url: fallbackUrl, sso: false };
+    }
   },
 });
