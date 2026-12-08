@@ -326,4 +326,59 @@ describe("Schedule Planner — Local Time Splitting, Sorting & Export", () => {
     expect(ics).toContain("Cafe Louvre Lunch");
     expect(ics).not.toContain("Backup Thermal Spa");
   });
+
+  it("reorders equal-time stops cleanly even when raw itinerary started unsorted", () => {
+    const rawUnsortedTrip = makeBlankTrip();
+    const { days } = scaffoldTripDays(rawUnsortedTrip);
+    const makeAct = (id: string, time: string, title: string) => ({
+      id,
+      time,
+      slot: "morning" as const,
+      category: "sightseeing" as const,
+      status: "proposed" as const,
+      icon: "sightseeing",
+      title,
+      description: "",
+      location: "Prague",
+      createdByUserId: "org_1",
+      createdByName: "Dmytro",
+      upvoterIds: ["org_1"],
+      verifiedAt: 1000,
+      freshnessStatus: "unverified" as const,
+    });
+
+    rawUnsortedTrip.itinerary = days.map((d) =>
+      d.day === 1
+        ? {
+            ...d,
+            activities: [
+              makeAct("m_09_a", "09:00", "Meet at Square"),
+              makeAct("m_10", "10:00", "Castle Tour"),
+              makeAct("m_09_b", "09:00", "Grab Coffee"),
+            ],
+          }
+        : d
+    );
+
+    const moved = applyMoveScheduleActivity(
+      rawUnsortedTrip,
+      { fromDay: 1, toDay: 1, activityId: "m_09_a", direction: "down" },
+      { userId: "org_1", isOrganizer: true }
+    );
+    expect(moved.itinerary.find((d) => d.day === 1)?.activities.map((a) => a.id)).toEqual([
+      "m_09_b",
+      "m_09_a",
+      "m_10",
+    ]);
+
+    // Attempting to push m_09_a past m_10 (different minute) is a clean no-op
+    const blockedCrossMinute = applyMoveScheduleActivity(
+      moved,
+      { fromDay: 1, toDay: 1, activityId: "m_09_a", direction: "down" },
+      { userId: "org_1", isOrganizer: true }
+    );
+    expect(
+      blockedCrossMinute.itinerary.find((d) => d.day === 1)?.activities.map((a) => a.id)
+    ).toEqual(["m_09_b", "m_09_a", "m_10"]);
+  });
 });

@@ -147,11 +147,10 @@ function findSwapIndex(
     const next = index + step;
     return next >= 0 && next < activities.length ? next : -1;
   }
-  const slot = inferSlot(activities[index]);
-  for (let i = index + step; i >= 0 && i < activities.length; i += step) {
-    if (inferSlot(activities[i]) === slot) return i;
-  }
-  return -1;
+  const targetMins = parseTimeMinutes(activities[index].time);
+  const candidate = index + step;
+  if (candidate < 0 || candidate >= activities.length) return -1;
+  return parseTimeMinutes(activities[candidate].time) === targetMins ? candidate : -1;
 }
 
 function resolveStartIso(trip: {
@@ -550,23 +549,20 @@ export const moveActivity = appMutation({
     const sourceDay = daysMap.get(args.fromDay);
     if (!sourceDay) throw new ConvexError("Source day not found.");
 
-    const index = sourceDay.activities.findIndex((a) => a.id === args.activityId);
+    const baseList =
+      args.fromDay > 0 ? sortStoredActivitiesByTime(sourceDay.activities) : sourceDay.activities;
+    const index = baseList.findIndex((a) => a.id === args.activityId);
     if (index === -1) throw new ConvexError("Schedule item not found.");
 
-    const target = sourceDay.activities[index];
+    const target = baseList[index];
     if (membership.role !== "organizer" && target.createdByUserId !== identity.subject) {
       throw new ConvexError("Only the organizer or item creator can move this stop.");
     }
 
     if (args.fromDay === args.toDay && args.direction) {
-      const swapIndex = findSwapIndex(
-        sourceDay.activities,
-        args.fromDay,
-        index,
-        args.direction
-      );
+      const swapIndex = findSwapIndex(baseList, args.fromDay, index, args.direction);
       if (swapIndex === -1) return;
-      const reordered = [...sourceDay.activities];
+      const reordered = [...baseList];
       reordered[index] = reordered[swapIndex];
       reordered[swapIndex] = target;
       daysMap.set(args.fromDay, { ...sourceDay, activities: reordered });

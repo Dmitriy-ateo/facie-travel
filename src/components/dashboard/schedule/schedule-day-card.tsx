@@ -10,6 +10,7 @@ import {
   Pencil,
   Plus,
   TrainFront,
+  X,
 } from "lucide-react";
 import {
   buildDayGoogleMapsUrl,
@@ -48,12 +49,11 @@ interface ScheduleDayCardProps {
 const PERIOD_SECTIONS: ReadonlyArray<{
   slot: ScheduleSlot;
   label: string;
-  defaultTime: string;
 }> = [
-  { slot: "morning", label: "Morning · Before 12:00", defaultTime: "09:00" },
-  { slot: "afternoon", label: "Afternoon · 12:00–17:00", defaultTime: "14:00" },
-  { slot: "evening", label: "Evening · 17:00+", defaultTime: "19:00" },
-  { slot: "unscheduled", label: "Anytime", defaultTime: "" },
+  { slot: "morning", label: "Morning · Before 12:00" },
+  { slot: "afternoon", label: "Afternoon · 12:00–17:00" },
+  { slot: "evening", label: "Evening · 17:00+" },
+  { slot: "unscheduled", label: "Anytime" },
 ];
 
 function DayCardHeader({
@@ -131,6 +131,18 @@ function DayCardHeader({
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary text-white text-xs font-semibold"
             >
               <Check className="w-3.5 h-3.5" /> Save
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTitleDraft(day.title);
+                setLocDraft(day.locationTag);
+                setEditingMeta(false);
+              }}
+              aria-label="Cancel edit"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-lowest ring-1 ring-border-stone/70 text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+            >
+              <X className="w-3.5 h-3.5" /> Cancel
             </button>
           </form>
         ) : (

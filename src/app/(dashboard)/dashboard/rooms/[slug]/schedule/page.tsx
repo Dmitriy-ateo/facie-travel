@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import {
   CalendarCheck2,
@@ -275,6 +275,15 @@ export default function RoomSchedulePage() {
     activity: ItineraryActivity;
   } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   const { days, ideasDay } = useMemo(() => {
     if (!trip) {
@@ -316,8 +325,14 @@ export default function RoomSchedulePage() {
     trip.locationSummary && trip.locationSummary !== "Voting Open" ? trip.locationSummary : "";
 
   const showToast = (msg: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
     setToast(msg);
-    window.setTimeout(() => setToast(null), 3000);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 3000);
   };
 
   const openAddModal = (
@@ -371,7 +386,12 @@ export default function RoomSchedulePage() {
         activeTravelers={activeTravelers}
         totalScheduledStops={totalScheduledStops}
         isOrganizer={isOrganizer}
-        onAddStop={() => openAddModal(selectedDay === "all" ? 1 : selectedDay, "09:00")}
+        onAddStop={() =>
+          openAddModal(
+            selectedDay === "all" ? 1 : selectedDay,
+            selectedDay === 0 ? "" : "09:00"
+          )
+        }
         onDownloadIcs={() => {
           downloadTripIcs({ ...trip, itinerary: days });
           showToast(`Downloaded ${trip.slug}-itinerary.ics`);
@@ -407,6 +427,7 @@ export default function RoomSchedulePage() {
 
       {focusedDay && (
         <ScheduleDayCard
+          key={focusedDay.day}
           day={focusedDay}
           allDays={days}
           anchors={anchorsByDay.get(focusedDay.day) ?? []}

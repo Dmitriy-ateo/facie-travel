@@ -528,11 +528,10 @@ function findSlotSwapIndex(
     const candidate = index + step;
     return candidate >= 0 && candidate < activities.length ? candidate : -1;
   }
-  const targetSlot = inferScheduleSlot(activities[index]);
-  for (let i = index + step; i >= 0 && i < activities.length; i += step) {
-    if (inferScheduleSlot(activities[i]) === targetSlot) return i;
-  }
-  return -1;
+  const targetMins = parseLocalTimeMinutes(activities[index].time);
+  const candidate = index + step;
+  if (candidate < 0 || candidate >= activities.length) return -1;
+  return parseLocalTimeMinutes(activities[candidate].time) === targetMins ? candidate : -1;
 }
 
 export function applyMoveScheduleActivity(
@@ -549,20 +548,17 @@ export function applyMoveScheduleActivity(
   const sourceDay = map.get(params.fromDay);
   if (!sourceDay) return trip;
 
-  const index = sourceDay.activities.findIndex((a) => a.id === params.activityId);
+  const baseList =
+    params.fromDay > 0 ? sortActivitiesByLocalTime(sourceDay.activities) : sourceDay.activities;
+  const index = baseList.findIndex((a) => a.id === params.activityId);
   if (index === -1) return trip;
-  const target = sourceDay.activities[index];
+  const target = baseList[index];
   if (!canUpdateScheduleItem(target, actor.userId, actor.isOrganizer)) return trip;
 
   if (params.fromDay === params.toDay && params.direction) {
-    const swapIndex = findSlotSwapIndex(
-      sourceDay.activities,
-      params.fromDay,
-      index,
-      params.direction
-    );
+    const swapIndex = findSlotSwapIndex(baseList, params.fromDay, index, params.direction);
     if (swapIndex === -1) return trip;
-    const reordered = [...sourceDay.activities];
+    const reordered = [...baseList];
     const tmp = reordered[swapIndex];
     reordered[swapIndex] = target;
     reordered[index] = tmp;
