@@ -253,18 +253,30 @@ export const updateMyProfile = appMutation({
     await ctx.db.patch(userId, { name: clean || undefined });
     if (clean) {
       const userIdStr = String(userId);
-      const memberships = await findAllMembershipsForUser(ctx, userIdStr);
-      await Promise.all(
-        memberships.map(async (m) => {
-          if (m.name !== clean) {
-            await ctx.db.patch(m._id, { name: clean });
-          }
-          const trip = await ctx.db.get(m.tripId);
+      const prefixStart = `${userIdStr}|`;
+      const prefixEnd = `${userIdStr}}`;
+      const [exactRows, legacyRows] = await Promise.all([
+        ctx.db
+          .query("trip_participants")
+          .withIndex("by_user", (q) => q.eq("userId", userIdStr))
+          .collect(),
+        ctx.db
+          .query("trip_participants")
+          .withIndex("by_user", (q) => q.gte("userId", prefixStart).lt("userId", prefixEnd))
+          .collect(),
+      ]);
+      const uniqueTripIds = Array.from(new Set([...exactRows, ...legacyRows].map((m) => m.tripId)));
+      await Promise.all([
+        ...[...exactRows, ...legacyRows]
+          .filter((m) => m.name !== clean)
+          .map((m) => ctx.db.patch(m._id, { name: clean })),
+        ...uniqueTripIds.map(async (tripId) => {
+          const trip = await ctx.db.get(tripId);
           if (trip && isSameUser(trip.organizerId, userIdStr) && trip.organizerName !== clean) {
             await ctx.db.patch(trip._id, { organizerName: clean });
           }
-        })
-      );
+        }),
+      ]);
     }
     return { name: clean || null };
   },

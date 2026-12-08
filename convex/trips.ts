@@ -13,6 +13,7 @@ import {
   maskParticipantBudgets,
   redactCardPanStrings,
   resolveCanonicalUserId,
+  type AppMutationCtx,
   type AppQueryCtx,
 } from "./auth";
 import { generateConvexShortCode, isCompactShortCode } from "./shortCode";
@@ -98,7 +99,9 @@ export const getInvitePreview = appQuery({
   },
 });
 
-async function resolveEffectiveProfileName(ctx: AppQueryCtx): Promise<string | null> {
+async function resolveEffectiveProfileName(
+  ctx: AppQueryCtx | AppMutationCtx
+): Promise<string | null> {
   const authUserId = await getAuthUserId(ctx);
   if (!authUserId) return null;
   const user = await ctx.db.get(authUserId);
@@ -315,8 +318,14 @@ export const createRoom = appMutation({
     if (!cleanSlug) {
       throw new Error("Invite slug is required.");
     }
+    const effectiveProfileName = await resolveEffectiveProfileName(ctx);
+    const explicitOrganizerName = args.organizerName?.trim();
+    const preferredOrganizerName =
+      explicitOrganizerName && explicitOrganizerName !== "Your friend"
+        ? explicitOrganizerName
+        : effectiveProfileName ?? identity.name;
     const { organizerName: cleanOrganizerName, expectedGroupSize: safeGroupSize } =
-      sanitizeRoomCreateInputs(args.organizerName, identity.name, args.expectedGroupSize);
+      sanitizeRoomCreateInputs(preferredOrganizerName, identity.name, args.expectedGroupSize);
     const existingSlug = await ctx.db
       .query("trips")
       .withIndex("by_invite_slug", (q) => q.eq("inviteSlug", cleanSlug))

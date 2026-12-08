@@ -89,11 +89,12 @@ function LedgerSummaryCard({
             <span className="text-[11px] text-on-surface-variant">Your balance</span>
             <div
               className={`font-display text-xl font-bold tabular-nums mt-0.5 ${
-                myNet >= 0 ? "text-secondary" : "text-primary"
+                mySettled || myNet > 0 ? "text-secondary" : "text-primary"
               }`}
             >
-              {myNet >= 0 ? "+" : "-"}
-              {formatCurrencyExact(Math.abs(myNet), currency)}
+              {mySettled
+                ? formatCurrencyExact(0, currency)
+                : `${myNet > 0 ? "+" : "-"}${formatCurrencyExact(Math.abs(myNet), currency)}`}
             </div>
             <span className="text-[10px] text-on-surface-variant block">
               {mySettled ? "Settled" : myNet > 0 ? "to receive" : "to settle"}
@@ -130,7 +131,7 @@ function LedgerSummaryCard({
                     <div className="text-xs font-semibold text-on-surface truncate flex items-center gap-1.5">
                       <span className="truncate">{resolvedName}</span>
                       {isSelf && (
-                        <span className="px-1.5 py-0.2 rounded-full bg-surface-container-lowest ring-1 ring-border-stone/70 text-[9px] font-bold text-on-surface-variant shrink-0">
+                        <span className="px-1.5 py-0.5 rounded-full bg-surface-container-lowest ring-1 ring-border-stone/70 text-[9px] font-bold text-on-surface-variant shrink-0">
                           You
                         </span>
                       )}
