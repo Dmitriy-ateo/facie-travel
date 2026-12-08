@@ -69,7 +69,7 @@ export function TripCardOverflowMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-1.5 w-48 rounded-xl bg-surface-container-lowest text-on-surface shadow-xl ring-1 ring-border-stone/70 py-1.5 z-20"
+          className="absolute right-0 mt-1.5 w-48 rounded-xl bg-surface-container-lowest text-on-surface shadow-xl ring-1 ring-border-stone/70 py-1.5 z-30"
         >
           <button
             type="button"

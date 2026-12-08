@@ -86,14 +86,14 @@ export function ActiveTripCard({
   return (
     <article className="group flex flex-col rounded-2xl bg-surface-container-lowest overflow-hidden shadow-xs hover:shadow-md transition-all duration-200 ring-1 ring-border-stone/50">
       <div
-        className={`relative h-44 w-full bg-gradient-to-br ${coverGradient} p-4 flex flex-col justify-between overflow-hidden`}
+        className={`relative h-44 w-full bg-gradient-to-br ${coverGradient} p-4 flex flex-col justify-between`}
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.18),transparent_48%),linear-gradient(to_top,rgba(12,24,24,0.62),rgba(12,24,24,0.08)_55%,transparent)]"
+          className="pointer-events-none absolute inset-0 rounded-t-2xl bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.18),transparent_48%),linear-gradient(to_top,rgba(12,24,24,0.62),rgba(12,24,24,0.08)_55%,transparent)]"
         />
 
-        <div className="relative z-10 flex items-center justify-between gap-2">
+        <div className="relative z-20 flex items-center justify-between gap-2">
           <span
             className={`px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md shadow-xs inline-flex items-center gap-1.5 ${
               isBooked
