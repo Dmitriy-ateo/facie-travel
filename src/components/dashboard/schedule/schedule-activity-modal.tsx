@@ -1,27 +1,23 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Link2 } from "lucide-react";
+import { Clock, Link2 } from "lucide-react";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { detectPartnerFromUrl } from "@/lib/affiliate/deeplinks";
 import {
-  inferScheduleSlot,
+  parseLocalTimeMinutes,
   type ScheduleActivityInput,
   type ScheduleActivityPatch,
 } from "@/lib/schedule-planner";
-import type {
-  ItineraryActivity,
-  ItineraryDay,
-  ScheduleCategory,
-  ScheduleSlot,
-} from "@/lib/types";
+import type { ItineraryActivity, ItineraryDay, ScheduleCategory } from "@/lib/types";
 
 interface ScheduleActivityModalProps {
   open: boolean;
   days: ItineraryDay[];
   currency: string;
+  timezoneLabel: string;
   defaultDay: number;
-  defaultSlot?: ScheduleSlot;
+  defaultTime?: string;
   defaultLocation?: string;
   initialPreset?: Partial<ScheduleActivityInput> | null;
   editingContext?: { dayNumber: number; activity: ItineraryActivity } | null;
@@ -32,7 +28,6 @@ interface ScheduleActivityModalProps {
 
 interface ActivityFormState {
   day: number;
-  slot: ScheduleSlot;
   time: string;
   category: ScheduleCategory;
   title: string;
@@ -41,13 +36,6 @@ interface ActivityFormState {
   estimatedCostPerPerson: string;
   externalUrl: string;
 }
-
-const SLOT_OPTIONS: ReadonlyArray<{ value: ScheduleSlot; label: string }> = [
-  { value: "morning", label: "Morning" },
-  { value: "afternoon", label: "Afternoon" },
-  { value: "evening", label: "Evening" },
-  { value: "unscheduled", label: "Flexible / Unscheduled" },
-];
 
 const CATEGORY_OPTIONS: ReadonlyArray<{ value: ScheduleCategory; label: string }> = [
   { value: "sightseeing", label: "Sightseeing & Markets" },
@@ -58,12 +46,21 @@ const CATEGORY_OPTIONS: ReadonlyArray<{ value: ScheduleCategory; label: string }
   { value: "downtime", label: "Free Time & Rest" },
 ];
 
+const QUICK_TIMES: readonly string[] = ["09:00", "12:30", "15:00", "19:00"];
+
+function normalizeToTimeInput(rawTime: string | undefined): string {
+  const mins = parseLocalTimeMinutes(rawTime);
+  if (mins === null) return "";
+  const hh = String(Math.floor(mins / 60)).padStart(2, "0");
+  const mm = String(mins % 60).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
 function buildEditingForm(dayNumber: number, activity: ItineraryActivity): ActivityFormState {
   const cost = activity.estimatedCostPerPerson;
   return {
     day: dayNumber,
-    slot: inferScheduleSlot(activity),
-    time: activity.time,
+    time: normalizeToTimeInput(activity.time),
     category: activity.category ?? "sightseeing",
     title: activity.title,
     location: activity.location,
@@ -75,14 +72,13 @@ function buildEditingForm(dayNumber: number, activity: ItineraryActivity): Activ
 
 function buildCreateForm(
   defaultDay: number,
-  defaultSlot?: ScheduleSlot,
+  defaultTime?: string,
   defaultLocation?: string,
   preset?: Partial<ScheduleActivityInput> | null
 ): ActivityFormState {
   const base: ActivityFormState = {
     day: defaultDay,
-    slot: defaultSlot ?? (defaultDay === 0 ? "unscheduled" : "morning"),
-    time: "",
+    time: normalizeToTimeInput(defaultTime),
     category: "sightseeing",
     title: "",
     location: defaultLocation ?? "",
@@ -93,8 +89,7 @@ function buildCreateForm(
   if (!preset) return base;
   return {
     day: preset.day ?? base.day,
-    slot: preset.slot ?? base.slot,
-    time: preset.time ?? base.time,
+    time: preset.time !== undefined ? normalizeToTimeInput(preset.time) : base.time,
     category: preset.category ?? base.category,
     title: preset.title ?? base.title,
     location: preset.location ?? base.location,
@@ -111,15 +106,19 @@ function ActivityFormFields({
   form,
   days,
   currency,
+  timezoneLabel,
   detectedLabel,
   onPatch,
 }: {
   form: ActivityFormState;
   days: ItineraryDay[];
   currency: string;
+  timezoneLabel: string;
   detectedLabel: string | null;
   onPatch: (patch: Partial<ActivityFormState>) => void;
 }) {
+  const isIdeas = form.day === 0;
+
   return (
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -129,8 +128,7 @@ function ActivityFormFields({
             value={form.day}
             onChange={(e) => {
               const nextDay = Number(e.target.value);
-              const resetSlot = form.slot === "unscheduled" ? "morning" : form.slot;
-              onPatch({ day: nextDay, slot: nextDay === 0 ? "unscheduled" : resetSlot });
+              onPatch({ day: nextDay, time: nextDay === 0 ? "" : form.time });
             }}
             className="w-full px-3 py-2 rounded-lg border border-border-stone bg-surface-container-low/50 text-xs font-medium text-on-surface"
           >
@@ -142,37 +140,6 @@ function ActivityFormFields({
             <option value={0}>Ideas Backlog (Unscheduled)</option>
           </select>
         </div>
-        <div>
-          <label className="text-xs font-semibold text-on-surface block mb-1">Time Slot</label>
-          <select
-            value={form.day === 0 ? "unscheduled" : form.slot}
-            disabled={form.day === 0}
-            onChange={(e) => onPatch({ slot: e.target.value as ScheduleSlot })}
-            className="w-full px-3 py-2 rounded-lg border border-border-stone bg-surface-container-low/50 text-xs font-medium text-on-surface disabled:opacity-60"
-          >
-            {SLOT_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div>
-        <label className="text-xs font-semibold text-on-surface block mb-1">Stop Title</label>
-        <input
-          type="text"
-          required
-          autoFocus
-          value={form.title}
-          onChange={(e) => onPatch({ title: e.target.value })}
-          placeholder="e.g. Old Town Christmas Market & Mulled Wine"
-          className="w-full px-3 py-2 rounded-lg border border-border-stone bg-surface-container-low/50 text-sm focus:outline-none focus:border-primary"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className="text-xs font-semibold text-on-surface block mb-1">Category</label>
           <select
@@ -187,18 +154,68 @@ function ActivityFormFields({
             ))}
           </select>
         </div>
-        <div>
-          <label className="text-xs font-semibold text-on-surface block mb-1">
-            Exact Time (optional)
-          </label>
-          <input
-            type="text"
-            value={form.time}
-            onChange={(e) => onPatch({ time: e.target.value })}
-            placeholder="e.g. 18:30 (defaults to slot)"
-            className="w-full px-3 py-2 rounded-lg border border-border-stone bg-surface-container-low/50 text-xs focus:outline-none focus:border-primary"
-          />
-        </div>
+      </div>
+
+      <div>
+        <label className="text-xs font-semibold text-on-surface flex items-center justify-between mb-1">
+          <span className="inline-flex items-center gap-1">
+            <Clock className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+            Destination Local Time (optional)
+          </span>
+          <span className="text-[10px] font-medium text-on-surface-variant">{timezoneLabel}</span>
+        </label>
+        {isIdeas ? (
+          <p className="text-[11px] text-on-surface-variant rounded-lg bg-surface-container-low/60 px-3 py-2">
+            Ideas stay unscheduled until assigned to a day.
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="time"
+              value={form.time}
+              onChange={(e) => onPatch({ time: e.target.value })}
+              className="px-3 py-1.5 rounded-lg border border-border-stone bg-surface-container-low/50 text-xs font-medium tabular-nums focus:outline-none focus:border-primary"
+            />
+            {QUICK_TIMES.map((presetTime) => (
+              <button
+                key={presetTime}
+                type="button"
+                onClick={() => onPatch({ time: presetTime })}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                  form.time === presetTime
+                    ? "bg-primary text-white"
+                    : "bg-surface-container-low ring-1 ring-border-stone/70 text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                {presetTime}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => onPatch({ time: "" })}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                form.time === ""
+                  ? "bg-on-surface text-surface"
+                  : "bg-surface-container-low ring-1 ring-border-stone/70 text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              Anytime
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div>
+        <label className="text-xs font-semibold text-on-surface block mb-1">Stop Title</label>
+        <input
+          type="text"
+          required
+          autoFocus
+          value={form.title}
+          onChange={(e) => onPatch({ title: e.target.value })}
+          placeholder="e.g. Old Town Christmas Market & Mulled Wine"
+          className="w-full px-3 py-2 rounded-lg border border-border-stone bg-surface-container-low/50 text-sm focus:outline-none focus:border-primary"
+        />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -269,8 +286,9 @@ export function ScheduleActivityModal({
   open,
   days,
   currency,
+  timezoneLabel,
   defaultDay,
-  defaultSlot,
+  defaultTime,
   defaultLocation,
   initialPreset,
   editingContext,
@@ -282,7 +300,7 @@ export function ScheduleActivityModal({
   const [form, setForm] = useState<ActivityFormState>(() =>
     editingContext
       ? buildEditingForm(editingContext.dayNumber, editingContext.activity)
-      : buildCreateForm(defaultDay, defaultSlot, defaultLocation, initialPreset)
+      : buildCreateForm(defaultDay, defaultTime, defaultLocation, initialPreset)
   );
 
   useEffect(() => {
@@ -290,9 +308,9 @@ export function ScheduleActivityModal({
     setForm(
       editingContext
         ? buildEditingForm(editingContext.dayNumber, editingContext.activity)
-        : buildCreateForm(defaultDay, defaultSlot, defaultLocation, initialPreset)
+        : buildCreateForm(defaultDay, defaultTime, defaultLocation, initialPreset)
     );
-  }, [open, editingContext, initialPreset, defaultDay, defaultSlot, defaultLocation]);
+  }, [open, editingContext, initialPreset, defaultDay, defaultTime, defaultLocation]);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -305,13 +323,12 @@ export function ScheduleActivityModal({
       parsedCost !== undefined && Number.isFinite(parsedCost) && parsedCost >= 0
         ? parsedCost
         : undefined;
-    const resolvedSlot = form.day === 0 ? "unscheduled" : form.slot;
+    const resolvedTime = form.day === 0 ? "Anytime" : form.time.trim() || "Anytime";
 
     if (editingContext) {
       onUpdate(editingContext.dayNumber, editingContext.activity.id, {
         day: form.day,
-        slot: resolvedSlot,
-        time: form.time.trim() || undefined,
+        time: resolvedTime,
         category: form.category,
         title: cleanTitle,
         location: form.location.trim(),
@@ -322,8 +339,7 @@ export function ScheduleActivityModal({
     } else {
       onCreate({
         day: form.day,
-        slot: resolvedSlot,
-        time: form.time.trim() || undefined,
+        time: resolvedTime,
         category: form.category,
         title: cleanTitle,
         location: form.location.trim(),
@@ -346,8 +362,8 @@ export function ScheduleActivityModal({
       title={isEditing ? "Edit Schedule Stop" : "Add Stop to Schedule"}
       subtitle={
         isEditing
-          ? "Update stop timing, location, or move it to another day."
-          : "Propose a stop for any day or save an unscheduled idea for later."
+          ? "Day periods update automatically from the stop's destination local time."
+          : "Stops are placed chronologically into Morning, Afternoon, Evening, or Anytime."
       }
     >
       <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -355,6 +371,7 @@ export function ScheduleActivityModal({
           form={form}
           days={days}
           currency={currency}
+          timezoneLabel={timezoneLabel}
           detectedLabel={detectedLabel}
           onPatch={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
         />

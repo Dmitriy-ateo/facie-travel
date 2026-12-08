@@ -701,7 +701,7 @@ const addScheduleActivityRef = makeFunctionReference<
     tripId: string;
     id?: string;
     day: number;
-    slot: ScheduleSlot;
+    slot?: ScheduleSlot;
     time?: string;
     category: ScheduleCategory;
     title: string;

@@ -15,14 +15,17 @@ import {
 } from "lucide-react";
 import { ScheduleActivityModal } from "@/components/dashboard/schedule/schedule-activity-modal";
 import { ScheduleDayCard } from "@/components/dashboard/schedule/schedule-day-card";
+import { ScheduleOverviewGrid } from "@/components/dashboard/schedule/schedule-overview-grid";
 import { downloadTripIcs } from "@/lib/client-download";
 import {
   extractTripAnchorsForDay,
+  resolveTripTimezone,
   scaffoldTripDays,
+  type DayAnchorItem,
   type ScheduleActivityInput,
 } from "@/lib/schedule-planner";
 import { useFacieStore } from "@/lib/store";
-import type { ItineraryActivity, ItineraryDay, ScheduleSlot, TripRoom } from "@/lib/types";
+import type { ItineraryActivity, ItineraryDay, TripRoom } from "@/lib/types";
 
 function ScheduleHeader({
   trip,
@@ -138,7 +141,7 @@ function ScheduleDayNav({
             : "bg-surface-container-lowest ring-1 ring-border-stone/70 text-on-surface-variant hover:text-on-surface"
         }`}
       >
-        All Days ({days.length})
+        Overview ({days.length}d)
       </button>
       {days.map((d) => (
         <button
@@ -186,27 +189,27 @@ function ScheduleStarterBanner({
 }: {
   dayCount: number;
   defaultLoc: string;
-  onQuickAdd: (slot: ScheduleSlot, preset: Partial<ScheduleActivityInput>) => void;
+  onQuickAdd: (time: string, preset: Partial<ScheduleActivityInput>) => void;
 }) {
   return (
     <section className="rounded-2xl bg-gradient-to-br from-surface-sandstone/75 to-surface-container-lowest ring-1 ring-border-stone/70 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div className="space-y-1">
         <div className="inline-flex items-center gap-1.5 text-xs font-bold text-primary">
           <Sparkles className="w-4 h-4" aria-hidden="true" />
-          All {dayCount} days are ready to plan together
+          All {dayCount} days ready — plan together or collect ideas below
         </div>
         <p className="text-xs text-on-surface-variant max-w-xl">
-          Anyone on the trip can propose restaurants, attractions, or timing ideas and vote on
-          favorites. Click any day&apos;s + Add button or start with a quick template:
+          Propose stops with destination local time (they sort automatically into Morning, Afternoon,
+          and Evening) or drop unscheduled picks into Ideas.
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2 shrink-0">
         <button
           type="button"
           onClick={() =>
-            onQuickAdd("afternoon", {
+            onQuickAdd("15:00", {
               day: 1,
-              slot: "afternoon",
+              time: "15:00",
               category: "stay",
               title: "Arrival & Hotel Check-in",
               location: defaultLoc,
@@ -219,9 +222,9 @@ function ScheduleStarterBanner({
         <button
           type="button"
           onClick={() =>
-            onQuickAdd("evening", {
+            onQuickAdd("19:30", {
               day: 1,
-              slot: "evening",
+              time: "19:30",
               category: "food",
               title: "Welcome Group Dinner",
               location: defaultLoc,
@@ -265,7 +268,7 @@ export default function RoomSchedulePage() {
   const [selectedDay, setSelectedDay] = useState<number | "all">("all");
   const [modalOpen, setModalOpen] = useState(false);
   const [modalDay, setModalDay] = useState(1);
-  const [modalSlot, setModalSlot] = useState<ScheduleSlot>("morning");
+  const [modalTime, setModalTime] = useState("09:00");
   const [preset, setPreset] = useState<Partial<ScheduleActivityInput> | null>(null);
   const [editing, setEditing] = useState<{
     dayNumber: number;
@@ -292,6 +295,15 @@ export default function RoomSchedulePage() {
     return scaffoldTripDays(trip);
   }, [trip]);
 
+  const anchorsByDay = useMemo(() => {
+    const map = new Map<number, DayAnchorItem[]>();
+    if (!trip) return map;
+    for (const d of days) {
+      map.set(d.day, extractTripAnchorsForDay(trip, d.day, d.isoDate, days.length));
+    }
+    return map;
+  }, [trip, days]);
+
   if (!trip) return null;
 
   const isOrganizer =
@@ -299,6 +311,7 @@ export default function RoomSchedulePage() {
     trip.participants.some((p) => p.userId === currentUser.userId && p.role === "organizer");
   const activeTravelers = Math.max(1, trip.participants.filter((p) => !p.leftAt).length);
   const totalScheduledStops = days.reduce((sum, d) => sum + d.activities.length, 0);
+  const timezoneLabel = resolveTripTimezone(trip);
   const defaultLoc =
     trip.locationSummary && trip.locationSummary !== "Voting Open" ? trip.locationSummary : "";
 
@@ -309,22 +322,46 @@ export default function RoomSchedulePage() {
 
   const openAddModal = (
     dayNumber = 1,
-    slot: ScheduleSlot = "morning",
+    presetTime = "09:00",
     quickPreset?: Partial<ScheduleActivityInput>
   ) => {
     setEditing(null);
     setPreset(quickPreset ?? null);
     setModalDay(dayNumber);
-    setModalSlot(slot);
+    setModalTime(presetTime);
     setModalOpen(true);
   };
 
-  const visibleDays =
-    selectedDay === "all"
-      ? [...days, ...(ideasDay.activities.length > 0 ? [ideasDay] : [])]
-      : selectedDay === 0
-        ? [ideasDay]
-        : days.filter((d) => d.day === selectedDay);
+  const focusedDay = selectedDay === "all" || selectedDay === 0 ? null : days.find((d) => d.day === selectedDay) ?? null;
+
+  const dayCardActions = {
+    currency: trip.currency,
+    timezoneLabel,
+    currentUserId: currentUser.userId,
+    isOrganizer,
+    onAddStop: (dNum: number, timeStr?: string) => openAddModal(dNum, timeStr ?? "09:00"),
+    onEditStop: (dayNumber: number, activity: ItineraryActivity) => {
+      setEditing({ dayNumber, activity });
+      setPreset(null);
+      setModalOpen(true);
+    },
+    onRemoveStop: (dayNumber: number, activityId: string) => {
+      removeScheduleActivity(trip.slug, dayNumber, activityId);
+      showToast("Stop removed.");
+    },
+    onMoveStop: (moveParams: {
+      fromDay: number;
+      toDay: number;
+      activityId: string;
+      direction?: "up" | "down";
+    }) => moveScheduleActivity(trip.slug, moveParams),
+    onToggleVote: (dayNumber: number, activityId: string) =>
+      toggleScheduleVote(trip.slug, dayNumber, activityId),
+    onToggleLock: (dayNumber: number, activityId: string) =>
+      toggleScheduleLock(trip.slug, dayNumber, activityId),
+    onUpdateDayMeta: (dayNumber: number, patch: { title?: string; locationTag?: string }) =>
+      updateScheduleDayMeta(trip.slug, dayNumber, patch),
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -334,7 +371,7 @@ export default function RoomSchedulePage() {
         activeTravelers={activeTravelers}
         totalScheduledStops={totalScheduledStops}
         isOrganizer={isOrganizer}
-        onAddStop={() => openAddModal(selectedDay === "all" ? 1 : selectedDay, "morning")}
+        onAddStop={() => openAddModal(selectedDay === "all" ? 1 : selectedDay, "09:00")}
         onDownloadIcs={() => {
           downloadTripIcs({ ...trip, itinerary: days });
           showToast(`Downloaded ${trip.slug}-itinerary.ics`);
@@ -348,54 +385,53 @@ export default function RoomSchedulePage() {
         onSelect={setSelectedDay}
       />
 
-      {totalScheduledStops === 0 && (
+      {totalScheduledStops === 0 && selectedDay === "all" && (
         <ScheduleStarterBanner
           dayCount={days.length}
           defaultLoc={defaultLoc}
-          onQuickAdd={(slot, quickPreset) => openAddModal(1, slot, quickPreset)}
+          onQuickAdd={(timeStr, quickPreset) => openAddModal(1, timeStr, quickPreset)}
         />
       )}
 
-      <div className="flex flex-col gap-4">
-        {visibleDays.map((day) => (
-          <ScheduleDayCard
-            key={day.day}
-            day={day}
-            allDays={days}
-            anchors={extractTripAnchorsForDay(trip, day.day, day.isoDate, days.length)}
-            currency={trip.currency}
-            currentUserId={currentUser.userId}
-            isOrganizer={isOrganizer}
-            onAddStop={(dNum, slot) => openAddModal(dNum, slot)}
-            onEditStop={(dayNumber, activity) => {
-              setEditing({ dayNumber, activity });
-              setPreset(null);
-              setModalOpen(true);
-            }}
-            onRemoveStop={(dayNumber, activityId) => {
-              removeScheduleActivity(trip.slug, dayNumber, activityId);
-              showToast("Stop removed.");
-            }}
-            onMoveStop={(moveParams) => moveScheduleActivity(trip.slug, moveParams)}
-            onToggleVote={(dayNumber, activityId) =>
-              toggleScheduleVote(trip.slug, dayNumber, activityId)
-            }
-            onToggleLock={(dayNumber, activityId) =>
-              toggleScheduleLock(trip.slug, dayNumber, activityId)
-            }
-            onUpdateDayMeta={(dayNumber, patch) =>
-              updateScheduleDayMeta(trip.slug, dayNumber, patch)
-            }
+      {selectedDay === "all" && (
+        <div className="flex flex-col gap-5">
+          <ScheduleOverviewGrid
+            days={days}
+            anchorsByDay={anchorsByDay}
+            onSelectDay={(d) => setSelectedDay(d)}
+            onAddStop={(d) => openAddModal(d, "09:00")}
           />
-        ))}
-      </div>
+          <ScheduleDayCard day={ideasDay} allDays={days} anchors={[]} {...dayCardActions} />
+        </div>
+      )}
+
+      {focusedDay && (
+        <ScheduleDayCard
+          day={focusedDay}
+          allDays={days}
+          anchors={anchorsByDay.get(focusedDay.day) ?? []}
+          onBackToAllDays={() => setSelectedDay("all")}
+          {...dayCardActions}
+        />
+      )}
+
+      {selectedDay === 0 && (
+        <ScheduleDayCard
+          day={ideasDay}
+          allDays={days}
+          anchors={[]}
+          onBackToAllDays={() => setSelectedDay("all")}
+          {...dayCardActions}
+        />
+      )}
 
       <ScheduleActivityModal
         open={modalOpen}
         days={days}
         currency={trip.currency}
+        timezoneLabel={timezoneLabel}
         defaultDay={modalDay}
-        defaultSlot={modalSlot}
+        defaultTime={modalTime}
         defaultLocation={defaultLoc}
         initialPreset={preset}
         editingContext={editing}

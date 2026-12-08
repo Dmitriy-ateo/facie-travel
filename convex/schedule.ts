@@ -94,21 +94,46 @@ function formatUtcDayLabel(isoDate: string): string {
   }).format(dt);
 }
 
+function parseTimeMinutes(timeStr: string | undefined): number | null {
+  if (!timeStr) return null;
+  const m = timeStr.match(/(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
+  if (!m) return null;
+  let hour = Number(m[1]);
+  const mins = Math.min(59, Math.max(0, Number(m[2])));
+  const mer = m[3]?.toUpperCase();
+  if (mer === "PM" && hour < 12) hour += 12;
+  if (mer === "AM" && hour === 12) hour = 0;
+  if (!Number.isFinite(hour) || hour < 0 || hour > 23) return null;
+  return hour * 60 + mins;
+}
+
 function inferSlot(activity: Pick<StoredActivity, "slot" | "time">): SlotType {
-  if (activity.slot) return activity.slot;
+  const mins = parseTimeMinutes(activity.time);
+  if (mins !== null) {
+    if (mins < 12 * 60) return "morning";
+    if (mins < 17 * 60) return "afternoon";
+    return "evening";
+  }
   const lower = activity.time.toLowerCase();
   if (lower.includes("morning")) return "morning";
   if (lower.includes("afternoon")) return "afternoon";
   if (lower.includes("evening") || lower.includes("night")) return "evening";
-  const m = activity.time.match(/(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
-  if (!m) return "unscheduled";
-  let hour = Number(m[1]);
-  const mer = m[3]?.toUpperCase();
-  if (mer === "PM" && hour < 12) hour += 12;
-  if (mer === "AM" && hour === 12) hour = 0;
-  if (hour < 12) return "morning";
-  if (hour < 17) return "afternoon";
-  return "evening";
+  if (activity.slot) return activity.slot;
+  return "unscheduled";
+}
+
+function sortStoredActivitiesByTime(activities: readonly StoredActivity[]): StoredActivity[] {
+  return activities
+    .map((item, idx) => ({ item, idx, mins: parseTimeMinutes(item.time) }))
+    .sort((a, b) => {
+      if (a.mins !== null && b.mins !== null) {
+        return a.mins !== b.mins ? a.mins - b.mins : a.idx - b.idx;
+      }
+      if (a.mins !== null) return -1;
+      if (b.mins !== null) return 1;
+      return a.idx - b.idx;
+    })
+    .map((entry) => entry.item);
 }
 
 function findSwapIndex(
@@ -229,6 +254,9 @@ function normalizeDaysWithIds(trip: {
 function toSortedItinerary(map: Map<number, StoredDay>): StoredDay[] {
   return Array.from(map.values())
     .filter((d) => d.day >= 1 || d.activities.length > 0)
+    .map((d) =>
+      d.day > 0 ? { ...d, activities: sortStoredActivitiesByTime(d.activities) } : d
+    )
     .sort((a, b) => a.day - b.day);
 }
 
@@ -282,7 +310,7 @@ export const addActivity = appMutation({
     tripId: v.id("trips"),
     id: v.optional(v.string()),
     day: v.number(),
-    slot: slotValidator,
+    slot: v.optional(slotValidator),
     time: v.optional(v.string()),
     category: categoryValidator,
     title: v.string(),
@@ -320,12 +348,16 @@ export const addActivity = appMutation({
 
     const cleanTime = args.time?.trim()
       ? redactCardPanStrings(args.time.trim()).slice(0, 24)
-      : SLOT_TIMES[args.slot];
+      : args.slot
+        ? SLOT_TIMES[args.slot]
+        : "Anytime";
+    const derivedSlot: SlotType =
+      dayNum === 0 ? "unscheduled" : inferSlot({ slot: args.slot, time: cleanTime });
 
     const newActivity: StoredActivity = {
       id: args.id?.trim().slice(0, 64) || `act_${now}_${Math.floor(Math.random() * 1000)}`,
       time: cleanTime,
-      slot: args.slot,
+      slot: derivedSlot,
       category: args.category,
       status: "proposed",
       title: cleanTitle,
@@ -352,6 +384,7 @@ export const addActivity = appMutation({
 
 function buildPatchedActivity(
   existing: StoredActivity,
+  targetDayNum: number,
   args: {
     slot?: SlotType;
     time?: string;
@@ -363,17 +396,16 @@ function buildPatchedActivity(
   },
   urlUpdate: { safeExternalUrl?: string; bookingDealId?: string }
 ): StoredActivity {
-  const nextSlot = args.slot ?? existing.slot ?? "unscheduled";
   const nextTitle =
     args.title !== undefined
       ? redactCardPanStrings(args.title.trim()).slice(0, 140)
       : existing.title;
   const resolvedTime =
     args.time !== undefined
-      ? redactCardPanStrings(args.time.trim()).slice(0, 24) || SLOT_TIMES[nextSlot]
-      : args.slot !== undefined
-        ? SLOT_TIMES[nextSlot]
-        : existing.time;
+      ? redactCardPanStrings(args.time.trim()).slice(0, 24) || "Anytime"
+      : existing.time;
+  const nextSlot: SlotType =
+    targetDayNum === 0 ? "unscheduled" : inferSlot({ slot: args.slot, time: resolvedTime });
 
   return {
     ...existing,
@@ -447,9 +479,9 @@ export const updateActivity = appMutation({
           })
         : { safeExternalUrl: existing.externalUrl, bookingDealId: existing.bookingDealId };
 
-    const updated = buildPatchedActivity(existing, args, urlUpdate);
     const destDayNum =
       args.targetDay !== undefined && daysMap.has(args.targetDay) ? args.targetDay : args.day;
+    const updated = buildPatchedActivity(existing, destDayNum, args, urlUpdate);
 
     if (destDayNum === args.day) {
       daysMap.set(args.day, {
@@ -555,7 +587,7 @@ export const moveActivity = appMutation({
         ...destDay.activities,
         {
           ...target,
-          slot: args.toDay === 0 ? "unscheduled" : target.slot ?? "morning",
+          slot: args.toDay === 0 ? "unscheduled" : inferSlot(target),
         },
       ],
     });

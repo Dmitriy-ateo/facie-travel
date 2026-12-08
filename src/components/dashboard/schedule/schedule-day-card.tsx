@@ -1,11 +1,22 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { BedDouble, Check, MapPin, Navigation, Pencil, Plus, TrainFront } from "lucide-react";
+import {
+  ArrowLeft,
+  BedDouble,
+  Check,
+  MapPin,
+  Navigation,
+  Pencil,
+  Plus,
+  TrainFront,
+} from "lucide-react";
 import {
   buildDayGoogleMapsUrl,
   canEditDayMeta,
-  inferScheduleSlot,
+  deriveLocalTimePeriod,
+  parseLocalTimeMinutes,
+  sortActivitiesByLocalTime,
   type DayAnchorItem,
 } from "@/lib/schedule-planner";
 import type { ItineraryActivity, ItineraryDay, ScheduleSlot } from "@/lib/types";
@@ -16,9 +27,11 @@ interface ScheduleDayCardProps {
   allDays: ItineraryDay[];
   anchors: DayAnchorItem[];
   currency: string;
+  timezoneLabel?: string;
   currentUserId: string;
   isOrganizer: boolean;
-  onAddStop: (dayNumber: number, slot: ScheduleSlot) => void;
+  onBackToAllDays?: () => void;
+  onAddStop: (dayNumber: number, presetTime?: string) => void;
   onEditStop: (dayNumber: number, activity: ItineraryActivity) => void;
   onRemoveStop: (dayNumber: number, activityId: string) => void;
   onMoveStop: (params: {
@@ -32,24 +45,33 @@ interface ScheduleDayCardProps {
   onUpdateDayMeta: (dayNumber: number, patch: { title?: string; locationTag?: string }) => void;
 }
 
-const BUCKETS: ReadonlyArray<{ slot: Exclude<ScheduleSlot, "unscheduled">; label: string }> = [
-  { slot: "morning", label: "Morning" },
-  { slot: "afternoon", label: "Afternoon" },
-  { slot: "evening", label: "Evening" },
+const PERIOD_SECTIONS: ReadonlyArray<{
+  slot: ScheduleSlot;
+  label: string;
+  defaultTime: string;
+}> = [
+  { slot: "morning", label: "Morning · Before 12:00", defaultTime: "09:00" },
+  { slot: "afternoon", label: "Afternoon · 12:00–17:00", defaultTime: "14:00" },
+  { slot: "evening", label: "Evening · 17:00+", defaultTime: "19:00" },
+  { slot: "unscheduled", label: "Anytime", defaultTime: "" },
 ];
 
 function DayCardHeader({
   day,
   isIdeasBacklog,
   allowMetaEdit,
+  timezoneLabel,
   mapsUrl,
+  onBackToAllDays,
   onAddStop,
   onUpdateDayMeta,
 }: {
   day: ItineraryDay;
   isIdeasBacklog: boolean;
   allowMetaEdit: boolean;
+  timezoneLabel?: string;
   mapsUrl: string | null;
+  onBackToAllDays?: () => void;
   onAddStop: () => void;
   onUpdateDayMeta: (patch: { title?: string; locationTag?: string }) => void;
 }) {
@@ -69,6 +91,17 @@ function DayCardHeader({
   return (
     <header className="px-4 sm:px-5 py-3.5 bg-surface-sandstone/45 border-b border-border-stone/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div className="flex items-start sm:items-center gap-3 min-w-0">
+        {onBackToAllDays && (
+          <button
+            type="button"
+            onClick={onBackToAllDays}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-lowest ring-1 ring-border-stone/70 text-xs font-semibold text-on-surface-variant hover:text-on-surface shrink-0"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            All Days
+          </button>
+        )}
+
         <span
           className={`px-2.5 py-1 rounded-lg font-display text-xs font-bold tracking-wide shrink-0 ${
             isIdeasBacklog ? "bg-surface-container-highest text-on-surface" : "bg-primary text-white"
@@ -111,6 +144,9 @@ function DayCardHeader({
                   <MapPin className="w-3 h-3" aria-hidden="true" />
                   {day.locationTag}
                 </span>
+              )}
+              {!isIdeasBacklog && timezoneLabel && (
+                <span className="text-[10px] text-on-surface-variant/80">· {timezoneLabel}</span>
               )}
             </div>
             <div className="flex items-center gap-1.5">
@@ -161,60 +197,59 @@ function DayCardHeader({
   );
 }
 
-function DayBucketsBody({
+function DayTimelineBody({
   day,
   renderActivity,
-  onAddSlot,
+  onAddEmpty,
 }: {
   day: ItineraryDay;
-  renderActivity: (act: ItineraryActivity, idx: number, total: number) => ReactNode;
-  onAddSlot: (slot: ScheduleSlot) => void;
+  renderActivity: (act: ItineraryActivity, canMoveUp: boolean, canMoveDown: boolean) => ReactNode;
+  onAddEmpty: () => void;
 }) {
-  const unscheduledItems = day.activities.filter(
-    (act) => inferScheduleSlot(act) === "unscheduled"
-  );
+  const ordered = sortActivitiesByLocalTime(day.activities);
+  if (ordered.length === 0) {
+    return (
+      <div className="rounded-xl border border-dashed border-border-stone/75 px-4 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p className="text-xs text-on-surface-variant">
+          No stops scheduled for Day {day.day} yet. Stops added with destination local time are
+          grouped automatically into Morning, Afternoon, and Evening.
+        </p>
+        <button
+          type="button"
+          onClick={onAddEmpty}
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-primary text-white text-xs font-semibold shrink-0"
+        >
+          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+          Add First Stop
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col gap-4">
-      {BUCKETS.map((bucket) => {
-        const items = day.activities.filter((act) => inferScheduleSlot(act) === bucket.slot);
+    <div className="flex flex-col gap-5">
+      {PERIOD_SECTIONS.map((section) => {
+        const items = ordered.filter((act) => deriveLocalTimePeriod(act.time) === section.slot);
+        if (items.length === 0) return null;
+
         return (
-          <div key={bucket.slot} className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-                {bucket.label}
-              </span>
-              <button
-                type="button"
-                onClick={() => onAddSlot(bucket.slot)}
-                className="text-[11px] font-semibold text-primary hover:underline inline-flex items-center gap-0.5"
-              >
-                <Plus className="w-3 h-3" aria-hidden="true" /> Add
-              </button>
+          <div key={section.slot} className="flex flex-col gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+              {section.label}
+            </span>
+            <div className="flex flex-col gap-2">
+              {items.map((act, idx) => {
+                const curMins = parseLocalTimeMinutes(act.time);
+                const prevSame =
+                  idx > 0 && parseLocalTimeMinutes(items[idx - 1].time) === curMins;
+                const nextSame =
+                  idx < items.length - 1 && parseLocalTimeMinutes(items[idx + 1].time) === curMins;
+                return renderActivity(act, prevSame, nextSame);
+              })}
             </div>
-            {items.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border-stone/70 px-3 py-2 text-[11px] text-on-surface-variant/80">
-                Nothing scheduled for {bucket.label.toLowerCase()} yet.
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {items.map((act, bucketIdx) => renderActivity(act, bucketIdx, items.length))}
-              </div>
-            )}
           </div>
         );
       })}
-
-      {unscheduledItems.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-            Flexible Timing
-          </span>
-          <div className="flex flex-col gap-2">
-            {unscheduledItems.map((act, idx) => renderActivity(act, idx, unscheduledItems.length))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
@@ -224,8 +259,10 @@ export function ScheduleDayCard({
   allDays,
   anchors,
   currency,
+  timezoneLabel,
   currentUserId,
   isOrganizer,
+  onBackToAllDays,
   onAddStop,
   onEditStop,
   onRemoveStop,
@@ -238,7 +275,7 @@ export function ScheduleDayCard({
   const allowMetaEdit = canEditDayMeta(isOrganizer) && !isIdeasBacklog;
   const mapsUrl = isIdeasBacklog ? null : buildDayGoogleMapsUrl(day);
 
-  const renderActivity = (act: ItineraryActivity, idx: number, total: number) => (
+  const renderActivity = (act: ItineraryActivity, canMoveUp: boolean, canMoveDown: boolean) => (
     <ScheduleActivityCard
       key={act.id}
       dayNumber={day.day}
@@ -247,8 +284,8 @@ export function ScheduleDayCard({
       currency={currency}
       currentUserId={currentUserId}
       isOrganizer={isOrganizer}
-      canMoveUp={idx > 0}
-      canMoveDown={idx < total - 1}
+      canMoveUp={canMoveUp}
+      canMoveDown={canMoveDown}
       onEdit={() => onEditStop(day.day, act)}
       onRemove={() => onRemoveStop(day.day, act.id)}
       onMoveDay={(toDay) => onMoveStop({ fromDay: day.day, toDay, activityId: act.id })}
@@ -269,8 +306,10 @@ export function ScheduleDayCard({
         day={day}
         isIdeasBacklog={isIdeasBacklog}
         allowMetaEdit={allowMetaEdit}
+        timezoneLabel={timezoneLabel}
         mapsUrl={mapsUrl}
-        onAddStop={() => onAddStop(day.day, isIdeasBacklog ? "unscheduled" : "morning")}
+        onBackToAllDays={onBackToAllDays}
+        onAddStop={() => onAddStop(day.day, isIdeasBacklog ? "" : "09:00")}
         onUpdateDayMeta={(patch) => onUpdateDayMeta(day.day, patch)}
       />
 
@@ -296,19 +335,22 @@ export function ScheduleDayCard({
 
         {isIdeasBacklog ? (
           day.activities.length === 0 ? (
-            <p className="text-xs text-on-surface-variant py-2">
-              No unscheduled ideas yet. Drop spots here before assigning them to a specific day.
+            <p className="text-xs text-on-surface-variant py-1">
+              No unscheduled ideas yet. Drop restaurants, markets, or backup spots here before
+              assigning them to a specific day.
             </p>
           ) : (
             <div className="flex flex-col gap-2.5">
-              {day.activities.map((act, idx) => renderActivity(act, idx, day.activities.length))}
+              {day.activities.map((act, idx) =>
+                renderActivity(act, idx > 0, idx < day.activities.length - 1)
+              )}
             </div>
           )
         ) : (
-          <DayBucketsBody
+          <DayTimelineBody
             day={day}
             renderActivity={renderActivity}
-            onAddSlot={(slot) => onAddStop(day.day, slot)}
+            onAddEmpty={() => onAddStop(day.day, "09:00")}
           />
         )}
       </div>

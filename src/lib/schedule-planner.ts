@@ -10,7 +10,7 @@ import type {
 export interface ScheduleActivityInput {
   id?: string;
   day: number;
-  slot: ScheduleSlot;
+  slot?: ScheduleSlot;
   time?: string;
   category: ScheduleCategory;
   title: string;
@@ -70,31 +70,70 @@ export function canEditDayMeta(isOrganizer: boolean): boolean {
   return Boolean(isOrganizer);
 }
 
-export function inferScheduleSlot(activity: Pick<ItineraryActivity, "slot" | "time">): ScheduleSlot {
-  if (activity.slot && VALID_SLOTS.has(activity.slot)) {
-    return activity.slot;
-  }
-  const match = activity.time.match(/(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
-  if (match) {
-    let hour = Number(match[1]);
-    const meridiem = match[3]?.toUpperCase();
-    if (meridiem === "PM" && hour < 12) hour += 12;
-    if (meridiem === "AM" && hour === 12) hour = 0;
-    if (hour < 12) return "morning";
-    if (hour < 17) return "afternoon";
+export function resolveTripTimezone(trip: Pick<TripRoom, "candidateWindows">): string {
+  const locked = trip.candidateWindows.find((w) => w.locked) ?? trip.candidateWindows[0];
+  return locked?.timezone?.trim() || "Destination local time";
+}
+
+export function parseLocalTimeMinutes(timeStr: string | undefined): number | null {
+  if (!timeStr) return null;
+  const match = timeStr.match(/(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
+  if (!match) return null;
+  let hours = Number(match[1]);
+  const minutes = Math.min(59, Math.max(0, Number(match[2])));
+  const meridiem = match[3]?.toUpperCase();
+  if (meridiem === "PM" && hours < 12) hours += 12;
+  if (meridiem === "AM" && hours === 12) hours = 0;
+  if (!Number.isFinite(hours) || hours < 0 || hours > 23) return null;
+  return hours * 60 + minutes;
+}
+
+export function deriveLocalTimePeriod(timeStr: string | undefined): ScheduleSlot {
+  const mins = parseLocalTimeMinutes(timeStr);
+  if (mins !== null) {
+    if (mins < 12 * 60) return "morning";
+    if (mins < 17 * 60) return "afternoon";
     return "evening";
   }
-  const lower = activity.time.toLowerCase();
+  const lower = (timeStr ?? "").toLowerCase();
   if (lower.includes("morning")) return "morning";
   if (lower.includes("afternoon")) return "afternoon";
   if (lower.includes("evening") || lower.includes("night")) return "evening";
   return "unscheduled";
 }
 
-export function formatDisplayTimeForSlot(slot: ScheduleSlot, explicitTime?: string): string {
-  const clean = explicitTime?.trim();
+export function inferScheduleSlot(activity: Pick<ItineraryActivity, "slot" | "time">): ScheduleSlot {
+  const derived = deriveLocalTimePeriod(activity.time);
+  if (derived !== "unscheduled") return derived;
+  if (activity.slot && VALID_SLOTS.has(activity.slot) && activity.slot !== "unscheduled") {
+    return activity.slot;
+  }
+  return "unscheduled";
+}
+
+export function sortActivitiesByLocalTime(
+  activities: readonly ItineraryActivity[]
+): ItineraryActivity[] {
+  return activities
+    .map((item, idx) => ({ item, idx, mins: parseLocalTimeMinutes(item.time) }))
+    .sort((a, b) => {
+      if (a.mins !== null && b.mins !== null) {
+        return a.mins !== b.mins ? a.mins - b.mins : a.idx - b.idx;
+      }
+      if (a.mins !== null) return -1;
+      if (b.mins !== null) return 1;
+      return a.idx - b.idx;
+    })
+    .map((entry) => entry.item);
+}
+
+function normalizeStopTime(rawTime: string | undefined, fallbackSlot?: ScheduleSlot): string {
+  const clean = rawTime?.trim();
   if (clean) return clean.slice(0, 24);
-  return SLOT_DEFAULT_TIME[slot];
+  if (fallbackSlot && fallbackSlot !== "unscheduled") {
+    return SLOT_DEFAULT_TIME[fallbackSlot];
+  }
+  return "Anytime";
 }
 
 export function addDaysToIso(isoDate: string, daysToAdd: number): string {
@@ -332,10 +371,14 @@ export function applyAddScheduleActivity(
   const targetDay = map.get(targetDayNum);
   if (!targetDay) return trip;
 
+  const resolvedTime = normalizeStopTime(input.time, input.slot);
+  const derivedSlot: ScheduleSlot =
+    targetDayNum === 0 ? "unscheduled" : deriveLocalTimePeriod(resolvedTime);
+
   const newActivity: ItineraryActivity = {
     id: input.id || `act_${now}`,
-    time: formatDisplayTimeForSlot(input.slot, input.time),
-    slot: input.slot,
+    time: resolvedTime,
+    slot: derivedSlot,
     category: input.category,
     status: "proposed",
     icon: input.category,
@@ -357,9 +400,10 @@ export function applyAddScheduleActivity(
     freshnessStatus: "unverified",
   };
 
+  const nextList = [...targetDay.activities, newActivity];
   map.set(targetDayNum, {
     ...targetDay,
-    activities: [...targetDay.activities, newActivity],
+    activities: targetDayNum > 0 ? sortActivitiesByLocalTime(nextList) : nextList,
   });
 
   return { ...trip, itinerary: sortedDays() };
@@ -376,16 +420,16 @@ function resolveUpdatedCost(
 
 function mergeUpdatedActivity(
   existing: ItineraryActivity,
-  patch: ScheduleActivityPatch
+  patch: ScheduleActivityPatch,
+  targetDayNum: number
 ): ItineraryActivity | null {
   const nextTitle = patch.title !== undefined ? patch.title.trim().slice(0, 140) : existing.title;
   if (!nextTitle) return null;
 
-  const nextSlot = patch.slot ?? inferScheduleSlot(existing);
   const nextTime =
-    patch.time !== undefined || patch.slot !== undefined
-      ? formatDisplayTimeForSlot(nextSlot, patch.time ?? (patch.slot ? undefined : existing.time))
-      : existing.time;
+    patch.time !== undefined ? patch.time.trim().slice(0, 24) || "Anytime" : existing.time;
+  const nextSlot: ScheduleSlot =
+    targetDayNum === 0 ? "unscheduled" : deriveLocalTimePeriod(nextTime);
 
   return {
     ...existing,
@@ -427,16 +471,16 @@ export function applyUpdateScheduleActivity(
     return trip;
   }
 
-  const updated = mergeUpdatedActivity(existing, patch);
-  if (!updated) return trip;
-
   const destDayNum =
     patch.day !== undefined && map.has(patch.day) ? patch.day : dayNumber;
+  const updated = mergeUpdatedActivity(existing, patch, destDayNum);
+  if (!updated) return trip;
 
   if (destDayNum === dayNumber) {
+    const mapped = sourceDay.activities.map((a) => (a.id === activityId ? updated : a));
     map.set(dayNumber, {
       ...sourceDay,
-      activities: sourceDay.activities.map((a) => (a.id === activityId ? updated : a)),
+      activities: dayNumber > 0 ? sortActivitiesByLocalTime(mapped) : mapped,
     });
     return { ...trip, itinerary: sortedDays() };
   }
@@ -447,9 +491,10 @@ export function applyUpdateScheduleActivity(
     ...sourceDay,
     activities: sourceDay.activities.filter((a) => a.id !== activityId),
   });
+  const appended = [...destDay.activities, updated];
   map.set(destDayNum, {
     ...destDay,
-    activities: [...destDay.activities, updated],
+    activities: destDayNum > 0 ? sortActivitiesByLocalTime(appended) : appended,
   });
   return { ...trip, itinerary: sortedDays() };
 }
@@ -532,15 +577,16 @@ export function applyMoveScheduleActivity(
     ...sourceDay,
     activities: sourceDay.activities.filter((a) => a.id !== params.activityId),
   });
+  const destList = [
+    ...destDay.activities,
+    {
+      ...target,
+      slot: params.toDay === 0 ? "unscheduled" : deriveLocalTimePeriod(target.time),
+    },
+  ];
   map.set(params.toDay, {
     ...destDay,
-    activities: [
-      ...destDay.activities,
-      {
-        ...target,
-        slot: params.toDay === 0 ? "unscheduled" : target.slot ?? inferScheduleSlot(target),
-      },
-    ],
+    activities: params.toDay > 0 ? sortActivitiesByLocalTime(destList) : destList,
   });
   return { ...trip, itinerary: sortedDays() };
 }

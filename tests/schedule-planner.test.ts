@@ -13,8 +13,12 @@ import {
   canLockScheduleItem,
   canRemoveScheduleItem,
   canUpdateScheduleItem,
+  deriveLocalTimePeriod,
   extractTripAnchorsForDay,
+  parseLocalTimeMinutes,
+  resolveTripTimezone,
   scaffoldTripDays,
+  sortActivitiesByLocalTime,
 } from "@/lib/schedule-planner";
 import { SEED_TRIPS } from "@/lib/seed-data";
 import type { TripRoom } from "@/lib/types";
@@ -99,7 +103,7 @@ describe("Schedule Planner — Slice 1 Domain & RBAC", () => {
       {
         id: "act_member_a",
         day: 1,
-        slot: "evening",
+        time: "19:30",
         category: "food",
         title: "Old Town Market Mulled Wine",
         location: "Old Town Square, Prague",
@@ -112,6 +116,7 @@ describe("Schedule Planner — Slice 1 Domain & RBAC", () => {
     const added = trip.itinerary.find((d) => d.day === 1)?.activities[0];
     expect(added?.title).toBe("Old Town Market Mulled Wine");
     expect(added?.time).toBe("19:30");
+    expect(added?.slot).toBe("evening");
     expect(added?.externalUrl).toBeUndefined();
     expect(added?.upvoterIds).toEqual(["member_a"]);
 
@@ -176,19 +181,29 @@ describe("Schedule Planner — Slice 1 Domain & RBAC", () => {
     trip = applyRemoveScheduleActivity(trip, 2, "act_member_a", true);
     expect(trip.itinerary.find((d) => d.day === 2)?.activities).toHaveLength(0);
   });
+});
 
-  it("reorders within the same slot, clears cost on edit, builds Maps routes, and skips Ideas in .ics", () => {
+describe("Schedule Planner — Local Time Splitting, Sorting & Export", () => {
+  it("splits stops by destination local time, sorts chronologically, and skips Ideas in .ics", () => {
+    expect(resolveTripTimezone(makeBlankTrip())).toBe("Europe/Prague");
+    expect(parseLocalTimeMinutes("09:30")).toBe(570);
+    expect(parseLocalTimeMinutes("Anytime")).toBeNull();
+    expect(deriveLocalTimePeriod("09:30")).toBe("morning");
+    expect(deriveLocalTimePeriod("12:00")).toBe("afternoon");
+    expect(deriveLocalTimePeriod("17:00")).toBe("evening");
+    expect(deriveLocalTimePeriod("Anytime")).toBe("unscheduled");
+
     let trip = makeBlankTrip();
+    // Add evening stop first, then untimed stop, then early morning stop -> should auto-sort chronologically
     trip = applyAddScheduleActivity(
       trip,
       {
-        id: "act_1",
+        id: "act_evening",
         day: 1,
-        slot: "morning",
-        category: "sightseeing",
-        title: "Charles Bridge Walk",
-        location: "Charles Bridge, Prague",
-        estimatedCostPerPerson: 25,
+        time: "19:30",
+        category: "food",
+        title: "Riverside Dinner",
+        location: "Vltava Bank, Prague",
       },
       { userId: "org_1", name: "Dmytro" },
       1000
@@ -196,12 +211,12 @@ describe("Schedule Planner — Slice 1 Domain & RBAC", () => {
     trip = applyAddScheduleActivity(
       trip,
       {
-        id: "act_evening",
+        id: "act_flex_1",
         day: 1,
-        slot: "evening",
-        category: "food",
-        title: "Riverside Dinner",
-        location: "Vltava Bank, Prague",
+        time: "Anytime",
+        category: "downtime",
+        title: "Coffee Stroll",
+        location: "",
       },
       { userId: "org_1", name: "Dmytro" },
       1001
@@ -209,12 +224,13 @@ describe("Schedule Planner — Slice 1 Domain & RBAC", () => {
     trip = applyAddScheduleActivity(
       trip,
       {
-        id: "act_2",
+        id: "act_morning",
         day: 1,
-        slot: "morning",
-        category: "food",
-        title: "Cafe Louvre Breakfast",
-        location: "Narodni 22, Prague",
+        time: "09:00",
+        category: "sightseeing",
+        title: "Charles Bridge Walk",
+        location: "Charles Bridge, Prague",
+        estimatedCostPerPerson: 25,
       },
       { userId: "org_1", name: "Dmytro" },
       1002
@@ -222,41 +238,79 @@ describe("Schedule Planner — Slice 1 Domain & RBAC", () => {
     trip = applyAddScheduleActivity(
       trip,
       {
+        id: "act_afternoon",
+        day: 1,
+        time: "14:00",
+        category: "food",
+        title: "Cafe Louvre Lunch",
+        location: "Narodni 22, Prague",
+      },
+      { userId: "org_1", name: "Dmytro" },
+      1003
+    );
+    trip = applyAddScheduleActivity(
+      trip,
+      {
+        id: "act_flex_2",
+        day: 1,
+        time: "Anytime",
+        category: "downtime",
+        title: "Souvenir Shops",
+        location: "",
+      },
+      { userId: "org_1", name: "Dmytro" },
+      1004
+    );
+    trip = applyAddScheduleActivity(
+      trip,
+      {
         id: "act_idea",
         day: 0,
-        slot: "unscheduled",
+        time: "Anytime",
         category: "activity",
         title: "Backup Thermal Spa",
         location: "Vienna",
       },
       { userId: "member_a", name: "Sofia" },
-      1003
+      1005
     );
 
-    // Clear estimatedCostPerPerson explicitly with null
+    expect(trip.itinerary.find((d) => d.day === 1)?.activities.map((a) => a.id)).toEqual([
+      "act_morning",
+      "act_afternoon",
+      "act_evening",
+      "act_flex_1",
+      "act_flex_2",
+    ]);
+
+    // Clear estimatedCostPerPerson explicitly with null and update time from morning -> evening
     trip = applyUpdateScheduleActivity(
       trip,
       1,
-      "act_1",
-      { estimatedCostPerPerson: null },
+      "act_morning",
+      { estimatedCostPerPerson: null, time: "21:00" },
+      { userId: "org_1", isOrganizer: true }
+    );
+    const movedAct = trip.itinerary.find((d) => d.day === 1)?.activities.find((a) => a.id === "act_morning");
+    expect(movedAct?.estimatedCostPerPerson).toBeUndefined();
+    expect(movedAct?.slot).toBe("evening");
+    expect(trip.itinerary.find((d) => d.day === 1)?.activities.map((a) => a.id)).toEqual([
+      "act_afternoon",
+      "act_evening",
+      "act_morning",
+      "act_flex_1",
+      "act_flex_2",
+    ]);
+
+    // Reorder untimed Anytime items within their period
+    trip = applyMoveScheduleActivity(
+      trip,
+      { fromDay: 1, toDay: 1, activityId: "act_flex_2", direction: "up" },
       { userId: "org_1", isOrganizer: true }
     );
     expect(
-      trip.itinerary.find((d) => d.day === 1)?.activities.find((a) => a.id === "act_1")
-        ?.estimatedCostPerPerson
-    ).toBeUndefined();
-
-    // Moving act_1 down in morning skips act_evening and swaps directly with act_2
-    trip = applyMoveScheduleActivity(
-      trip,
-      { fromDay: 1, toDay: 1, activityId: "act_1", direction: "down" },
-      { userId: "org_1", isOrganizer: true }
-    );
-    expect(trip.itinerary.find((d) => d.day === 1)?.activities.map((a) => a.id)).toEqual([
-      "act_2",
-      "act_evening",
-      "act_1",
-    ]);
+      sortActivitiesByLocalTime(trip.itinerary.find((d) => d.day === 1)!.activities).map((a) => a.id)
+    ).toEqual(["act_afternoon", "act_evening", "act_morning", "act_flex_2", "act_flex_1"]);
 
     const day1 = trip.itinerary.find((d) => d.day === 1)!;
     const mapsUrl = buildDayGoogleMapsUrl(day1);
@@ -269,7 +323,7 @@ describe("Schedule Planner — Slice 1 Domain & RBAC", () => {
 
     const ics = generateTripIcs(trip);
     expect(ics).toContain("Charles Bridge Walk");
-    expect(ics).toContain("Cafe Louvre Breakfast");
+    expect(ics).toContain("Cafe Louvre Lunch");
     expect(ics).not.toContain("Backup Thermal Spa");
   });
 });

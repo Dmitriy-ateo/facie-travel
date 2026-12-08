@@ -27,12 +27,13 @@
 ### Step 4 (Done — 2026-12-08 — Schedule Slice 1): Interactive Day-by-Day Collaborative Planner
 - **Goal:** Transform `/dashboard/rooms/[slug]/schedule` from a static empty state into an interactive day-by-day planner covering the whole trip.
 - **Core Capabilities:**
-  - Auto-scaffold `Day 1..N` containers from `candidateWindows` / `nightsCount` plus an unscheduled **Ideas** backlog (`day: 0`), with sticky Day Navigator pills.
-  - Flexible **Morning / Afternoon / Evening** slots + optional `HH:MM` exact time, category tags (`food`, `sightseeing`, `activity`, `transport`, `stay`, `downtime`), cost/pp estimate, and sanitized ticket/partner URLs (`/api/go/:dealId` for allowlisted partners).
-  - Auto-synced confirmed Booking check-in/out and Transport leg anchors inside Day Cards, honest `.ics` / PDF header actions, and per-day Google Maps multi-stop links (when ≥ 2 stops have locations).
+  - **All Days Overview + Inline Ideas:** Compact multi-day grid auto-scaffolded from `candidateWindows` / `nightsCount` showing each day's anchors and top stops alongside the inline unscheduled **Ideas** backlog (`day: 0`), with sticky Day Navigator pills to focus any single day.
+  - **Chronological Destination Local-Time Timeline:** Single-day view splits stops automatically by destination local time (`Morning <12:00`, `Afternoon 12:00–16:59`, `Evening 17:00+`, `Anytime`) with zero redundant slot selectors, plus category tags, cost/pp estimate, and sanitized ticket/partner URLs (`/api/go/:dealId`).
+  - Auto-synced confirmed Booking check-in/out anchors inside Day Cards, honest `.ics` / PDF header actions, and per-day Google Maps multi-stop links (when ≥ 2 stops have locations).
 - **RBAC Matrix (`convex/schedule.ts` & `src/lib/schedule-planner.ts`):**
   - **Organizer:** Full CRUD (add, edit any stop, move/reorder any stop, lock/unlock stops, remove any stop, edit day title/location).
   - **Member:** Can add stops, vote (`👍`) on any stop, and edit/move only their own stops (`createdByUserId === userId`); cannot remove any stop, lock/unlock stops, or edit day metadata.
+- **Transport Schedule Auto-Sync (Next):** Automatically mirror confirmed arrival/departure times and intercity transit legs from the Transport tab into Day 1 / transit days / departure day as locked chronological timeline anchors.
 - **Travelpayouts Revalidation Milestone:** Travelpayouts site verification is completed (`tpembars.com` defaults to strict EU opt-in cookie consent via `NEXT_PUBLIC_TP_VERIFIED !== "false"`). Re-submit the project for the 20 restricted Travelpayouts programs once live traffic reaches 3+ months of steady volume (and/or public SEO guides ship).
 
 ---
