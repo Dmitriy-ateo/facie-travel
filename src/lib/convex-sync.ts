@@ -727,7 +727,7 @@ const updateScheduleActivityRef = makeFunctionReference<
     title?: string;
     description?: string;
     location?: string;
-    estimatedCostPerPerson?: number;
+    estimatedCostPerPerson?: number | null;
     externalUrl?: string;
   },
   void

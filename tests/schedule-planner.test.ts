@@ -177,7 +177,7 @@ describe("Schedule Planner — Slice 1 Domain & RBAC", () => {
     expect(trip.itinerary.find((d) => d.day === 2)?.activities).toHaveLength(0);
   });
 
-  it("reorders stops, generates Google Maps multi-stop routes, and excludes Ideas from .ics export", () => {
+  it("reorders within the same slot, clears cost on edit, builds Maps routes, and skips Ideas in .ics", () => {
     let trip = makeBlankTrip();
     trip = applyAddScheduleActivity(
       trip,
@@ -188,6 +188,7 @@ describe("Schedule Planner — Slice 1 Domain & RBAC", () => {
         category: "sightseeing",
         title: "Charles Bridge Walk",
         location: "Charles Bridge, Prague",
+        estimatedCostPerPerson: 25,
       },
       { userId: "org_1", name: "Dmytro" },
       1000
@@ -195,15 +196,28 @@ describe("Schedule Planner — Slice 1 Domain & RBAC", () => {
     trip = applyAddScheduleActivity(
       trip,
       {
-        id: "act_2",
+        id: "act_evening",
         day: 1,
-        slot: "afternoon",
+        slot: "evening",
         category: "food",
-        title: "Cafe Louvre Lunch",
-        location: "Narodni 22, Prague",
+        title: "Riverside Dinner",
+        location: "Vltava Bank, Prague",
       },
       { userId: "org_1", name: "Dmytro" },
       1001
+    );
+    trip = applyAddScheduleActivity(
+      trip,
+      {
+        id: "act_2",
+        day: 1,
+        slot: "morning",
+        category: "food",
+        title: "Cafe Louvre Breakfast",
+        location: "Narodni 22, Prague",
+      },
+      { userId: "org_1", name: "Dmytro" },
+      1002
     );
     trip = applyAddScheduleActivity(
       trip,
@@ -216,17 +230,31 @@ describe("Schedule Planner — Slice 1 Domain & RBAC", () => {
         location: "Vienna",
       },
       { userId: "member_a", name: "Sofia" },
-      1002
+      1003
     );
 
-    // Reorder act_2 up before act_1
+    // Clear estimatedCostPerPerson explicitly with null
+    trip = applyUpdateScheduleActivity(
+      trip,
+      1,
+      "act_1",
+      { estimatedCostPerPerson: null },
+      { userId: "org_1", isOrganizer: true }
+    );
+    expect(
+      trip.itinerary.find((d) => d.day === 1)?.activities.find((a) => a.id === "act_1")
+        ?.estimatedCostPerPerson
+    ).toBeUndefined();
+
+    // Moving act_1 down in morning skips act_evening and swaps directly with act_2
     trip = applyMoveScheduleActivity(
       trip,
-      { fromDay: 1, toDay: 1, activityId: "act_2", direction: "up" },
+      { fromDay: 1, toDay: 1, activityId: "act_1", direction: "down" },
       { userId: "org_1", isOrganizer: true }
     );
     expect(trip.itinerary.find((d) => d.day === 1)?.activities.map((a) => a.id)).toEqual([
       "act_2",
+      "act_evening",
       "act_1",
     ]);
 
@@ -241,7 +269,7 @@ describe("Schedule Planner — Slice 1 Domain & RBAC", () => {
 
     const ics = generateTripIcs(trip);
     expect(ics).toContain("Charles Bridge Walk");
-    expect(ics).toContain("Cafe Louvre Lunch");
+    expect(ics).toContain("Cafe Louvre Breakfast");
     expect(ics).not.toContain("Backup Thermal Spa");
   });
 });

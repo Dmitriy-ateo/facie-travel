@@ -92,12 +92,18 @@ function buildCreateForm(
   };
   if (!preset) return base;
   return {
-    ...base,
-    ...preset,
+    day: preset.day ?? base.day,
+    slot: preset.slot ?? base.slot,
+    time: preset.time ?? base.time,
+    category: preset.category ?? base.category,
+    title: preset.title ?? base.title,
+    location: preset.location ?? base.location,
+    description: preset.description ?? base.description,
     estimatedCostPerPerson:
       preset.estimatedCostPerPerson !== undefined
         ? String(preset.estimatedCostPerPerson)
         : base.estimatedCostPerPerson,
+    externalUrl: preset.externalUrl ?? base.externalUrl,
   };
 }
 
@@ -310,7 +316,7 @@ export function ScheduleActivityModal({
         title: cleanTitle,
         location: form.location.trim(),
         description: form.description.trim(),
-        estimatedCostPerPerson: validCost,
+        estimatedCostPerPerson: validCost ?? null,
         externalUrl: form.externalUrl.trim(),
       });
     } else {

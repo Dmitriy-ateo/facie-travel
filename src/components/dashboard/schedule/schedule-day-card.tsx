@@ -163,12 +163,10 @@ function DayCardHeader({
 
 function DayBucketsBody({
   day,
-  indexMap,
   renderActivity,
   onAddSlot,
 }: {
   day: ItineraryDay;
-  indexMap: Map<string, number>;
   renderActivity: (act: ItineraryActivity, idx: number, total: number) => ReactNode;
   onAddSlot: (slot: ScheduleSlot) => void;
 }) {
@@ -200,9 +198,7 @@ function DayBucketsBody({
               </div>
             ) : (
               <div className="flex flex-col gap-2">
-                {items.map((act) =>
-                  renderActivity(act, indexMap.get(act.id) ?? 0, day.activities.length)
-                )}
+                {items.map((act, bucketIdx) => renderActivity(act, bucketIdx, items.length))}
               </div>
             )}
           </div>
@@ -215,9 +211,7 @@ function DayBucketsBody({
             Flexible Timing
           </span>
           <div className="flex flex-col gap-2">
-            {unscheduledItems.map((act) =>
-              renderActivity(act, indexMap.get(act.id) ?? 0, day.activities.length)
-            )}
+            {unscheduledItems.map((act, idx) => renderActivity(act, idx, unscheduledItems.length))}
           </div>
         </div>
       )}
@@ -243,7 +237,6 @@ export function ScheduleDayCard({
   const isIdeasBacklog = day.day === 0;
   const allowMetaEdit = canEditDayMeta(isOrganizer) && !isIdeasBacklog;
   const mapsUrl = isIdeasBacklog ? null : buildDayGoogleMapsUrl(day);
-  const indexMap = new Map(day.activities.map((a, idx) => [a.id, idx]));
 
   const renderActivity = (act: ItineraryActivity, idx: number, total: number) => (
     <ScheduleActivityCard
@@ -314,7 +307,6 @@ export function ScheduleDayCard({
         ) : (
           <DayBucketsBody
             day={day}
-            indexMap={indexMap}
             renderActivity={renderActivity}
             onAddSlot={(slot) => onAddStop(day.day, slot)}
           />

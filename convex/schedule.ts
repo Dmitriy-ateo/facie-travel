@@ -94,10 +94,49 @@ function formatUtcDayLabel(isoDate: string): string {
   }).format(dt);
 }
 
+function inferSlot(activity: Pick<StoredActivity, "slot" | "time">): SlotType {
+  if (activity.slot) return activity.slot;
+  const lower = activity.time.toLowerCase();
+  if (lower.includes("morning")) return "morning";
+  if (lower.includes("afternoon")) return "afternoon";
+  if (lower.includes("evening") || lower.includes("night")) return "evening";
+  const m = activity.time.match(/(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
+  if (!m) return "unscheduled";
+  let hour = Number(m[1]);
+  const mer = m[3]?.toUpperCase();
+  if (mer === "PM" && hour < 12) hour += 12;
+  if (mer === "AM" && hour === 12) hour = 0;
+  if (hour < 12) return "morning";
+  if (hour < 17) return "afternoon";
+  return "evening";
+}
+
+function findSwapIndex(
+  activities: StoredActivity[],
+  dayNum: number,
+  index: number,
+  direction: "up" | "down"
+): number {
+  const step = direction === "up" ? -1 : 1;
+  if (dayNum <= 0) {
+    const next = index + step;
+    return next >= 0 && next < activities.length ? next : -1;
+  }
+  const slot = inferSlot(activities[index]);
+  for (let i = index + step; i >= 0 && i < activities.length; i += step) {
+    if (inferSlot(activities[i]) === slot) return i;
+  }
+  return -1;
+}
+
 function resolveStartIso(trip: {
+  confirmedDateRange?: { start: string; end: string };
   candidateWindows: Array<{ start: string; end: string; locked: boolean }>;
   itinerary?: StoredDay[];
 }): string | undefined {
+  if (trip.confirmedDateRange?.start && /^\d{4}-\d{2}-\d{2}$/.test(trip.confirmedDateRange.start)) {
+    return trip.confirmedDateRange.start;
+  }
   const locked = trip.candidateWindows.find((w) => w.locked) ?? trip.candidateWindows[0];
   if (locked?.start && /^\d{4}-\d{2}-\d{2}$/.test(locked.start)) return locked.start;
   const existing = (trip.itinerary ?? []).find((d) => d.day >= 1 && d.isoDate);
@@ -105,15 +144,19 @@ function resolveStartIso(trip: {
 }
 
 function resolveDayCount(trip: {
+  confirmedDateRange?: { start: string; end: string };
   candidateWindows: Array<{ start: string; end: string; locked: boolean }>;
   itinerary?: StoredDay[];
 }): number {
   const maxExisting = (trip.itinerary ?? []).reduce((m, d) => Math.max(m, d.day), 0);
-  const w = trip.candidateWindows.find((x) => x.locked) ?? trip.candidateWindows[0];
+  const range =
+    trip.confirmedDateRange?.start && trip.confirmedDateRange?.end
+      ? trip.confirmedDateRange
+      : trip.candidateWindows.find((x) => x.locked) ?? trip.candidateWindows[0];
   let spanDays = 1;
-  if (w?.start && w?.end) {
-    const startMs = Date.parse(`${w.start}T00:00:00Z`);
-    const endMs = Date.parse(`${w.end}T00:00:00Z`);
+  if (range?.start && range?.end) {
+    const startMs = Date.parse(`${range.start}T00:00:00Z`);
+    const endMs = Date.parse(`${range.end}T00:00:00Z`);
     if (Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs) {
       spanDays = Math.round((endMs - startMs) / 86400000) + 1;
     }
@@ -154,6 +197,7 @@ function buildDayRecord(
 function normalizeDaysWithIds(trip: {
   locationSummary?: string;
   confirmedDestination?: string;
+  confirmedDateRange?: { start: string; end: string };
   candidateWindows: Array<{ start: string; end: string; locked: boolean }>;
   itinerary?: StoredDay[];
 }): Map<number, StoredDay> {
@@ -225,8 +269,8 @@ async function maybeCreateAffiliateDeal(
   return { safeExternalUrl, bookingDealId: dealId };
 }
 
-function sanitizeCost(raw: number | undefined): number | undefined {
-  if (typeof raw !== "number" || !Number.isFinite(raw)) return undefined;
+function sanitizeCost(raw: number | null | undefined): number | undefined {
+  if (raw === null || typeof raw !== "number" || !Number.isFinite(raw)) return undefined;
   if (raw < 0 || raw > 100000) {
     throw new ConvexError("Estimated cost per person must be between 0 and 100,000.");
   }
@@ -315,7 +359,7 @@ function buildPatchedActivity(
     title?: string;
     description?: string;
     location?: string;
-    estimatedCostPerPerson?: number;
+    estimatedCostPerPerson?: number | null;
   },
   urlUpdate: { safeExternalUrl?: string; bookingDealId?: string }
 ): StoredActivity {
@@ -366,7 +410,7 @@ export const updateActivity = appMutation({
     title: v.optional(v.string()),
     description: v.optional(v.string()),
     location: v.optional(v.string()),
-    estimatedCostPerPerson: v.optional(v.number()),
+    estimatedCostPerPerson: v.optional(v.union(v.number(), v.null())),
     externalUrl: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -483,8 +527,13 @@ export const moveActivity = appMutation({
     }
 
     if (args.fromDay === args.toDay && args.direction) {
-      const swapIndex = args.direction === "up" ? index - 1 : index + 1;
-      if (swapIndex < 0 || swapIndex >= sourceDay.activities.length) return;
+      const swapIndex = findSwapIndex(
+        sourceDay.activities,
+        args.fromDay,
+        index,
+        args.direction
+      );
+      if (swapIndex === -1) return;
       const reordered = [...sourceDay.activities];
       reordered[index] = reordered[swapIndex];
       reordered[swapIndex] = target;

@@ -29,7 +29,7 @@ export interface ScheduleActivityPatch {
   title?: string;
   description?: string;
   location?: string;
-  estimatedCostPerPerson?: number;
+  estimatedCostPerPerson?: number | null;
   externalUrl?: string;
 }
 
@@ -366,11 +366,11 @@ export function applyAddScheduleActivity(
 }
 
 function resolveUpdatedCost(
-  rawCost: number | undefined,
+  rawCost: number | null | undefined,
   fallback: number | undefined
 ): number | undefined {
   if (rawCost === undefined) return fallback;
-  if (!Number.isFinite(rawCost) || rawCost < 0) return undefined;
+  if (rawCost === null || !Number.isFinite(rawCost) || rawCost < 0) return undefined;
   return Math.round(rawCost * 100) / 100;
 }
 
@@ -472,6 +472,24 @@ export function applyRemoveScheduleActivity(
   return { ...trip, itinerary: sortedDays() };
 }
 
+function findSlotSwapIndex(
+  activities: ItineraryActivity[],
+  dayNumber: number,
+  index: number,
+  direction: "up" | "down"
+): number {
+  const step = direction === "up" ? -1 : 1;
+  if (dayNumber <= 0) {
+    const candidate = index + step;
+    return candidate >= 0 && candidate < activities.length ? candidate : -1;
+  }
+  const targetSlot = inferScheduleSlot(activities[index]);
+  for (let i = index + step; i >= 0 && i < activities.length; i += step) {
+    if (inferScheduleSlot(activities[i]) === targetSlot) return i;
+  }
+  return -1;
+}
+
 export function applyMoveScheduleActivity(
   trip: TripRoom,
   params: {
@@ -492,8 +510,13 @@ export function applyMoveScheduleActivity(
   if (!canUpdateScheduleItem(target, actor.userId, actor.isOrganizer)) return trip;
 
   if (params.fromDay === params.toDay && params.direction) {
-    const swapIndex = params.direction === "up" ? index - 1 : index + 1;
-    if (swapIndex < 0 || swapIndex >= sourceDay.activities.length) return trip;
+    const swapIndex = findSlotSwapIndex(
+      sourceDay.activities,
+      params.fromDay,
+      index,
+      params.direction
+    );
+    if (swapIndex === -1) return trip;
     const reordered = [...sourceDay.activities];
     const tmp = reordered[swapIndex];
     reordered[swapIndex] = target;
