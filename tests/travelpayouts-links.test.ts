@@ -204,4 +204,35 @@ describe("Travelpayouts Partner Links API helpers", () => {
     expect(isAllowedAffiliateRedirectUrl("https://evil-tp.click/phish")).toBe(false);
     expect(isAllowedAffiliateRedirectUrl("https://travelpayouts.com.evil.org/phish")).toBe(false);
   });
+
+  it("accepts Awin, Simbye, tpk.lv, and active Travelpayouts domains while skipping already-wrapped links", () => {
+    expect(
+      isAllowedPartnerRedirect("https://www.awin1.com/cread.php?awinmid=107814&awinaffid=3180044")
+    ).toBe(true);
+    expect(isAllowedPartnerRedirect("https://klook.tpk.lv/TXEhNxwt")).toBe(true);
+    expect(isAllowedPartnerRedirect("https://simbye.com/esim/spain")).toBe(true);
+    expect(isAllowedPartnerRedirect("https://www.kiwi.com/en/")).toBe(true);
+    expect(isAllowedPartnerRedirect("https://www.tiqets.com/en/barcelona-attractions-c66342/")).toBe(
+      true
+    );
+
+    expect(
+      shouldAttemptTravelpayoutsMonetization(
+        "https://www.awin1.com/cread.php?awinmid=107814&awinaffid=3180044",
+        isAllowedPartnerRedirect
+      )
+    ).toBe(false);
+    expect(
+      shouldAttemptTravelpayoutsMonetization(
+        "https://klook.tpk.lv/TXEhNxwt",
+        isAllowedPartnerRedirect
+      )
+    ).toBe(false);
+    expect(
+      shouldAttemptTravelpayoutsMonetization(
+        "https://www.klook.com/en-US/city/19-rome-things-to-do/",
+        isAllowedPartnerRedirect
+      )
+    ).toBe(true);
+  });
 });

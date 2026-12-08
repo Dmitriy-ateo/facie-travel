@@ -1,6 +1,6 @@
 # Facie Travel — Affiliate Programs & Monetization Tracker
 
-> **Last Updated:** 2026-12-07  
+> **Last Updated:** 2026-12-08  
 > **Purpose:** Single source of truth tracking all affiliate networks, applied/approved programs, advertiser IDs, and server-side Convex integration readiness (`facie.to/go/:dealId`). Append new applications, approvals, and IDs here so code wiring stays in sync.
 
 ---
@@ -10,7 +10,7 @@
 | Network / Platform | Account / Publisher ID | Status | Integration & Notes |
 | --- | --- | --- | --- |
 | **Travelpayouts** | Marker `818222` · TRS `613072` | Active (Site Verified · 25 Connected) | Server-side Partner Links API wired in `convex/travelpayouts.ts` (`TRAVELPAYOUTS_API_TOKEN`, `TRAVELPAYOUTS_MARKER`, `TRAVELPAYOUTS_TRS`) **plus** client-side Drive script (`https://tpembars.com/NjEzMDcy.js?t=613072`). **25 active programs** connected across activities, flights, car rentals, airport transfers, eSIMs, storage & flight claims. Site verification is **completed**, so `tpembars.com` is strictly gated behind EU cookie consent by default (`NEXT_PUBLIC_TP_VERIFIED !== "false"`). 20 strict programs require revalidation once `facie.name` reaches 3+ months of steady traffic & content. |
-| **Awin** | Publisher ID `3180044` (`Facie`) | Registered (EUR SEPA) | Ready to wire `https://www.awin1.com/cread.php` server-side wrapper in `convex/affiliateLinks.ts` once first advertiser approves. Zero browser scripts needed. |
+| **Awin** | Publisher ID `3180044` (`Facie`) | Active (EUR SEPA · 1 Joined, 25 Pending) | Ready to wire `https://www.awin1.com/cread.php` server-side wrapper in `convex/affiliateLinks.ts` (`Simbye` active on `awinmid=107814`). Zero browser scripts needed. |
 | **CJ Affiliate** | Account `Facie` *(Website `PID` TBD — check Account → Websites)* | Registered (EUR) | Ready to wire CJ server-side deep-link wrapper once first advertiser approves. Zero browser scripts needed. |
 | **LiteAPI** | `LITEAPI_API_KEY` *(Convex Prod)* | Active | Live hotel search and rates feed (non-affiliate inventory API). |
 | **Stay22** | — | Rejected / Removed (`67b67c3`) | Cannot add bank payout details. `STAY22_AID`, Let Me Allez client script, and legal copy removed. |
@@ -118,6 +118,7 @@
 | Radical Storage | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
 | AirHelp | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
 | Compensair | Travelpayouts | `Marker 818222` | Global | Partner rate (Travelpayouts) | Active | Travelpayouts API + Drive script (allowlist domain) |
+| Simbye (eSIM) | Awin | `107814` | Global (190+ countries) | Sale 15% (30d cookie) | Active | Awin link ready (`awin1.com/cread.php?awinmid=107814&awinaffid=3180044`; supports `simbye.com` deeplinks) |
 | *Skyscanner* *(Recommended)* | Impact / Travelpayouts | — | Global | — | Not Yet Applied | Candidate for next wave |
 
 ---
@@ -137,9 +138,10 @@ All server-side affiliate attribution in Facie runs through Edge `facie.to/go/:d
   - `AGODA_CID`
 
 ### Upcoming Wrappers to Add (`convex/affiliateLinks.ts` & `src/lib/affiliate/deeplinks.ts`)
-- [ ] **Travelpayouts Short Domain & 25 Active Brand Allowlist:**
-  - Add `tpk.lv` plus the 25 active Travelpayouts brand domains (`klook.com`, `tiqets.com`, `gocity.com`, `wegotrip.com`, `kkday.com`, `kiwi.com`, `aviasales.com`, `airalo.com`, `yesim.app`, `saily.com`, `gigsky.com`, `drimsim.com`, `radicalstorage.com`, `airhelp.com`, `compensair.com`, `localrent.com`, `getrentacar.com`, `economybookings.com`, `bikesbooking.com`, `qeeq.com`, `autoeurope.com`, `welcomepickups.com`, `kiwitaxi.com`, `gettransfer.com`, `intui.travel`) to `convex/affiliateLinks.ts`, `src/lib/affiliate/deeplinks.ts`, and `convex/travelpayoutsHelpers.ts` so `/api/go/:dealId` and server-side conversion handle all 25 programs.
-- [ ] **Awin Server-Side Wrapper:**
+- [x] **Travelpayouts Short Domain, Awin/Simbye & 25 Active Brand Allowlist + Extra Services Strip:**
+  - Added `awin1.com`, `simbye.com`, `tpk.lv`, and the 25 active Travelpayouts brand domains to `convex/affiliateLinks.ts`, `src/lib/affiliate/deeplinks.ts`, and `convex/travelpayoutsHelpers.ts` (blocking double-wrapping on `awin1.com` and `tpk.lv`).
+  - Added `src/lib/affiliate/extra-services.ts` + `<ExtraServicesStrip />` on the Bookings page routing **Simbye eSIM** (`awinmid=107814`) and **Klook** (`klook.tpk.lv/TXEhNxwt`) through `/api/go/:dealId`.
+- [ ] **Awin Dynamic Deep-Link Wrapper:**
   - Add `AWIN_PUBLISHER_ID=3180044` and per-partner `awinmid` mapping (`https://www.awin1.com/cread.php?awinmid=<MID>&awinaffid=3180044&ued=<ENCODED_URL>`).
   - Add `awin1.com` to `ALLOWED_REDIRECT_SUFFIXES` / `ALLOWED_AFFILIATE_HOST_SUFFIXES`.
 - [ ] **CJ Affiliate Server-Side Wrapper:**
@@ -157,3 +159,5 @@ All server-side affiliate attribution in Facie runs through Edge `facie.to/go/:d
 - **2026-12-07:** Restored the Travelpayouts client script (`https://tpembars.com/NjEzMDcy.js?t=613072`, consent-gated via `NEXT_PUBLIC_TP_VERIFIED` + `<CookieConsentManager />`) as sole active client-side affiliate script while awaiting Awin/CJ approvals.
 - **2026-12-07:** Marked Travelpayouts site verification as **completed** — flipped `TP_VERIFICATION_COMPLETE` default in `src/app/layout.tsx` (`!== "false"`) so `tpembars.com` is strictly gated behind EU cookie consent by default, and recorded traffic-growth revalidation milestone for the 20 restricted Travelpayouts programs.
 - **2026-12-07:** Synced all **25 active Travelpayouts programs** split by travel type (6 car rentals, 4 transfers, 5 activities including `klook.tpk.lv/TXEhNxwt`, and 10 flights/eSIM/storage/flight-claim programs) and logged the `tpk.lv` + 25-domain allowlist task.
+- **2026-12-08:** Accepted **Simbye** (`awinmid=107814`, `simbye.com` eSIM for 190+ countries, 15% sale commission, 30d cookie) under Awin Publisher `3180044` — first active Awin extra-service programme.
+- **2026-12-08:** Rolled out **Trip Extras & Essentials** strip (`<ExtraServicesStrip />`) in Bookings for **Simbye eSIM** (`awinmid=107814`) and **Klook** (`klook.tpk.lv/TXEhNxwt`) via `/api/go/:dealId`, and allowlisted `awin1.com`, `simbye.com`, `tpk.lv`, and all 25 active Travelpayouts brand domains across Next.js Edge and Convex.

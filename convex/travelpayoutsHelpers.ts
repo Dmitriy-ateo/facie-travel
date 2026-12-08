@@ -15,7 +15,9 @@ const ALREADY_WRAPPED_HOSTS: readonly string[] = [
   "tp.click",
   "tp.st",
   "tpx.lv",
+  "tpk.lv",
   "travelpayouts.com",
+  "awin1.com",
 ];
 
 function parsePositiveInt(raw: string | undefined): number | null {

@@ -18,6 +18,7 @@ import {
 import { AddBookingModal, VoucherQrModal } from "@/components/dashboard/bookings/booking-modals";
 import { formatCompactCurrency } from "@/components/dashboard/bookings/booking-ui-tokens";
 import { ConfirmedReservationsView } from "@/components/dashboard/bookings/confirmed-reservations-view";
+import { ExtraServicesStrip } from "@/components/dashboard/bookings/extra-services-strip";
 import {
   ShortlistCompareTable,
   ShortlistHighlightsStrip,
@@ -619,10 +620,6 @@ export default function RoomBookingsPage() {
             onRemove={(stayId) => removeStayOption(trip.slug, stayId)}
             onConfirm={setConfirmingStay}
           />
-
-          <p className="text-[11px] text-on-surface-variant/85 text-center pt-1">
-            Partner links may earn Facie a small commission at no extra cost to you.
-          </p>
         </div>
       ) : (
         <ConfirmedReservationsView
@@ -634,6 +631,12 @@ export default function RoomBookingsPage() {
           onAddReservation={() => setAddReservationOpen(true)}
         />
       )}
+
+      <ExtraServicesStrip destination={searchDefaults.destination} />
+
+      <p className="text-[11px] text-on-surface-variant/85 text-center pt-1">
+        Partner links may earn Facie a small commission at no extra cost to you.
+      </p>
 
       <StayOptionEditorModal
         open={editorOpen}

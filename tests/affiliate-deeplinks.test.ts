@@ -12,6 +12,7 @@ import {
   isAllowedAffiliateRedirectUrl,
   sanitizeExternalHttpUrl,
 } from "../src/lib/affiliate/deeplinks";
+import { EXTRA_TRAVEL_SERVICES } from "../src/lib/affiliate/extra-services";
 
 describe("affiliate deep-link builders & security validators", () => {
   it("builds parameter-exact Booking.com, Vrbo, Expedia, and Agoda deep links", () => {
@@ -125,5 +126,23 @@ describe("affiliate deep-link builders & security validators", () => {
       "Crowne Plaza Bratislava"
     );
     expect(buildCleanHotelSearchQuery("Hotel Sacher", "Vienna")).toBe("Hotel Sacher, Vienna");
+  });
+
+  it("allows Extra Services (Simbye Awin + Klook tpk.lv) and active Travelpayouts brand domains while blocking spoofs", () => {
+    expect(EXTRA_TRAVEL_SERVICES.length).toBeGreaterThanOrEqual(2);
+    for (const service of EXTRA_TRAVEL_SERVICES) {
+      expect(isAllowedAffiliateRedirectUrl(service.targetUrl)).toBe(true);
+    }
+
+    expect(isAllowedAffiliateRedirectUrl("https://simbye.com/esim/italy")).toBe(true);
+    expect(isAllowedAffiliateRedirectUrl("https://www.klook.com/en-US/city/19-rome-things-to-do/")).toBe(
+      true
+    );
+    expect(isAllowedAffiliateRedirectUrl("https://www.welcomepickups.com/rome/")).toBe(true);
+    expect(isAllowedAffiliateRedirectUrl("https://www.airalo.com/europe-esim")).toBe(true);
+    expect(isAllowedAffiliateRedirectUrl("https://www.localrent.com/en/croatia/")).toBe(true);
+
+    expect(isAllowedAffiliateRedirectUrl("https://evil-awin1.com/cread.php")).toBe(false);
+    expect(isAllowedAffiliateRedirectUrl("https://tpk.lv.evil.org/TXEhNxwt")).toBe(false);
   });
 });
