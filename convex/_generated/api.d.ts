@@ -22,6 +22,7 @@ import type * as messages from "../messages.js";
 import type * as schedule from "../schedule.js";
 import type * as shortCode from "../shortCode.js";
 import type * as staysSearch from "../staysSearch.js";
+import type * as staysSsoHelpers from "../staysSsoHelpers.js";
 import type * as telemetry from "../telemetry.js";
 import type * as travelpayouts from "../travelpayouts.js";
 import type * as travelpayoutsHelpers from "../travelpayoutsHelpers.js";
@@ -49,6 +50,7 @@ declare const fullApi: ApiFromModules<{
   schedule: typeof schedule;
   shortCode: typeof shortCode;
   staysSearch: typeof staysSearch;
+  staysSsoHelpers: typeof staysSsoHelpers;
   telemetry: typeof telemetry;
   travelpayouts: typeof travelpayouts;
   travelpayoutsHelpers: typeof travelpayoutsHelpers;
