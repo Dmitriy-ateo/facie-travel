@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isSameUser, maskParticipantBudgets, normalizeUserId } from "../convex/auth";
+import {
+  isSameUser,
+  maskParticipantBudgets,
+  normalizeUserId,
+  pickPreferredMembership,
+} from "../convex/auth";
 import {
   mapConvexSnapshotToTripRoom,
   normalizeConvexUserId,
@@ -220,5 +225,94 @@ describe("Cross-device canonical user identity", () => {
     expect(room.expenses[0].taggedParticipantIds).toEqual(["u_org"]);
     expect(room.messages[0].senderId).toBe("u_org");
     expect(room.messages[1].senderId).toBe("ai_agent");
+  });
+});
+
+describe("Membership precedence & participant deduplication", () => {
+  it("prioritizes organizer > active > canonical row when resolving multi-session memberships", () => {
+    expect(pickPreferredMembership([], "u_1")).toBeNull();
+
+    const legacyOrganizer = { userId: "u_1|sess_desktop", role: "organizer" as const };
+    const canonicalMember = { userId: "u_1", role: "member" as const };
+    expect(pickPreferredMembership([canonicalMember, legacyOrganizer], "u_1")).toBe(
+      legacyOrganizer
+    );
+
+    const departed = { userId: "u_1", role: "member" as const, leftAt: 1700000000000 };
+    const activeLegacy = { userId: "u_1|sess_mobile", role: "member" as const };
+    expect(pickPreferredMembership([departed, activeLegacy], "u_1")).toBe(activeLegacy);
+
+    const canonicalActive = { userId: "u_1", role: "member" as const };
+    expect(pickPreferredMembership([activeLegacy, canonicalActive], "u_1")).toBe(
+      canonicalActive
+    );
+  });
+
+  it("deduplicates same-user participant rows across desktop and mobile sessions in mapped rooms", () => {
+    const snapshot: ConvexRoomSnapshot = {
+      trip: {
+        _id: "trip_dup",
+        inviteSlug: "prague-weekend",
+        title: "Prague Weekend",
+        organizerId: "u_org|desktop",
+        organizerName: "Dmitry",
+        tripBrief: { rawPrompt: "Prague", currency: "EUR" },
+        status: "planning",
+        candidateWindows: [],
+        destinationCandidates: [],
+        allowDestinationWriteIns: true,
+        budgetRule: {
+          mode: "floor_bound",
+          currency: "EUR",
+          targetRangeMin: 400,
+          targetRangeMax: 800,
+          decisionWindowHours: 48,
+        },
+        createdAt: 1700000000000,
+      },
+      participants: [
+        {
+          userId: "u_org|mobile",
+          name: "Dmitry",
+          role: "member",
+          roleBadge: "Member",
+          quizCompleted: true,
+          selectedWindowIds: [],
+          availability: [],
+          votedDestinationIds: [],
+          travelVibe: [],
+          dietaryTags: [],
+        },
+        {
+          userId: "u_org|desktop",
+          name: "Dmitry",
+          role: "organizer",
+          roleBadge: "Organizer",
+          quizCompleted: true,
+          selectedWindowIds: [],
+          availability: [],
+          votedDestinationIds: [],
+          travelVibe: [],
+          dietaryTags: [],
+          budgetMaxPrivate: 800,
+          budgetVisibility: "self",
+        },
+      ],
+      bookings: [],
+      transportLegs: [],
+      polls: [],
+      milestones: [],
+      expenses: [],
+      messages: [],
+    };
+
+    const room = mapConvexSnapshotToTripRoom(snapshot);
+    expect(room.participants).toHaveLength(1);
+    expect(room.participants[0]).toMatchObject({
+      userId: "u_org",
+      role: "organizer",
+      budgetMaxPrivate: 800,
+      budgetVisibility: "self",
+    });
   });
 });

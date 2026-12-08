@@ -258,30 +258,46 @@ function formatShortDate(ms: number): string {
   }).format(new Date(ms));
 }
 
+function rankMappedParticipant(p: TripParticipant): number {
+  return (
+    (p.role === "organizer" ? 4 : 0) +
+    (p.leftAt === undefined ? 2 : 0) +
+    (p.budgetVisibility === "self" ? 1 : 0)
+  );
+}
+
 function mapParticipants(rows: ConvexRoomSnapshot["participants"]): TripParticipant[] {
-  return rows.map((p) => ({
-    userId: normalizeConvexUserId(p.userId),
-    name: p.name,
-    initials: toInitials(p.name),
-    email: p.email,
-    role: p.role,
-    roleBadge: p.roleBadge || (p.role === "organizer" ? "Organizer" : "Member"),
-    departureCity: p.departureCity,
-    timezone: p.timezone,
-    flightSummary: p.flightSummary,
-    flightConfirmed: p.flightConfirmed,
-    isDriver: p.isDriver,
-    depositPaid: p.depositPaid ?? 0,
-    quizCompleted: p.quizCompleted,
-    selectedWindowIds: p.selectedWindowIds,
-    availability: p.availability,
-    votedDestinationIds: p.votedDestinationIds,
-    travelVibe: p.travelVibe,
-    dietaryTags: p.dietaryTags,
-    budgetMaxPrivate: p.budgetMaxPrivate,
-    budgetVisibility: p.budgetVisibility,
-    leftAt: p.leftAt,
-  }));
+  const byUserId = new Map<string, TripParticipant>();
+  for (const p of rows) {
+    const mapped: TripParticipant = {
+      userId: normalizeConvexUserId(p.userId),
+      name: p.name,
+      initials: toInitials(p.name),
+      email: p.email,
+      role: p.role,
+      roleBadge: p.roleBadge || (p.role === "organizer" ? "Organizer" : "Member"),
+      departureCity: p.departureCity,
+      timezone: p.timezone,
+      flightSummary: p.flightSummary,
+      flightConfirmed: p.flightConfirmed,
+      isDriver: p.isDriver,
+      depositPaid: p.depositPaid ?? 0,
+      quizCompleted: p.quizCompleted,
+      selectedWindowIds: p.selectedWindowIds,
+      availability: p.availability,
+      votedDestinationIds: p.votedDestinationIds,
+      travelVibe: p.travelVibe,
+      dietaryTags: p.dietaryTags,
+      budgetMaxPrivate: p.budgetMaxPrivate,
+      budgetVisibility: p.budgetVisibility,
+      leftAt: p.leftAt,
+    };
+    const existing = byUserId.get(mapped.userId);
+    if (!existing || rankMappedParticipant(mapped) > rankMappedParticipant(existing)) {
+      byUserId.set(mapped.userId, mapped);
+    }
+  }
+  return Array.from(byUserId.values());
 }
 
 function toIsoDate(ms: number | undefined): string | undefined {

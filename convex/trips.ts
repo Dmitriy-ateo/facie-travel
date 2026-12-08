@@ -152,7 +152,9 @@ export const listMyTrips = appQuery({
       })
     );
 
-    return snapshots.filter((s): s is NonNullable<typeof s> => s !== null);
+    return snapshots
+      .filter((s): s is NonNullable<typeof s> => s !== null)
+      .sort((a, b) => b.trip.createdAt - a.trip.createdAt);
   },
 });
 

@@ -118,6 +118,31 @@ export async function resolveCanonicalUserId(ctx: AuthCtx) {
   return { identity, userId };
 }
 
+function rankMembershipCandidate(
+  row: { userId: string; role: string; leftAt?: number },
+  canonicalUserId: string
+): number {
+  const organizerScore = row.role === "organizer" ? 4 : 0;
+  const activeScore = row.leftAt === undefined ? 2 : 0;
+  const canonicalScore = row.userId === canonicalUserId ? 1 : 0;
+  return organizerScore + activeScore + canonicalScore;
+}
+
+export function pickPreferredMembership<
+  T extends { userId: string; role: string; leftAt?: number },
+>(rows: readonly T[], canonicalUserId: string): T | null {
+  let best: T | null = null;
+  let bestScore = -1;
+  for (const row of rows) {
+    const score = rankMembershipCandidate(row, canonicalUserId);
+    if (score > bestScore) {
+      best = row;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
 export async function findAllMembershipsForUser(
   ctx: AuthCtx,
   canonicalUserId: string
@@ -137,26 +162,20 @@ export async function findAllMembershipsForUser(
       .collect(),
   ]);
 
-  const byTripId = new Map<string, (typeof exactRows)[number]>();
+  const byTripId = new Map<string, (typeof exactRows)[number][]>();
   for (const row of [...exactRows, ...legacyRows]) {
     const key = String(row.tripId);
-    const existing = byTripId.get(key);
-    if (!existing) {
-      byTripId.set(key, row);
-      continue;
-    }
-    const rowIsOrganizer = row.role === "organizer";
-    const existingIsOrganizer = existing.role === "organizer";
-    if (
-      (rowIsOrganizer && !existingIsOrganizer) ||
-      (rowIsOrganizer === existingIsOrganizer &&
-        row.userId === canonicalUserId &&
-        existing.userId !== canonicalUserId)
-    ) {
-      byTripId.set(key, row);
-    }
+    const group = byTripId.get(key);
+    if (group) group.push(row);
+    else byTripId.set(key, [row]);
   }
-  return Array.from(byTripId.values());
+
+  const preferred: (typeof exactRows)[number][] = [];
+  for (const group of byTripId.values()) {
+    const best = pickPreferredMembership(group, canonicalUserId);
+    if (best) preferred.push(best);
+  }
+  return preferred;
 }
 
 export async function findTripMembershipForUser(
@@ -164,27 +183,23 @@ export async function findTripMembershipForUser(
   tripId: GenericId<"trips">,
   canonicalUserId: string
 ) {
-  const exact = await ctx.db
-    .query("trip_participants")
-    .withIndex("by_trip_and_user", (q) =>
-      q.eq("tripId", tripId).eq("userId", canonicalUserId)
-    )
-    .unique();
-  if (exact) return exact;
-
   const prefixStart = `${canonicalUserId}|`;
   const prefixEnd = `${canonicalUserId}}`;
-  const legacyMatches = await ctx.db
-    .query("trip_participants")
-    .withIndex("by_trip_and_user", (q) =>
-      q.eq("tripId", tripId).gte("userId", prefixStart).lt("userId", prefixEnd)
-    )
-    .collect();
-  return (
-    legacyMatches.find((m) => m.role === "organizer") ??
-    legacyMatches[0] ??
-    null
-  );
+  const [exactRows, legacyRows] = await Promise.all([
+    ctx.db
+      .query("trip_participants")
+      .withIndex("by_trip_and_user", (q) =>
+        q.eq("tripId", tripId).eq("userId", canonicalUserId)
+      )
+      .collect(),
+    ctx.db
+      .query("trip_participants")
+      .withIndex("by_trip_and_user", (q) =>
+        q.eq("tripId", tripId).gte("userId", prefixStart).lt("userId", prefixEnd)
+      )
+      .collect(),
+  ]);
+  return pickPreferredMembership([...exactRows, ...legacyRows], canonicalUserId);
 }
 
 /**
