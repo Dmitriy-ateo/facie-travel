@@ -1,7 +1,11 @@
 "use client";
 
 import { ArrowRight, BedDouble, Lock, MapPin, Plus, TrainFront } from "lucide-react";
-import { sortActivitiesByLocalTime, type DayAnchorItem } from "@/lib/schedule-planner";
+import {
+  hasDistinctDayLocation,
+  sortActivitiesByLocalTime,
+  type DayAnchorItem,
+} from "@/lib/schedule-planner";
 import type { ItineraryActivity, ItineraryDay } from "@/lib/types";
 
 interface ScheduleOverviewTimelineProps {
@@ -9,11 +13,6 @@ interface ScheduleOverviewTimelineProps {
   anchorsByDay: Map<number, DayAnchorItem[]>;
   onSelectDay: (dayNumber: number) => void;
   onAddStop: (dayNumber: number) => void;
-}
-
-function shouldShowDistinctLocation(day: ItineraryDay): boolean {
-  if (!day.locationTag.trim()) return false;
-  return !day.title.toLowerCase().includes(day.locationTag.trim().toLowerCase());
 }
 
 function OverviewStopPreviewRow({
@@ -29,7 +28,7 @@ function OverviewStopPreviewRow({
       onClick={onClick}
       className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left hover:bg-surface-container-high/70 transition-colors group"
     >
-      <span className="w-12 shrink-0 font-mono text-[11px] font-semibold tabular-nums text-primary">
+      <span className="w-14 shrink-0 font-mono text-[11px] font-semibold tabular-nums text-primary">
         {activity.time || "Anytime"}
       </span>
       <span
@@ -111,7 +110,7 @@ function OverviewTimelineRow({
               <span className="text-[11px] font-semibold text-on-surface-variant">
                 · {day.dateLabel}
               </span>
-              {shouldShowDistinctLocation(day) && (
+              {hasDistinctDayLocation(day) && (
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-tertiary">
                   <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
                   {day.locationTag}
@@ -207,6 +206,7 @@ export function ScheduleOverviewTimeline({
   onSelectDay,
   onAddStop,
 }: ScheduleOverviewTimelineProps) {
+  if (days.length === 0) return null;
   return (
     <section aria-label="Trip days vertical timeline" className="flex flex-col">
       {days.map((day, idx) => (

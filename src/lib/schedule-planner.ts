@@ -708,3 +708,11 @@ export function buildDayHourlyTimeline(
 
   return { hours, anytime };
 }
+
+export function hasDistinctDayLocation(
+  day: Pick<ItineraryDay, "title" | "locationTag">
+): boolean {
+  const tag = day.locationTag.trim();
+  if (!tag) return false;
+  return !day.title.toLowerCase().includes(tag.toLowerCase());
+}

@@ -24,7 +24,7 @@
 - Upon first approvals, add server-side Awin (`https://www.awin1.com/cread.php`) and CJ deep-link wrappers in `convex/affiliateLinks.ts` and `src/lib/affiliate/deeplinks.ts` with allowlist updates and unit tests (zero client-side tracking scripts).
 - **Done (2026-12-08):** Allowlisted `awin1.com`, `simbye.com`, `tpk.lv`, and all 25 active Travelpayouts brand domains in `convex/affiliateLinks.ts`, `src/lib/affiliate/deeplinks.ts`, and `convex/travelpayoutsHelpers.ts`, and launched `<ExtraServicesStrip />` (**Simbye eSIM** + **Klook Activities**) in Bookings via `/api/go/:dealId`.
 
-### Step 4 (In Progress — 2026-12-08 — Schedule Slice 1 + Vertical Timeline): Interactive Day-by-Day Collaborative Planner
+### Step 4 (Done — 2026-12-08 — Schedule Slice 1 + Vertical Timeline): Interactive Day-by-Day Collaborative Planner
 - **Goal:** Transform `/dashboard/rooms/[slug]/schedule` into a true vertical journey planner — **Overview = Vertical Days Spine + Inline Ideas**, **Day Detail = Vertical Hourly Timeline (`08:00–22:00`, auto-expanding for earlier/later stops)**.
 - **Core Capabilities:**
   - **Vertical Days Overview + Inline Ideas:** Chronological vertical journey spine connecting `Day 1..N` milestone nodes with full-width scannable day cards showing confirmed Stay/Transport anchors, ordered stop chips, quick `+ Stop` / `Open Day →` actions, and the inline unscheduled **Ideas** backlog (`day: 0`), paired with sticky horizontal Day Navigator pills.

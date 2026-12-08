@@ -9,19 +9,21 @@ import {
   applyUpdateScheduleActivity,
   applyUpdateScheduleDayMeta,
   buildDayGoogleMapsUrl,
+  buildDayHourlyTimeline,
   canEditDayMeta,
   canLockScheduleItem,
   canRemoveScheduleItem,
   canUpdateScheduleItem,
   deriveLocalTimePeriod,
   extractTripAnchorsForDay,
+  hasDistinctDayLocation,
   parseLocalTimeMinutes,
   resolveTripTimezone,
   scaffoldTripDays,
   sortActivitiesByLocalTime,
 } from "@/lib/schedule-planner";
 import { SEED_TRIPS } from "@/lib/seed-data";
-import type { TripRoom } from "@/lib/types";
+import type { ItineraryActivity, TripRoom } from "@/lib/types";
 
 function makeBlankTrip(): TripRoom {
   const base = SEED_TRIPS[0];
@@ -383,9 +385,6 @@ describe("Schedule Planner — Local Time Splitting, Sorting & Export", () => {
   });
 });
 
-import { buildDayHourlyTimeline } from "../src/lib/schedule-planner";
-import type { ItineraryActivity } from "../src/lib/types";
-
 function makeHourlyAct(id: string, title: string, time: string): ItineraryActivity {
   return {
     id,
@@ -437,5 +436,32 @@ describe("Schedule Planner — Hourly Day Timeline", () => {
     expect(bucket9?.activities.map((a) => a.id)).toEqual(["m9_a", "m9_b"]);
     const bucket14 = result.hours.find((b) => b.hour === 14);
     expect(bucket14?.period).toBe("afternoon");
+  });
+
+  it("hasDistinctDayLocation avoids redundant location badges when title already names the place", () => {
+    expect(
+      hasDistinctDayLocation({
+        title: "Arrival & Bratislava · Vienna · Budapest",
+        locationTag: "Bratislava · Vienna · Budapest",
+      })
+    ).toBe(false);
+    expect(
+      hasDistinctDayLocation({
+        title: "Old Town Walk in PRAGUE",
+        locationTag: "  prague ",
+      })
+    ).toBe(false);
+    expect(
+      hasDistinctDayLocation({
+        title: "Day 1: Arrival",
+        locationTag: "   ",
+      })
+    ).toBe(false);
+    expect(
+      hasDistinctDayLocation({
+        title: "Christmas Markets Loop",
+        locationTag: "Vienna",
+      })
+    ).toBe(true);
   });
 });
