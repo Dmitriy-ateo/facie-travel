@@ -78,6 +78,7 @@ export default defineSchema({
         v.object({
           day: v.number(),
           dateLabel: v.string(),
+          isoDate: v.optional(v.string()),
           title: v.string(),
           status: v.union(v.literal("locked"), v.literal("voting"), v.literal("tickets_held")),
           statusBadge: v.string(),
@@ -85,10 +86,35 @@ export default defineSchema({
           imageUrl: v.optional(v.string()),
           activities: v.array(
             v.object({
+              id: v.optional(v.string()),
               time: v.string(),
+              slot: v.optional(
+                v.union(
+                  v.literal("morning"),
+                  v.literal("afternoon"),
+                  v.literal("evening"),
+                  v.literal("unscheduled")
+                )
+              ),
+              category: v.optional(
+                v.union(
+                  v.literal("food"),
+                  v.literal("sightseeing"),
+                  v.literal("activity"),
+                  v.literal("transport"),
+                  v.literal("stay"),
+                  v.literal("downtime")
+                )
+              ),
+              status: v.optional(v.union(v.literal("proposed"), v.literal("locked"))),
               title: v.string(),
               description: v.string(),
               location: v.string(),
+              estimatedCostPerPerson: v.optional(v.number()),
+              externalUrl: v.optional(v.string()),
+              createdByUserId: v.optional(v.string()),
+              createdByName: v.optional(v.string()),
+              upvoterIds: v.optional(v.array(v.string())),
               verifiedAt: v.number(),
               freshnessStatus: v.union(v.literal("verified"), v.literal("unverified")),
               bookingDealId: v.optional(v.string()),

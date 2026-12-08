@@ -3,9 +3,12 @@ import { makeFunctionReference } from "convex/server";
 import type { GdprExportData } from "@convex/gdprHelpers";
 import type { StayPropertyType, StaySearchResult } from "./affiliate/types";
 import type { ConvexRoomSnapshot } from "./convex-mapper";
+import type { ScheduleActivityInput, ScheduleActivityPatch } from "./schedule-planner";
 import type { ConfirmStayInput, StayOptionInput, StayOptionPatch } from "./stay-shortlist";
 import type {
   DestinationCandidate,
+  ScheduleCategory,
+  ScheduleSlot,
   TravelWindow,
   TripExpense,
   TripParticipant,
@@ -690,4 +693,162 @@ export async function deleteMyAccountViaConvex(
 ): Promise<{ deleted: boolean; deletedSoloTrips: number; anonymizedSharedTrips: number } | null> {
   if (!client) return null;
   return client.mutation(deleteMyAccountRef, { confirmText });
+}
+
+const addScheduleActivityRef = makeFunctionReference<
+  "mutation",
+  {
+    tripId: string;
+    id?: string;
+    day: number;
+    slot: ScheduleSlot;
+    time?: string;
+    category: ScheduleCategory;
+    title: string;
+    description?: string;
+    location?: string;
+    estimatedCostPerPerson?: number;
+    externalUrl?: string;
+    bookingDealId?: string;
+  },
+  string | undefined
+>("schedule:addActivity");
+
+const updateScheduleActivityRef = makeFunctionReference<
+  "mutation",
+  {
+    tripId: string;
+    day: number;
+    activityId: string;
+    targetDay?: number;
+    slot?: ScheduleSlot;
+    time?: string;
+    category?: ScheduleCategory;
+    title?: string;
+    description?: string;
+    location?: string;
+    estimatedCostPerPerson?: number;
+    externalUrl?: string;
+  },
+  void
+>("schedule:updateActivity");
+
+const removeScheduleActivityRef = makeFunctionReference<
+  "mutation",
+  { tripId: string; day: number; activityId: string },
+  void
+>("schedule:removeActivity");
+
+const moveScheduleActivityRef = makeFunctionReference<
+  "mutation",
+  { tripId: string; fromDay: number; toDay: number; activityId: string; direction?: "up" | "down" },
+  void
+>("schedule:moveActivity");
+
+const toggleScheduleVoteRef = makeFunctionReference<
+  "mutation",
+  { tripId: string; day: number; activityId: string },
+  void
+>("schedule:toggleActivityVote");
+
+const toggleScheduleLockRef = makeFunctionReference<
+  "mutation",
+  { tripId: string; day: number; activityId: string },
+  void
+>("schedule:toggleActivityLock");
+
+const updateScheduleDayMetaRef = makeFunctionReference<
+  "mutation",
+  { tripId: string; day: number; title?: string; locationTag?: string },
+  void
+>("schedule:updateDayMeta");
+
+export function syncAddScheduleActivityToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  input: ScheduleActivityInput
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId)) return;
+  void client
+    .mutation(addScheduleActivityRef, { tripId: trip.convexId, ...input })
+    .catch(() => undefined);
+}
+
+export function syncUpdateScheduleActivityToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  day: number,
+  activityId: string,
+  patch: ScheduleActivityPatch
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId)) return;
+  const { day: targetDay, ...rest } = patch;
+  void client
+    .mutation(updateScheduleActivityRef, {
+      tripId: trip.convexId,
+      day,
+      activityId,
+      targetDay,
+      ...rest,
+    })
+    .catch(() => undefined);
+}
+
+export function syncRemoveScheduleActivityToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  day: number,
+  activityId: string
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId)) return;
+  void client
+    .mutation(removeScheduleActivityRef, { tripId: trip.convexId, day, activityId })
+    .catch(() => undefined);
+}
+
+export function syncMoveScheduleActivityToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  params: { fromDay: number; toDay: number; activityId: string; direction?: "up" | "down" }
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId)) return;
+  void client
+    .mutation(moveScheduleActivityRef, { tripId: trip.convexId, ...params })
+    .catch(() => undefined);
+}
+
+export function syncToggleScheduleVoteToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  day: number,
+  activityId: string
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId)) return;
+  void client
+    .mutation(toggleScheduleVoteRef, { tripId: trip.convexId, day, activityId })
+    .catch(() => undefined);
+}
+
+export function syncToggleScheduleLockToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  day: number,
+  activityId: string
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId)) return;
+  void client
+    .mutation(toggleScheduleLockRef, { tripId: trip.convexId, day, activityId })
+    .catch(() => undefined);
+}
+
+export function syncUpdateScheduleDayMetaToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  day: number,
+  patch: { title?: string; locationTag?: string }
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId)) return;
+  void client
+    .mutation(updateScheduleDayMetaRef, { tripId: trip.convexId, day, ...patch })
+    .catch(() => undefined);
 }

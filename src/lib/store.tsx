@@ -21,6 +21,7 @@ import {
   exportMyDataFromConvex,
   listMyTripsRef,
   searchStaysViaConvex,
+  syncAddScheduleActivityToConvex,
   syncAddStayNoteToConvex,
   syncArchiveTripToConvex,
   syncConfirmStayBookingToConvex,
@@ -30,17 +31,34 @@ import {
   syncEnsureShortCodeToConvex,
   syncExpenseToConvex,
   syncMessageToConvex,
+  syncMoveScheduleActivityToConvex,
   syncOnboardingToConvex,
   syncPollLockToConvex,
   syncPollVoteToConvex,
   syncProfileNameToConvex,
+  syncRemoveScheduleActivityToConvex,
   syncRemoveStayOptionToConvex,
   syncRestoreTripToConvex,
   syncRoomCreateToConvex,
   syncSaveStayOptionToConvex,
+  syncToggleScheduleLockToConvex,
+  syncToggleScheduleVoteToConvex,
+  syncUpdateScheduleActivityToConvex,
+  syncUpdateScheduleDayMetaToConvex,
   syncUpdateStayOptionToConvex,
   syncVoteStayOptionToConvex,
 } from "./convex-sync";
+import {
+  applyAddScheduleActivity,
+  applyMoveScheduleActivity,
+  applyRemoveScheduleActivity,
+  applyToggleScheduleLock,
+  applyToggleScheduleVote,
+  applyUpdateScheduleActivity,
+  applyUpdateScheduleDayMeta,
+  type ScheduleActivityInput,
+  type ScheduleActivityPatch,
+} from "./schedule-planner";
 import {
   applyAddStayNote,
   applyConfirmStayBooking,
@@ -137,6 +155,25 @@ interface FacieStoreValue {
     slug: string,
     settlementId: string,
     status: SettlementTransfer["status"]
+  ) => void;
+  addScheduleActivity: (slug: string, input: ScheduleActivityInput) => void;
+  updateScheduleActivity: (
+    slug: string,
+    dayNumber: number,
+    activityId: string,
+    patch: ScheduleActivityPatch
+  ) => void;
+  removeScheduleActivity: (slug: string, dayNumber: number, activityId: string) => void;
+  moveScheduleActivity: (
+    slug: string,
+    params: { fromDay: number; toDay: number; activityId: string; direction?: "up" | "down" }
+  ) => void;
+  toggleScheduleVote: (slug: string, dayNumber: number, activityId: string) => void;
+  toggleScheduleLock: (slug: string, dayNumber: number, activityId: string) => void;
+  updateScheduleDayMeta: (
+    slug: string,
+    dayNumber: number,
+    patch: { title?: string; locationTag?: string }
   ) => void;
   exportMyData: () => Promise<GdprExportData>;
   deleteMyAccount: (confirmText: string) => Promise<{
@@ -469,6 +506,109 @@ function useRoomInteractionActions(
   };
 }
 
+function isUserOrganizerOfTrip(trip: TripRoom | undefined, userId: string): boolean {
+  if (!trip) return false;
+  return (
+    trip.organizerId === userId ||
+    trip.participants.some((p) => p.userId === userId && p.role === "organizer")
+  );
+}
+
+function useScheduleActions(
+  updateTrip: (slug: string, updater: (trip: TripRoom) => TripRoom) => void,
+  findTrip: (slug: string) => TripRoom | undefined,
+  convexRef: React.MutableRefObject<ConvexReactClient | null>,
+  actor: { userId: string; name: string }
+) {
+  const addScheduleActivity = useCallback(
+    (slug: string, input: ScheduleActivityInput) => {
+      const stableId = input.id || `act_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+      const enriched = { ...input, id: stableId };
+      updateTrip(slug, (trip) => applyAddScheduleActivity(trip, enriched, actor));
+      syncAddScheduleActivityToConvex(convexRef.current, findTrip(slug), enriched);
+    },
+    [updateTrip, findTrip, convexRef, actor]
+  );
+
+  const updateScheduleActivity = useCallback(
+    (slug: string, dayNumber: number, activityId: string, patch: ScheduleActivityPatch) => {
+      const target = findTrip(slug);
+      const isOrganizer = isUserOrganizerOfTrip(target, actor.userId);
+      updateTrip(slug, (trip) =>
+        applyUpdateScheduleActivity(trip, dayNumber, activityId, patch, {
+          userId: actor.userId,
+          isOrganizer,
+        })
+      );
+      syncUpdateScheduleActivityToConvex(convexRef.current, target, dayNumber, activityId, patch);
+    },
+    [updateTrip, findTrip, convexRef, actor.userId]
+  );
+
+  const removeScheduleActivity = useCallback(
+    (slug: string, dayNumber: number, activityId: string) => {
+      const target = findTrip(slug);
+      const isOrganizer = isUserOrganizerOfTrip(target, actor.userId);
+      updateTrip(slug, (trip) => applyRemoveScheduleActivity(trip, dayNumber, activityId, isOrganizer));
+      syncRemoveScheduleActivityToConvex(convexRef.current, target, dayNumber, activityId);
+    },
+    [updateTrip, findTrip, convexRef, actor.userId]
+  );
+
+  const moveScheduleActivity = useCallback(
+    (
+      slug: string,
+      params: { fromDay: number; toDay: number; activityId: string; direction?: "up" | "down" }
+    ) => {
+      const target = findTrip(slug);
+      const isOrganizer = isUserOrganizerOfTrip(target, actor.userId);
+      updateTrip(slug, (trip) =>
+        applyMoveScheduleActivity(trip, params, { userId: actor.userId, isOrganizer })
+      );
+      syncMoveScheduleActivityToConvex(convexRef.current, target, params);
+    },
+    [updateTrip, findTrip, convexRef, actor.userId]
+  );
+
+  const toggleScheduleVote = useCallback(
+    (slug: string, dayNumber: number, activityId: string) => {
+      updateTrip(slug, (trip) => applyToggleScheduleVote(trip, dayNumber, activityId, actor.userId));
+      syncToggleScheduleVoteToConvex(convexRef.current, findTrip(slug), dayNumber, activityId);
+    },
+    [updateTrip, findTrip, convexRef, actor.userId]
+  );
+
+  const toggleScheduleLock = useCallback(
+    (slug: string, dayNumber: number, activityId: string) => {
+      const target = findTrip(slug);
+      const isOrganizer = isUserOrganizerOfTrip(target, actor.userId);
+      updateTrip(slug, (trip) => applyToggleScheduleLock(trip, dayNumber, activityId, isOrganizer));
+      syncToggleScheduleLockToConvex(convexRef.current, target, dayNumber, activityId);
+    },
+    [updateTrip, findTrip, convexRef, actor.userId]
+  );
+
+  const updateScheduleDayMeta = useCallback(
+    (slug: string, dayNumber: number, patch: { title?: string; locationTag?: string }) => {
+      const target = findTrip(slug);
+      const isOrganizer = isUserOrganizerOfTrip(target, actor.userId);
+      updateTrip(slug, (trip) => applyUpdateScheduleDayMeta(trip, dayNumber, patch, isOrganizer));
+      syncUpdateScheduleDayMetaToConvex(convexRef.current, target, dayNumber, patch);
+    },
+    [updateTrip, findTrip, convexRef, actor.userId]
+  );
+
+  return {
+    addScheduleActivity,
+    updateScheduleActivity,
+    removeScheduleActivity,
+    moveScheduleActivity,
+    toggleScheduleVote,
+    toggleScheduleLock,
+    updateScheduleDayMeta,
+  };
+}
+
 function buildLocalGdprExport(trips: TripRoom[], currentUser: UserProfile): GdprExportData {
   const mine = trips.filter((t) => t.participants.some((p) => p.userId === currentUser.userId));
   return {
@@ -705,6 +845,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   );
   const roomActions = useRoomInteractionActions(updateTrip, findTrip, convexRef, currentUser);
   const bookingActions = useExpenseAndBookingActions(updateTrip, findTrip, convexRef, actor);
+  const scheduleActions = useScheduleActions(updateTrip, findTrip, convexRef, actor);
   const getTripBySlug = useCallback((slug: string) => trips.find((t) => matchesTripKey(t, slug)), [trips]);
   const syncMode: "convex" | "local" = HAS_CONVEX && hasLiveRemote ? "convex" : "local";
 
@@ -725,6 +866,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
       deleteMyAccount,
       ...roomActions,
       ...bookingActions,
+      ...scheduleActions,
     }),
     [
       syncMode,
@@ -742,6 +884,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
       deleteMyAccount,
       roomActions,
       bookingActions,
+      scheduleActions,
     ]
   );
 

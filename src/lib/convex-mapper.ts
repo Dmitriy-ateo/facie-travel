@@ -6,6 +6,8 @@ import {
 import type {
   DestinationCandidate,
   ItineraryDay,
+  ScheduleCategory,
+  ScheduleSlot,
   TransportLeg,
   TravelWindow,
   TripBooking,
@@ -59,16 +61,26 @@ export interface ConvexRoomSnapshot {
     itinerary?: Array<{
       day: number;
       dateLabel: string;
+      isoDate?: string;
       title: string;
       status: ItineraryDay["status"];
       statusBadge: string;
       locationTag: string;
       imageUrl?: string;
       activities: Array<{
+        id?: string;
         time: string;
+        slot?: ScheduleSlot;
+        category?: ScheduleCategory;
+        status?: "proposed" | "locked";
         title: string;
         description: string;
         location: string;
+        estimatedCostPerPerson?: number;
+        externalUrl?: string;
+        createdByUserId?: string;
+        createdByName?: string;
+        upvoterIds?: string[];
         verifiedAt: number;
         freshnessStatus: "verified" | "unverified";
         bookingDealId?: string;
@@ -397,6 +409,18 @@ function mapMessages(rows: ConvexRoomSnapshot["messages"]): TripMessage[] {
   }));
 }
 
+function advanceIsoDate(isoDate: string, offsetDays: number): string {
+  const match = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return isoDate;
+  const dt = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + offsetDays)
+  );
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(dt.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 function mapItinerary(
   rows: ConvexRoomSnapshot["trip"]["itinerary"],
   fallbackIso: string
@@ -404,19 +428,27 @@ function mapItinerary(
   return (rows || []).map((day) => ({
     day: day.day,
     dateLabel: day.dateLabel,
-    isoDate: fallbackIso,
+    isoDate: day.isoDate || (day.day >= 1 ? advanceIsoDate(fallbackIso, day.day - 1) : ""),
     title: day.title,
     status: day.status,
     statusBadge: day.statusBadge,
     locationTag: day.locationTag,
     imageUrl: day.imageUrl,
     activities: day.activities.map((a, idx) => ({
-      id: `day_${day.day}_act_${idx}`,
+      id: a.id || `day_${day.day}_act_${idx}`,
       time: a.time,
-      icon: "sightseeing",
+      slot: a.slot,
+      category: a.category,
+      status: a.status,
+      icon: a.category || "sightseeing",
       title: a.title,
       description: a.description,
       location: a.location,
+      estimatedCostPerPerson: a.estimatedCostPerPerson,
+      externalUrl: a.externalUrl,
+      createdByUserId: a.createdByUserId,
+      createdByName: a.createdByName,
+      upvoterIds: a.upvoterIds,
       verifiedAt: a.verifiedAt,
       freshnessStatus: a.freshnessStatus,
       bookingDealId: a.bookingDealId,

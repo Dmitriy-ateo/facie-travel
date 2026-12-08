@@ -1,209 +1,425 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import {
-  BadgeCheck,
   CalendarCheck2,
   CalendarDays,
+  ExternalLink,
   FileDown,
-  Map as MapIcon,
-  MapPin,
-  Navigation,
+  Lightbulb,
+  Plus,
+  Sparkles,
   Users,
-  WifiOff,
+  Utensils,
 } from "lucide-react";
-import { ScheduleDayAccordion } from "@/components/dashboard/schedule-day-accordion";
-import { useFacieStore } from "@/lib/store";
+import { ScheduleActivityModal } from "@/components/dashboard/schedule/schedule-activity-modal";
+import { ScheduleDayCard } from "@/components/dashboard/schedule/schedule-day-card";
 import { downloadTripIcs } from "@/lib/client-download";
+import {
+  extractTripAnchorsForDay,
+  scaffoldTripDays,
+  type ScheduleActivityInput,
+} from "@/lib/schedule-planner";
+import { useFacieStore } from "@/lib/store";
+import type { ItineraryActivity, ItineraryDay, ScheduleSlot, TripRoom } from "@/lib/types";
+
+function ScheduleHeader({
+  trip,
+  dayCount,
+  activeTravelers,
+  totalScheduledStops,
+  isOrganizer,
+  onAddStop,
+  onDownloadIcs,
+}: {
+  trip: TripRoom;
+  dayCount: number;
+  activeTravelers: number;
+  totalScheduledStops: number;
+  isOrganizer: boolean;
+  onAddStop: () => void;
+  onDownloadIcs: () => void;
+}) {
+  return (
+    <section className="w-full bg-surface-sandstone rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="flex flex-col gap-1 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-semibold">
+            {trip.status === "booked" ? "Confirmed Trip" : "Collaborative Plan"}
+          </span>
+          <span className="text-[11px] font-medium text-on-surface-variant">
+            {isOrganizer
+              ? "Organizer: full schedule edit & lock controls"
+              : "Member: propose stops, vote & edit your own picks"}
+          </span>
+        </div>
+        <h1 className="font-display text-xl sm:text-2xl font-bold text-on-surface tracking-tight truncate">
+          {trip.title}
+        </h1>
+        <p className="text-xs text-on-surface-variant flex items-center gap-2 flex-wrap">
+          <span className="inline-flex items-center gap-1">
+            <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
+            {trip.dateRangeLabel} · {dayCount} {dayCount === 1 ? "Day" : "Days"}
+          </span>
+          <span>·</span>
+          <span className="inline-flex items-center gap-1">
+            <Users className="w-3.5 h-3.5" aria-hidden="true" />
+            {activeTravelers} {activeTravelers === 1 ? "Traveler" : "Travelers"}
+          </span>
+          <span>·</span>
+          <span className="font-semibold text-on-surface">
+            {totalScheduledStops} {totalScheduledStops === 1 ? "Stop" : "Stops"} Planned
+          </span>
+        </p>
+      </div>
+
+      <div className="flex items-center gap-2 flex-wrap shrink-0">
+        <button
+          type="button"
+          onClick={onAddStop}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-white hover:bg-on-primary-fixed-variant text-xs font-semibold shadow-xs"
+        >
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          Add Stop
+        </button>
+        <button
+          type="button"
+          disabled={totalScheduledStops === 0}
+          title={
+            totalScheduledStops === 0
+              ? "Add at least one scheduled stop to export"
+              : "Download .ics for Apple or Google Calendar"
+          }
+          onClick={onDownloadIcs}
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container-high text-xs font-semibold ring-1 ring-border-stone/70 disabled:opacity-45"
+        >
+          <CalendarCheck2 className="w-4 h-4 text-primary" aria-hidden="true" />
+          Sync Cal (.ics)
+        </button>
+        <button
+          type="button"
+          disabled={totalScheduledStops === 0}
+          title={
+            totalScheduledStops === 0
+              ? "Add at least one scheduled stop to export"
+              : "Open print-ready itinerary"
+          }
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container-high text-xs font-semibold ring-1 ring-border-stone/70 disabled:opacity-45"
+        >
+          <FileDown className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
+          Export PDF
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function ScheduleDayNav({
+  days,
+  ideasCount,
+  selectedDay,
+  onSelect,
+}: {
+  days: ItineraryDay[];
+  ideasCount: number;
+  selectedDay: number | "all";
+  onSelect: (val: number | "all") => void;
+}) {
+  return (
+    <nav aria-label="Filter itinerary by day" className="flex items-center gap-2 overflow-x-auto pb-1">
+      <button
+        type="button"
+        onClick={() => onSelect("all")}
+        className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
+          selectedDay === "all"
+            ? "bg-on-surface text-surface shadow-2xs"
+            : "bg-surface-container-lowest ring-1 ring-border-stone/70 text-on-surface-variant hover:text-on-surface"
+        }`}
+      >
+        All Days ({days.length})
+      </button>
+      {days.map((d) => (
+        <button
+          key={d.day}
+          type="button"
+          onClick={() => onSelect(d.day)}
+          className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors inline-flex items-center gap-1.5 ${
+            selectedDay === d.day
+              ? "bg-primary text-white shadow-2xs"
+              : "bg-surface-container-lowest ring-1 ring-border-stone/70 text-on-surface-variant hover:text-on-surface"
+          }`}
+        >
+          <span>
+            Day {d.day} · {d.dateLabel}
+          </span>
+          <span
+            className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+              selectedDay === d.day ? "bg-white/20 text-white" : "bg-surface-sandstone text-on-surface"
+            }`}
+          >
+            {d.activities.length}
+          </span>
+        </button>
+      ))}
+      <button
+        type="button"
+        onClick={() => onSelect(0)}
+        className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors inline-flex items-center gap-1.5 ${
+          selectedDay === 0
+            ? "bg-on-surface text-surface shadow-2xs"
+            : "bg-surface-container-lowest ring-1 ring-border-stone/70 text-on-surface-variant hover:text-on-surface"
+        }`}
+      >
+        <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />
+        Ideas ({ideasCount})
+      </button>
+    </nav>
+  );
+}
+
+function ScheduleStarterBanner({
+  dayCount,
+  defaultLoc,
+  onQuickAdd,
+}: {
+  dayCount: number;
+  defaultLoc: string;
+  onQuickAdd: (slot: ScheduleSlot, preset: Partial<ScheduleActivityInput>) => void;
+}) {
+  return (
+    <section className="rounded-2xl bg-gradient-to-br from-surface-sandstone/75 to-surface-container-lowest ring-1 ring-border-stone/70 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="space-y-1">
+        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-primary">
+          <Sparkles className="w-4 h-4" aria-hidden="true" />
+          All {dayCount} days are ready to plan together
+        </div>
+        <p className="text-xs text-on-surface-variant max-w-xl">
+          Anyone on the trip can propose restaurants, attractions, or timing ideas and vote on
+          favorites. Click any day&apos;s + Add button or start with a quick template:
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={() =>
+            onQuickAdd("afternoon", {
+              day: 1,
+              slot: "afternoon",
+              category: "stay",
+              title: "Arrival & Hotel Check-in",
+              location: defaultLoc,
+            })
+          }
+          className="px-3 py-1.5 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/70 hover:ring-primary/50 text-xs font-semibold text-on-surface"
+        >
+          + Arrival &amp; Check-in
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            onQuickAdd("evening", {
+              day: 1,
+              slot: "evening",
+              category: "food",
+              title: "Welcome Group Dinner",
+              location: defaultLoc,
+            })
+          }
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/70 hover:ring-primary/50 text-xs font-semibold text-on-surface"
+        >
+          <Utensils className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+          Welcome Dinner
+        </button>
+        <a
+          href="/api/go/klook-activities?src=schedule_empty"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/70 hover:ring-primary/50 text-xs font-semibold text-primary"
+        >
+          Browse Tours on Klook
+          <ExternalLink className="w-3 h-3" aria-hidden="true" />
+        </a>
+      </div>
+    </section>
+  );
+}
 
 export default function RoomSchedulePage() {
   const params = useParams<{ slug: string }>();
   const slug = params?.slug || "";
-  const { getTripBySlug } = useFacieStore();
+  const {
+    getTripBySlug,
+    currentUser,
+    addScheduleActivity,
+    updateScheduleActivity,
+    removeScheduleActivity,
+    moveScheduleActivity,
+    toggleScheduleVote,
+    toggleScheduleLock,
+    updateScheduleDayMeta,
+  } = useFacieStore();
   const trip = getTripBySlug(slug);
 
-  const accordionRef = useRef<HTMLDivElement>(null);
-  const [allExpanded, setAllExpanded] = useState(true);
+  const [selectedDay, setSelectedDay] = useState<number | "all">("all");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalDay, setModalDay] = useState(1);
+  const [modalSlot, setModalSlot] = useState<ScheduleSlot>("morning");
+  const [preset, setPreset] = useState<Partial<ScheduleActivityInput> | null>(null);
+  const [editing, setEditing] = useState<{
+    dayNumber: number;
+    activity: ItineraryActivity;
+  } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  const { days, ideasDay } = useMemo(() => {
+    if (!trip) {
+      return {
+        days: [] as ItineraryDay[],
+        ideasDay: {
+          day: 0,
+          dateLabel: "Flexible Backlog",
+          isoDate: "",
+          title: "Unscheduled Ideas",
+          status: "voting" as const,
+          statusBadge: "Ideas",
+          locationTag: "Destination",
+          activities: [],
+        },
+      };
+    }
+    return scaffoldTripDays(trip);
+  }, [trip]);
+
   if (!trip) return null;
+
+  const isOrganizer =
+    trip.organizerId === currentUser.userId ||
+    trip.participants.some((p) => p.userId === currentUser.userId && p.role === "organizer");
+  const activeTravelers = Math.max(1, trip.participants.filter((p) => !p.leftAt).length);
+  const totalScheduledStops = days.reduce((sum, d) => sum + d.activities.length, 0);
+  const defaultLoc =
+    trip.locationSummary && trip.locationSummary !== "Voting Open" ? trip.locationSummary : "";
 
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast(null), 3000);
   };
 
-  const handleToggleAll = () => {
-    const next = !allExpanded;
-    setAllExpanded(next);
-    if (accordionRef.current) {
-      const items = accordionRef.current.querySelectorAll<HTMLDetailsElement>(
-        "details.facie-accordion"
-      );
-      items.forEach((el) => {
-        el.open = next;
-      });
-    }
+  const openAddModal = (
+    dayNumber = 1,
+    slot: ScheduleSlot = "morning",
+    quickPreset?: Partial<ScheduleActivityInput>
+  ) => {
+    setEditing(null);
+    setPreset(quickPreset ?? null);
+    setModalDay(dayNumber);
+    setModalSlot(slot);
+    setModalOpen(true);
   };
 
-  const totalKm = trip.transportLegs.reduce((s, l) => s + l.distanceKm, 0);
+  const visibleDays =
+    selectedDay === "all"
+      ? [...days, ...(ideasDay.activities.length > 0 ? [ideasDay] : [])]
+      : selectedDay === 0
+        ? [ideasDay]
+        : days.filter((d) => d.day === selectedDay);
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="w-full bg-surface-sandstone rounded-2xl p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex flex-col gap-1.5 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-semibold">
-              {trip.status === "booked" ? "Confirmed Trip" : "In Planning"}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-surface-container-highest text-on-surface-variant text-[11px] font-semibold flex items-center gap-1">
-              <WifiOff className="w-3.5 h-3.5 text-tertiary" />
-              Offline Cached for PWA Ready
-            </span>
-          </div>
-          <h1 className="font-display text-2xl font-bold text-on-surface tracking-tight truncate">
-            {trip.title}
-          </h1>
-          <p className="text-xs text-on-surface-variant flex items-center gap-2 flex-wrap">
-            <span className="flex items-center gap-1">
-              <CalendarDays className="w-3.5 h-3.5" /> {trip.dateRangeLabel} ({trip.itinerary.length}{" "}
-              Days)
-            </span>
-            <span>•</span>
-            <span className="flex items-center gap-1">
-              <Users className="w-3.5 h-3.5" /> {trip.participants.length} Travelers
-            </span>
-          </p>
-        </div>
+    <div className="flex flex-col gap-5">
+      <ScheduleHeader
+        trip={trip}
+        dayCount={days.length}
+        activeTravelers={activeTravelers}
+        totalScheduledStops={totalScheduledStops}
+        isOrganizer={isOrganizer}
+        onAddStop={() => openAddModal(selectedDay === "all" ? 1 : selectedDay, "morning")}
+        onDownloadIcs={() => {
+          downloadTripIcs({ ...trip, itinerary: days });
+          showToast(`Downloaded ${trip.slug}-itinerary.ics`);
+        }}
+      />
 
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
-          <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-surface-container-lowest shadow-xs">
-            <BadgeCheck className="w-5 h-5 text-tertiary" />
-            <div>
-              <div className="text-xs font-semibold text-on-surface">
-                {trip.itinerary.length} Days Curated
-              </div>
-              <div className="text-[10px] text-on-surface-variant">POI hours verified ≤72h TTL</div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              downloadTripIcs(trip);
-              showToast(`Downloaded ${trip.slug}-itinerary.ics for Apple/Google Calendar!`);
+      <ScheduleDayNav
+        days={days}
+        ideasCount={ideasDay.activities.length}
+        selectedDay={selectedDay}
+        onSelect={setSelectedDay}
+      />
+
+      {totalScheduledStops === 0 && (
+        <ScheduleStarterBanner
+          dayCount={days.length}
+          defaultLoc={defaultLoc}
+          onQuickAdd={(slot, quickPreset) => openAddModal(1, slot, quickPreset)}
+        />
+      )}
+
+      <div className="flex flex-col gap-4">
+        {visibleDays.map((day) => (
+          <ScheduleDayCard
+            key={day.day}
+            day={day}
+            allDays={days}
+            anchors={extractTripAnchorsForDay(trip, day.day, day.isoDate, days.length)}
+            currency={trip.currency}
+            currentUserId={currentUser.userId}
+            isOrganizer={isOrganizer}
+            onAddStop={(dNum, slot) => openAddModal(dNum, slot)}
+            onEditStop={(dayNumber, activity) => {
+              setEditing({ dayNumber, activity });
+              setPreset(null);
+              setModalOpen(true);
             }}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container-high text-xs font-semibold shadow-xs"
-          >
-            <CalendarCheck2 className="w-4 h-4 text-primary" />
-            <span>Sync Cal (.ics)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              window.print();
-              showToast("Opening print-ready PDF itinerary...");
+            onRemoveStop={(dayNumber, activityId) => {
+              removeScheduleActivity(trip.slug, dayNumber, activityId);
+              showToast("Stop removed.");
             }}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary-container text-white hover:bg-primary text-xs font-semibold shadow-xs"
-          >
-            <FileDown className="w-4 h-4" />
-            <span>Export PDF</span>
-          </button>
-        </div>
-      </section>
-
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <h2 className="font-display text-lg font-semibold text-on-surface">
-            Day-by-Day Curated Flow
-          </h2>
-          <p className="text-xs text-on-surface-variant">
-            Optimized for route efficiency, POI open-hours freshness, and group dining preferences.
-          </p>
-        </div>
-        <button
-          type="button"
-          aria-expanded={allExpanded}
-          onClick={handleToggleAll}
-          className="text-xs font-semibold text-on-surface-variant hover:text-on-surface px-3 py-1.5 rounded-lg bg-surface-container-low transition-colors"
-        >
-          {allExpanded ? "Collapse All" : "Expand All"}
-        </button>
-      </div>
-
-      <div ref={accordionRef} className="flex flex-col gap-3.5">
-        {trip.itinerary.map((day) => (
-          <ScheduleDayAccordion key={day.day} day={day} />
+            onMoveStop={(moveParams) => moveScheduleActivity(trip.slug, moveParams)}
+            onToggleVote={(dayNumber, activityId) =>
+              toggleScheduleVote(trip.slug, dayNumber, activityId)
+            }
+            onToggleLock={(dayNumber, activityId) =>
+              toggleScheduleLock(trip.slug, dayNumber, activityId)
+            }
+            onUpdateDayMeta={(dayNumber, patch) =>
+              updateScheduleDayMeta(trip.slug, dayNumber, patch)
+            }
+          />
         ))}
       </div>
 
-      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-sm border border-border-stone/40 flex flex-col gap-3">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-tertiary-container/20 text-tertiary flex items-center justify-center">
-              <MapIcon className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="font-display text-base font-semibold text-on-surface">
-                Corridor Route &amp; Offline Waypoints
-              </h3>
-              <p className="text-xs text-on-surface-variant">
-                Driving trail waypoints &amp; offline coordinates cached in PWA
-              </p>
-            </div>
-          </div>
-          <span className="px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-semibold">
-            Offline Coordinates Saved
-          </span>
-        </div>
-
-        <div className="rounded-xl bg-gradient-to-br from-surface-sandstone via-surface-container to-secondary-container/40 p-5 border border-border-stone/60 flex flex-col gap-4">
-          <div className="flex flex-wrap gap-2">
-            {trip.itinerary.map((d) => (
-              <span
-                key={d.day}
-                className="inline-flex items-center gap-1.5 bg-surface-container-lowest px-2.5 py-1.5 rounded-lg shadow-xs text-xs font-semibold text-on-surface"
-              >
-                <MapPin className="w-3.5 h-3.5 text-primary" />
-                Day {d.day}: {d.locationTag}
-              </span>
-            ))}
-          </div>
-
-          <div className="bg-surface-container-lowest/90 rounded-xl p-3.5 flex items-center justify-between flex-wrap gap-3">
-            <div className="flex items-center gap-4 text-xs">
-              <div>
-                <span className="text-[10px] text-on-surface-variant block">Total Nights</span>
-                <strong className="text-on-surface">{trip.nightsCount} nights</strong>
-              </div>
-              <div className="w-px h-6 bg-border-stone" />
-              <div>
-                <span className="text-[10px] text-on-surface-variant block">Total Distance</span>
-                <strong className="text-on-surface">
-                  {totalKm > 0 ? `${totalKm} km` : "TBD"}
-                </strong>
-              </div>
-            </div>
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trip.locationSummary)}`}
-              target="_blank"
-              rel="noreferrer"
-              className="px-3.5 py-1.5 rounded-lg bg-secondary text-white text-xs font-semibold hover:bg-on-secondary-container inline-flex items-center gap-1.5"
-            >
-              <Navigation className="w-3.5 h-3.5" />
-              Open in Maps Navigator
-            </a>
-          </div>
-        </div>
-      </section>
+      <ScheduleActivityModal
+        open={modalOpen}
+        days={days}
+        currency={trip.currency}
+        defaultDay={modalDay}
+        defaultSlot={modalSlot}
+        defaultLocation={defaultLoc}
+        initialPreset={preset}
+        editingContext={editing}
+        onClose={() => {
+          setModalOpen(false);
+          setEditing(null);
+          setPreset(null);
+        }}
+        onCreate={(input) => {
+          addScheduleActivity(trip.slug, input);
+          showToast("Stop added to schedule.");
+        }}
+        onUpdate={(dayNum, actId, patch) => {
+          updateScheduleActivity(trip.slug, dayNum, actId, patch);
+          showToast("Stop updated.");
+        }}
+      />
 
       {toast && (
         <div
           role="status"
-          className="fixed bottom-6 right-6 z-50 bg-inverse-surface text-inverse-on-surface px-4 py-2.5 rounded-xl shadow-xl text-xs font-semibold flex items-center gap-2"
+          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-on-surface text-surface text-xs font-semibold shadow-lg"
         >
-          <BadgeCheck className="w-4 h-4 text-secondary-fixed" />
-          <span>{toast}</span>
+          {toast}
         </div>
       )}
     </div>

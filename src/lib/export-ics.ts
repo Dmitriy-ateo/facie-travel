@@ -14,6 +14,10 @@ function escapeIcs(text: string): string {
 function parseTimeToMinutes(timeStr: string): { hours: number; minutes: number } {
   const match = timeStr.match(/(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
   if (!match) {
+    const lower = timeStr.toLowerCase();
+    if (lower.includes("morning")) return { hours: 9, minutes: 30 };
+    if (lower.includes("afternoon")) return { hours: 14, minutes: 0 };
+    if (lower.includes("evening")) return { hours: 19, minutes: 30 };
     return { hours: 9, minutes: 0 };
   }
   let hours = Number(match[1]);
@@ -58,6 +62,7 @@ export function generateTripIcs(trip: IcsTripInput): string {
   ];
 
   for (const day of trip.itinerary) {
+    if (day.day <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(day.isoDate)) continue;
     for (const activity of day.activities) {
       const { hours, minutes } = parseTimeToMinutes(activity.time);
       const dtStart = formatIcsDateTime(day.isoDate, hours, minutes);

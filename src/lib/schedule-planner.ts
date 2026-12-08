@@ -1,0 +1,597 @@
+import { sanitizeExternalHttpUrl } from "./affiliate/deeplinks";
+import type {
+  ItineraryActivity,
+  ItineraryDay,
+  ScheduleCategory,
+  ScheduleSlot,
+  TripRoom,
+} from "./types";
+
+export interface ScheduleActivityInput {
+  id?: string;
+  day: number;
+  slot: ScheduleSlot;
+  time?: string;
+  category: ScheduleCategory;
+  title: string;
+  description?: string;
+  location?: string;
+  estimatedCostPerPerson?: number;
+  externalUrl?: string;
+  bookingDealId?: string;
+}
+
+export interface ScheduleActivityPatch {
+  day?: number;
+  slot?: ScheduleSlot;
+  time?: string;
+  category?: ScheduleCategory;
+  title?: string;
+  description?: string;
+  location?: string;
+  estimatedCostPerPerson?: number;
+  externalUrl?: string;
+}
+
+export interface DayAnchorItem {
+  id: string;
+  kind: "stay_checkin" | "stay_checkout" | "transport";
+  label: string;
+  detail: string;
+}
+
+const SLOT_DEFAULT_TIME: Record<ScheduleSlot, string> = {
+  morning: "09:30",
+  afternoon: "14:00",
+  evening: "19:30",
+  unscheduled: "Flexible",
+};
+
+const VALID_SLOTS = new Set<ScheduleSlot>(["morning", "afternoon", "evening", "unscheduled"]);
+
+export function canUpdateScheduleItem(
+  item: Pick<ItineraryActivity, "createdByUserId">,
+  userId: string,
+  isOrganizer: boolean
+): boolean {
+  if (isOrganizer) return true;
+  return Boolean(item.createdByUserId && userId && item.createdByUserId === userId);
+}
+
+export function canRemoveScheduleItem(isOrganizer: boolean): boolean {
+  return Boolean(isOrganizer);
+}
+
+export function canLockScheduleItem(isOrganizer: boolean): boolean {
+  return Boolean(isOrganizer);
+}
+
+export function canEditDayMeta(isOrganizer: boolean): boolean {
+  return Boolean(isOrganizer);
+}
+
+export function inferScheduleSlot(activity: Pick<ItineraryActivity, "slot" | "time">): ScheduleSlot {
+  if (activity.slot && VALID_SLOTS.has(activity.slot)) {
+    return activity.slot;
+  }
+  const match = activity.time.match(/(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
+  if (match) {
+    let hour = Number(match[1]);
+    const meridiem = match[3]?.toUpperCase();
+    if (meridiem === "PM" && hour < 12) hour += 12;
+    if (meridiem === "AM" && hour === 12) hour = 0;
+    if (hour < 12) return "morning";
+    if (hour < 17) return "afternoon";
+    return "evening";
+  }
+  const lower = activity.time.toLowerCase();
+  if (lower.includes("morning")) return "morning";
+  if (lower.includes("afternoon")) return "afternoon";
+  if (lower.includes("evening") || lower.includes("night")) return "evening";
+  return "unscheduled";
+}
+
+export function formatDisplayTimeForSlot(slot: ScheduleSlot, explicitTime?: string): string {
+  const clean = explicitTime?.trim();
+  if (clean) return clean.slice(0, 24);
+  return SLOT_DEFAULT_TIME[slot];
+}
+
+export function addDaysToIso(isoDate: string, daysToAdd: number): string {
+  const match = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return isoDate;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const dt = new Date(Date.UTC(year, month - 1, day + daysToAdd));
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(dt.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function formatDayDateLabel(isoDate: string): string {
+  const match = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return isoDate;
+  const dt = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return new Intl.DateTimeFormat("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(dt);
+}
+
+function resolveTripStartIso(
+  trip: Pick<TripRoom, "candidateWindows" | "itinerary">
+): string | undefined {
+  const locked = trip.candidateWindows.find((w) => w.locked);
+  const preferred = locked || trip.candidateWindows[0];
+  if (preferred?.start && /^\d{4}-\d{2}-\d{2}$/.test(preferred.start)) {
+    return preferred.start;
+  }
+  const firstExistingDay = (trip.itinerary || []).find(
+    (d) => d.day >= 1 && /^\d{4}-\d{2}-\d{2}$/.test(d.isoDate)
+  );
+  return firstExistingDay?.isoDate;
+}
+
+function buildEmptyDay(
+  dayNumber: number,
+  startIso: string | undefined,
+  defaultLocation: string
+): ItineraryDay {
+  if (dayNumber <= 0) {
+    return {
+      day: 0,
+      dateLabel: "Flexible Backlog",
+      isoDate: "",
+      title: "Unscheduled Ideas",
+      status: "voting",
+      statusBadge: "Ideas",
+      locationTag: defaultLocation,
+      activities: [],
+    };
+  }
+  const isoDate = startIso ? addDaysToIso(startIso, dayNumber - 1) : "";
+  const dateLabel = isoDate ? formatDayDateLabel(isoDate) : `Day ${dayNumber}`;
+  return {
+    day: dayNumber,
+    dateLabel,
+    isoDate,
+    title: dayNumber === 1 ? `Arrival & ${defaultLocation}` : `Day ${dayNumber} in ${defaultLocation}`,
+    status: "voting",
+    statusBadge: "Open Planning",
+    locationTag: defaultLocation,
+    activities: [],
+  };
+}
+
+/**
+ * Ensures all scheduled trip days `1..N` exist from confirmed/candidate dates,
+ * merged with persisted `trip.itinerary`, plus separates `day: 0` into `ideasDay`.
+ */
+export function scaffoldTripDays(
+  trip: Pick<TripRoom, "candidateWindows" | "nightsCount" | "locationSummary" | "itinerary">
+): { days: ItineraryDay[]; ideasDay: ItineraryDay } {
+  const startIso = resolveTripStartIso(trip);
+  const defaultLoc =
+    trip.locationSummary && trip.locationSummary !== "Voting Open"
+      ? trip.locationSummary
+      : "Destination";
+
+  const persisted = trip.itinerary || [];
+  const existingByDay = new Map<number, ItineraryDay>();
+  let maxPersistedDay = 0;
+
+  for (const row of persisted) {
+    if (row.day > maxPersistedDay) maxPersistedDay = row.day;
+    existingByDay.set(row.day, row);
+  }
+
+  const targetDayCount = Math.max(
+    1,
+    Math.min(14, Math.max((trip.nightsCount || 0) + 1, maxPersistedDay))
+  );
+
+  const days: ItineraryDay[] = [];
+  for (let dayNum = 1; dayNum <= targetDayCount; dayNum += 1) {
+    const base = buildEmptyDay(dayNum, startIso, defaultLoc);
+    const saved = existingByDay.get(dayNum);
+    if (saved) {
+      days.push({
+        ...base,
+        ...saved,
+        isoDate: saved.isoDate || base.isoDate,
+        dateLabel: saved.dateLabel || base.dateLabel,
+        locationTag: saved.locationTag || base.locationTag,
+      });
+    } else {
+      days.push(base);
+    }
+  }
+
+  const savedIdeas = existingByDay.get(0);
+  const baseIdeas = buildEmptyDay(0, startIso, defaultLoc);
+  const ideasDay: ItineraryDay = savedIdeas ? { ...baseIdeas, ...savedIdeas } : baseIdeas;
+
+  return { days, ideasDay };
+}
+
+function appendBookingAnchors(
+  anchors: DayAnchorItem[],
+  bookings: TripRoom["bookings"],
+  dayNumber: number,
+  isoDate: string,
+  totalDays: number
+): void {
+  for (const booking of bookings) {
+    if (booking.status !== "confirmed" && booking.status !== "locked") continue;
+    const isStart = booking.startDateIso
+      ? Boolean(isoDate && booking.startDateIso === isoDate)
+      : dayNumber === 1;
+    const isEnd = booking.endDateIso
+      ? Boolean(isoDate && booking.endDateIso === isoDate)
+      : dayNumber === totalDays && booking.category === "accommodation";
+
+    if (isStart) {
+      anchors.push({
+        id: `anchor_in_${booking.id}`,
+        kind: "stay_checkin",
+        label: booking.category === "accommodation" ? `Check-in: ${booking.title}` : booking.title,
+        detail: booking.locationLabel,
+      });
+    }
+    if (isEnd && (!isStart || dayNumber === totalDays)) {
+      anchors.push({
+        id: `anchor_out_${booking.id}`,
+        kind: "stay_checkout",
+        label: `Check-out: ${booking.title}`,
+        detail: booking.locationLabel,
+      });
+    }
+  }
+}
+
+/**
+ * Pulls read-only confirmed stay check-in/out and transport leg anchors onto each day card.
+ */
+export function extractTripAnchorsForDay(
+  trip: Pick<TripRoom, "bookings" | "transportLegs" | "nightsCount">,
+  dayNumber: number,
+  isoDate: string,
+  totalDays: number
+): DayAnchorItem[] {
+  if (dayNumber <= 0) return [];
+  const anchors: DayAnchorItem[] = [];
+  appendBookingAnchors(anchors, trip.bookings, dayNumber, isoDate, totalDays);
+
+  for (const leg of trip.transportLegs) {
+    const mappedDay = leg.order >= 1 && leg.order <= totalDays ? leg.order : 1;
+    if (mappedDay === dayNumber) {
+      anchors.push({
+        id: `anchor_leg_${leg.id}`,
+        kind: "transport",
+        label: `${leg.fromLabel} → ${leg.toLabel}`,
+        detail: leg.durationLabel,
+      });
+    }
+  }
+
+  return anchors;
+}
+
+/**
+ * Builds a multi-stop Google Maps directions URL when at least 2 activities have locations.
+ */
+export function buildDayGoogleMapsUrl(day: Pick<ItineraryDay, "activities">): string | null {
+  const uniqueLocations: string[] = [];
+  for (const act of day.activities) {
+    const clean = act.location.trim();
+    if (!clean) continue;
+    if (!uniqueLocations.some((existing) => existing.toLowerCase() === clean.toLowerCase())) {
+      uniqueLocations.push(clean);
+    }
+  }
+  if (uniqueLocations.length < 2) return null;
+
+  const url = new URL("https://www.google.com/maps/dir/");
+  url.searchParams.set("api", "1");
+  url.searchParams.set("origin", uniqueLocations[0]);
+  url.searchParams.set("destination", uniqueLocations[uniqueLocations.length - 1]);
+  if (uniqueLocations.length > 2) {
+    url.searchParams.set("waypoints", uniqueLocations.slice(1, -1).join("|"));
+  }
+  return url.toString();
+}
+
+function materializeScaffold(
+  trip: TripRoom
+): { map: Map<number, ItineraryDay>; sortedDays: () => ItineraryDay[] } {
+  const { days, ideasDay } = scaffoldTripDays(trip);
+  const map = new Map<number, ItineraryDay>();
+  map.set(0, ideasDay);
+  for (const day of days) {
+    map.set(day.day, day);
+  }
+  const sortedDays = () => Array.from(map.values()).sort((a, b) => a.day - b.day);
+  return { map, sortedDays };
+}
+
+export function applyAddScheduleActivity(
+  trip: TripRoom,
+  input: ScheduleActivityInput,
+  actor: { userId: string; name: string },
+  now = Date.now()
+): TripRoom {
+  const cleanTitle = input.title.trim().slice(0, 140);
+  if (!cleanTitle) return trip;
+
+  const { map, sortedDays } = materializeScaffold(trip);
+  const targetDayNum = map.has(input.day) ? input.day : 1;
+  const targetDay = map.get(targetDayNum);
+  if (!targetDay) return trip;
+
+  const newActivity: ItineraryActivity = {
+    id: input.id || `act_${now}`,
+    time: formatDisplayTimeForSlot(input.slot, input.time),
+    slot: input.slot,
+    category: input.category,
+    status: "proposed",
+    icon: input.category,
+    title: cleanTitle,
+    description: (input.description ?? "").trim().slice(0, 400),
+    location: (input.location ?? "").trim().slice(0, 140),
+    estimatedCostPerPerson:
+      typeof input.estimatedCostPerPerson === "number" &&
+      Number.isFinite(input.estimatedCostPerPerson) &&
+      input.estimatedCostPerPerson >= 0
+        ? Math.round(input.estimatedCostPerPerson * 100) / 100
+        : undefined,
+    externalUrl: sanitizeExternalHttpUrl(input.externalUrl),
+    bookingDealId: input.bookingDealId,
+    createdByUserId: actor.userId,
+    createdByName: actor.name,
+    upvoterIds: [actor.userId],
+    verifiedAt: now,
+    freshnessStatus: "unverified",
+  };
+
+  map.set(targetDayNum, {
+    ...targetDay,
+    activities: [...targetDay.activities, newActivity],
+  });
+
+  return { ...trip, itinerary: sortedDays() };
+}
+
+function resolveUpdatedCost(
+  rawCost: number | undefined,
+  fallback: number | undefined
+): number | undefined {
+  if (rawCost === undefined) return fallback;
+  if (!Number.isFinite(rawCost) || rawCost < 0) return undefined;
+  return Math.round(rawCost * 100) / 100;
+}
+
+function mergeUpdatedActivity(
+  existing: ItineraryActivity,
+  patch: ScheduleActivityPatch
+): ItineraryActivity | null {
+  const nextTitle = patch.title !== undefined ? patch.title.trim().slice(0, 140) : existing.title;
+  if (!nextTitle) return null;
+
+  const nextSlot = patch.slot ?? inferScheduleSlot(existing);
+  const nextTime =
+    patch.time !== undefined || patch.slot !== undefined
+      ? formatDisplayTimeForSlot(nextSlot, patch.time ?? (patch.slot ? undefined : existing.time))
+      : existing.time;
+
+  return {
+    ...existing,
+    slot: nextSlot,
+    time: nextTime,
+    category: patch.category ?? existing.category,
+    icon: patch.category ?? existing.icon,
+    title: nextTitle,
+    description:
+      patch.description !== undefined
+        ? patch.description.trim().slice(0, 400)
+        : existing.description,
+    location:
+      patch.location !== undefined ? patch.location.trim().slice(0, 140) : existing.location,
+    estimatedCostPerPerson: resolveUpdatedCost(
+      patch.estimatedCostPerPerson,
+      existing.estimatedCostPerPerson
+    ),
+    externalUrl:
+      patch.externalUrl !== undefined
+        ? sanitizeExternalHttpUrl(patch.externalUrl)
+        : existing.externalUrl,
+  };
+}
+
+export function applyUpdateScheduleActivity(
+  trip: TripRoom,
+  dayNumber: number,
+  activityId: string,
+  patch: ScheduleActivityPatch,
+  actor: { userId: string; isOrganizer: boolean }
+): TripRoom {
+  const { map, sortedDays } = materializeScaffold(trip);
+  const sourceDay = map.get(dayNumber);
+  if (!sourceDay) return trip;
+
+  const existing = sourceDay.activities.find((a) => a.id === activityId);
+  if (!existing || !canUpdateScheduleItem(existing, actor.userId, actor.isOrganizer)) {
+    return trip;
+  }
+
+  const updated = mergeUpdatedActivity(existing, patch);
+  if (!updated) return trip;
+
+  const destDayNum =
+    patch.day !== undefined && map.has(patch.day) ? patch.day : dayNumber;
+
+  if (destDayNum === dayNumber) {
+    map.set(dayNumber, {
+      ...sourceDay,
+      activities: sourceDay.activities.map((a) => (a.id === activityId ? updated : a)),
+    });
+    return { ...trip, itinerary: sortedDays() };
+  }
+
+  const destDay = map.get(destDayNum);
+  if (!destDay) return trip;
+  map.set(dayNumber, {
+    ...sourceDay,
+    activities: sourceDay.activities.filter((a) => a.id !== activityId),
+  });
+  map.set(destDayNum, {
+    ...destDay,
+    activities: [...destDay.activities, updated],
+  });
+  return { ...trip, itinerary: sortedDays() };
+}
+
+export function applyRemoveScheduleActivity(
+  trip: TripRoom,
+  dayNumber: number,
+  activityId: string,
+  isOrganizer: boolean
+): TripRoom {
+  if (!canRemoveScheduleItem(isOrganizer)) return trip;
+  const { map, sortedDays } = materializeScaffold(trip);
+  const targetDay = map.get(dayNumber);
+  if (!targetDay) return trip;
+
+  map.set(dayNumber, {
+    ...targetDay,
+    activities: targetDay.activities.filter((a) => a.id !== activityId),
+  });
+  return { ...trip, itinerary: sortedDays() };
+}
+
+export function applyMoveScheduleActivity(
+  trip: TripRoom,
+  params: {
+    fromDay: number;
+    toDay: number;
+    activityId: string;
+    direction?: "up" | "down";
+  },
+  actor: { userId: string; isOrganizer: boolean }
+): TripRoom {
+  const { map, sortedDays } = materializeScaffold(trip);
+  const sourceDay = map.get(params.fromDay);
+  if (!sourceDay) return trip;
+
+  const index = sourceDay.activities.findIndex((a) => a.id === params.activityId);
+  if (index === -1) return trip;
+  const target = sourceDay.activities[index];
+  if (!canUpdateScheduleItem(target, actor.userId, actor.isOrganizer)) return trip;
+
+  if (params.fromDay === params.toDay && params.direction) {
+    const swapIndex = params.direction === "up" ? index - 1 : index + 1;
+    if (swapIndex < 0 || swapIndex >= sourceDay.activities.length) return trip;
+    const reordered = [...sourceDay.activities];
+    const tmp = reordered[swapIndex];
+    reordered[swapIndex] = target;
+    reordered[index] = tmp;
+    map.set(params.fromDay, { ...sourceDay, activities: reordered });
+    return { ...trip, itinerary: sortedDays() };
+  }
+
+  const destDay = map.get(params.toDay);
+  if (!destDay || params.fromDay === params.toDay) return trip;
+
+  map.set(params.fromDay, {
+    ...sourceDay,
+    activities: sourceDay.activities.filter((a) => a.id !== params.activityId),
+  });
+  map.set(params.toDay, {
+    ...destDay,
+    activities: [
+      ...destDay.activities,
+      {
+        ...target,
+        slot: params.toDay === 0 ? "unscheduled" : target.slot ?? inferScheduleSlot(target),
+      },
+    ],
+  });
+  return { ...trip, itinerary: sortedDays() };
+}
+
+export function applyToggleScheduleVote(
+  trip: TripRoom,
+  dayNumber: number,
+  activityId: string,
+  userId: string
+): TripRoom {
+  if (!userId) return trip;
+  const { map, sortedDays } = materializeScaffold(trip);
+  const targetDay = map.get(dayNumber);
+  if (!targetDay) return trip;
+
+  map.set(dayNumber, {
+    ...targetDay,
+    activities: targetDay.activities.map((act) => {
+      if (act.id !== activityId) return act;
+      const current = new Set(act.upvoterIds || []);
+      if (current.has(userId)) {
+        current.delete(userId);
+      } else {
+        current.add(userId);
+      }
+      return { ...act, upvoterIds: Array.from(current) };
+    }),
+  });
+  return { ...trip, itinerary: sortedDays() };
+}
+
+export function applyToggleScheduleLock(
+  trip: TripRoom,
+  dayNumber: number,
+  activityId: string,
+  isOrganizer: boolean
+): TripRoom {
+  if (!canLockScheduleItem(isOrganizer)) return trip;
+  const { map, sortedDays } = materializeScaffold(trip);
+  const targetDay = map.get(dayNumber);
+  if (!targetDay) return trip;
+
+  map.set(dayNumber, {
+    ...targetDay,
+    activities: targetDay.activities.map((act) => {
+      if (act.id !== activityId) return act;
+      const nextStatus = act.status === "locked" ? "proposed" : "locked";
+      return { ...act, status: nextStatus };
+    }),
+  });
+  return { ...trip, itinerary: sortedDays() };
+}
+
+export function applyUpdateScheduleDayMeta(
+  trip: TripRoom,
+  dayNumber: number,
+  patch: { title?: string; locationTag?: string },
+  isOrganizer: boolean
+): TripRoom {
+  if (!canEditDayMeta(isOrganizer)) return trip;
+  const { map, sortedDays } = materializeScaffold(trip);
+  const targetDay = map.get(dayNumber);
+  if (!targetDay) return trip;
+
+  const nextTitle = patch.title !== undefined ? patch.title.trim().slice(0, 120) : targetDay.title;
+  const nextLoc =
+    patch.locationTag !== undefined
+      ? patch.locationTag.trim().slice(0, 80)
+      : targetDay.locationTag;
+
+  map.set(dayNumber, {
+    ...targetDay,
+    title: nextTitle || targetDay.title,
+    locationTag: nextLoc || targetDay.locationTag,
+  });
+  return { ...trip, itinerary: sortedDays() };
+}

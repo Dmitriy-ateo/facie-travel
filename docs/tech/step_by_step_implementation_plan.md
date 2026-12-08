@@ -23,6 +23,16 @@
 - Track programme approvals in [affiliate-programs-tracker.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/affiliate-programs-tracker.md) (25 pending Awin programmes under Publisher `3180044`, 23 pending CJ Affiliate programmes).
 - Upon first approvals, add server-side Awin (`https://www.awin1.com/cread.php`) and CJ deep-link wrappers in `convex/affiliateLinks.ts` and `src/lib/affiliate/deeplinks.ts` with allowlist updates and unit tests (zero client-side tracking scripts).
 - **Done (2026-12-08):** Allowlisted `awin1.com`, `simbye.com`, `tpk.lv`, and all 25 active Travelpayouts brand domains in `convex/affiliateLinks.ts`, `src/lib/affiliate/deeplinks.ts`, and `convex/travelpayoutsHelpers.ts`, and launched `<ExtraServicesStrip />` (**Simbye eSIM** + **Klook Activities**) in Bookings via `/api/go/:dealId`.
+
+### Step 4 (Done — 2026-12-08 — Schedule Slice 1): Interactive Day-by-Day Collaborative Planner
+- **Goal:** Transform `/dashboard/rooms/[slug]/schedule` from a static empty state into an interactive day-by-day planner covering the whole trip.
+- **Core Capabilities:**
+  - Auto-scaffold `Day 1..N` containers from `candidateWindows` / `nightsCount` plus an unscheduled **Ideas** backlog (`day: 0`), with sticky Day Navigator pills.
+  - Flexible **Morning / Afternoon / Evening** slots + optional `HH:MM` exact time, category tags (`food`, `sightseeing`, `activity`, `transport`, `stay`, `downtime`), cost/pp estimate, and sanitized ticket/partner URLs (`/api/go/:dealId` for allowlisted partners).
+  - Auto-synced confirmed Booking check-in/out and Transport leg anchors inside Day Cards, honest `.ics` / PDF header actions, and per-day Google Maps multi-stop links (when ≥ 2 stops have locations).
+- **RBAC Matrix (`convex/schedule.ts` & `src/lib/schedule-planner.ts`):**
+  - **Organizer:** Full CRUD (add, edit any stop, move/reorder any stop, lock/unlock stops, remove any stop, edit day title/location).
+  - **Member:** Can add stops, vote (`👍`) on any stop, and edit/move only their own stops (`createdByUserId === userId`); cannot remove any stop, lock/unlock stops, or edit day metadata.
 - **Travelpayouts Revalidation Milestone:** Travelpayouts site verification is completed (`tpembars.com` defaults to strict EU opt-in cookie consent via `NEXT_PUBLIC_TP_VERIFIED !== "false"`). Re-submit the project for the 20 restricted Travelpayouts programs once live traffic reaches 3+ months of steady volume (and/or public SEO guides ship).
 
 ---

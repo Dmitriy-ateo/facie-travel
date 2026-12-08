@@ -31,13 +31,31 @@ export interface DestinationCandidate {
   proposedByUserId?: string;
 }
 
+export type ScheduleSlot = "morning" | "afternoon" | "evening" | "unscheduled";
+
+export type ScheduleCategory =
+  | "food"
+  | "sightseeing"
+  | "activity"
+  | "transport"
+  | "stay"
+  | "downtime";
+
 export interface ItineraryActivity {
   id: string;
   time: string;
+  slot?: ScheduleSlot;
+  category?: ScheduleCategory;
+  status?: "proposed" | "locked";
   icon: string;
   title: string;
   description: string;
   location: string;
+  estimatedCostPerPerson?: number;
+  externalUrl?: string;
+  createdByUserId?: string;
+  createdByName?: string;
+  upvoterIds?: string[];
   verifiedAt: number;
   freshnessStatus: "verified" | "unverified";
   bookingDealId?: string;
