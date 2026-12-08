@@ -24,11 +24,11 @@
 - Upon first approvals, add server-side Awin (`https://www.awin1.com/cread.php`) and CJ deep-link wrappers in `convex/affiliateLinks.ts` and `src/lib/affiliate/deeplinks.ts` with allowlist updates and unit tests (zero client-side tracking scripts).
 - **Done (2026-12-08):** Allowlisted `awin1.com`, `simbye.com`, `tpk.lv`, and all 25 active Travelpayouts brand domains in `convex/affiliateLinks.ts`, `src/lib/affiliate/deeplinks.ts`, and `convex/travelpayoutsHelpers.ts`, and launched `<ExtraServicesStrip />` (**Simbye eSIM** + **Klook Activities**) in Bookings via `/api/go/:dealId`.
 
-### Step 4 (Done — 2026-12-08 — Schedule Slice 1): Interactive Day-by-Day Collaborative Planner
-- **Goal:** Transform `/dashboard/rooms/[slug]/schedule` from a static empty state into an interactive day-by-day planner covering the whole trip.
+### Step 4 (In Progress — 2026-12-08 — Schedule Slice 1 + Vertical Timeline): Interactive Day-by-Day Collaborative Planner
+- **Goal:** Transform `/dashboard/rooms/[slug]/schedule` into a true vertical journey planner — **Overview = Vertical Days Spine + Inline Ideas**, **Day Detail = Vertical Hourly Timeline (`08:00–22:00`, auto-expanding for earlier/later stops)**.
 - **Core Capabilities:**
-  - **All Days Overview + Inline Ideas:** Compact multi-day grid auto-scaffolded from `candidateWindows` / `nightsCount` showing each day's anchors and top stops alongside the inline unscheduled **Ideas** backlog (`day: 0`), with sticky Day Navigator pills to focus any single day.
-  - **Chronological Destination Local-Time Timeline:** Single-day view splits stops automatically by destination local time (`Morning <12:00`, `Afternoon 12:00–16:59`, `Evening 17:00+`, `Anytime`) with zero redundant slot selectors, plus category tags, cost/pp estimate, and sanitized ticket/partner URLs (`/api/go/:dealId`).
+  - **Vertical Days Overview + Inline Ideas:** Chronological vertical journey spine connecting `Day 1..N` milestone nodes with full-width scannable day cards showing confirmed Stay/Transport anchors, ordered stop chips, quick `+ Stop` / `Open Day →` actions, and the inline unscheduled **Ideas** backlog (`day: 0`), paired with sticky horizontal Day Navigator pills.
+  - **Vertical Hourly Day Detail (`08:00–22:00`):** Pure `buildDayHourlyTimeline()` generates contiguous hourly buckets (`min(8, earliest)..max(22, latest)`), grouping Morning (`<12:00`), Afternoon (`12:00–16:59`), and Evening (`17:00+`) bands; empty hours offer direct one-click `+ HH:00` scheduling, occupied hours render rich `<ScheduleActivityCard />` items sorted by exact minute, and untimed items live cleanly in a compact `Anytime / Flexible` tray below.
   - Auto-synced confirmed Booking check-in/out anchors inside Day Cards, honest `.ics` / PDF header actions, and per-day Google Maps multi-stop links (when ≥ 2 stops have locations).
 - **RBAC Matrix (`convex/schedule.ts` & `src/lib/schedule-planner.ts`):**
   - **Organizer:** Full CRUD (add, edit any stop, move/reorder any stop, lock/unlock stops, remove any stop, edit day title/location).

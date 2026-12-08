@@ -6,21 +6,24 @@ import {
   BedDouble,
   Check,
   MapPin,
+  Moon,
   Navigation,
   Pencil,
   Plus,
+  Sun,
+  Sunset,
   TrainFront,
   X,
 } from "lucide-react";
 import {
   buildDayGoogleMapsUrl,
+  buildDayHourlyTimeline,
   canEditDayMeta,
-  deriveLocalTimePeriod,
   parseLocalTimeMinutes,
-  sortActivitiesByLocalTime,
   type DayAnchorItem,
+  type HourlyTimelineBucket,
 } from "@/lib/schedule-planner";
-import type { ItineraryActivity, ItineraryDay, ScheduleSlot } from "@/lib/types";
+import type { ItineraryActivity, ItineraryDay } from "@/lib/types";
 import { ScheduleActivityCard } from "./schedule-activity-card";
 
 interface ScheduleDayCardProps {
@@ -46,15 +49,14 @@ interface ScheduleDayCardProps {
   onUpdateDayMeta: (dayNumber: number, patch: { title?: string; locationTag?: string }) => void;
 }
 
-const PERIOD_SECTIONS: ReadonlyArray<{
-  slot: ScheduleSlot;
-  label: string;
-}> = [
-  { slot: "morning", label: "Morning · Before 12:00" },
-  { slot: "afternoon", label: "Afternoon · 12:00–17:00" },
-  { slot: "evening", label: "Evening · 17:00+" },
-  { slot: "unscheduled", label: "Anytime" },
-];
+const PERIOD_META: Record<
+  HourlyTimelineBucket["period"],
+  { label: string; icon: typeof Sun }
+> = {
+  morning: { label: "Morning", icon: Sun },
+  afternoon: { label: "Afternoon", icon: Sunset },
+  evening: { label: "Evening", icon: Moon },
+};
 
 function DayCardHeader({
   day,
@@ -151,12 +153,14 @@ function DayCardHeader({
               <span className="text-[11px] font-semibold text-on-surface-variant">
                 {day.dateLabel}
               </span>
-              {day.locationTag && !isIdeasBacklog && (
-                <span className="inline-flex items-center gap-1 text-[11px] text-tertiary font-semibold">
-                  <MapPin className="w-3 h-3" aria-hidden="true" />
-                  {day.locationTag}
-                </span>
-              )}
+              {day.locationTag &&
+                !isIdeasBacklog &&
+                !day.title.toLowerCase().includes(day.locationTag.trim().toLowerCase()) && (
+                  <span className="inline-flex items-center gap-1 text-[11px] text-tertiary font-semibold">
+                    <MapPin className="w-3 h-3" aria-hidden="true" />
+                    {day.locationTag}
+                  </span>
+                )}
               {!isIdeasBacklog && timezoneLabel && (
                 <span className="text-[10px] text-on-surface-variant/80">· {timezoneLabel}</span>
               )}
@@ -209,59 +213,154 @@ function DayCardHeader({
   );
 }
 
-function DayTimelineBody({
+function PeriodDividerRow({ period }: { period: HourlyTimelineBucket["period"] }) {
+  const { label, icon: Icon } = PERIOD_META[period];
+  return (
+    <div className="flex items-center gap-2 pt-2 pb-1">
+      <span className="w-12 sm:w-14 shrink-0" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-sandstone/75 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+        <Icon className="w-3 h-3 text-primary" aria-hidden="true" />
+        {label}
+      </span>
+      <span className="h-px flex-1 bg-border-stone/45" aria-hidden="true" />
+    </div>
+  );
+}
+
+function DayHourlyRow({
+  bucket,
+  isLast,
+  renderActivity,
+  onAddAtHour,
+}: {
+  bucket: HourlyTimelineBucket;
+  isLast: boolean;
+  renderActivity: (act: ItineraryActivity, canMoveUp: boolean, canMoveDown: boolean) => ReactNode;
+  onAddAtHour: (hourLabel: string) => void;
+}) {
+  const hasStops = bucket.activities.length > 0;
+  return (
+    <div className="flex items-stretch gap-2 sm:gap-3">
+      {/* Left hourly clock column */}
+      <div className="w-12 sm:w-14 shrink-0 pt-2 text-right">
+        <span
+          className={`font-mono text-xs tabular-nums ${
+            hasStops ? "font-bold text-primary" : "font-medium text-on-surface-variant/75"
+          }`}
+        >
+          {bucket.label}
+        </span>
+      </div>
+
+      {/* Vertical timeline spine + node */}
+      <div className="flex flex-col items-center shrink-0 w-3.5 pt-2.5">
+        <span
+          aria-hidden="true"
+          className={`rounded-full transition-colors ${
+            hasStops
+              ? "w-2.5 h-2.5 bg-primary ring-4 ring-primary/15"
+              : "w-1.5 h-1.5 bg-border-stone mt-0.5"
+          }`}
+        />
+        {!isLast && <span aria-hidden="true" className="w-0.5 flex-1 min-h-4 bg-border-stone/60 mt-1" />}
+      </div>
+
+      {/* Hour content lane */}
+      <div className={`flex-1 min-w-0 ${hasStops ? "pb-3" : "pb-1"}`}>
+        {hasStops ? (
+          <div className="flex flex-col gap-2">
+            {bucket.activities.map((act, idx) => {
+              const curMins = parseLocalTimeMinutes(act.time);
+              const prevSame =
+                idx > 0 && parseLocalTimeMinutes(bucket.activities[idx - 1].time) === curMins;
+              const nextSame =
+                idx < bucket.activities.length - 1 &&
+                parseLocalTimeMinutes(bucket.activities[idx + 1].time) === curMins;
+              return renderActivity(act, prevSame, nextSame);
+            })}
+            <button
+              type="button"
+              onClick={() => onAddAtHour(bucket.label)}
+              className="self-start inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold text-on-surface-variant hover:text-primary hover:bg-primary/10 transition-colors"
+            >
+              <Plus className="w-3 h-3" aria-hidden="true" />
+              Add another at {bucket.label}
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onAddAtHour(bucket.label)}
+            aria-label={`Add stop at ${bucket.label}`}
+            className="w-full flex items-center gap-3 px-2.5 py-1.5 rounded-xl border border-transparent hover:border-dashed hover:border-primary/45 hover:bg-primary/5 text-left transition-all group"
+          >
+            <span
+              aria-hidden="true"
+              className="h-px flex-1 bg-border-stone/35 group-hover:bg-primary/30 transition-colors"
+            />
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-on-surface-variant/60 group-hover:text-primary shrink-0 transition-colors">
+              <Plus className="w-3 h-3 opacity-70 group-hover:opacity-100" aria-hidden="true" />
+              {bucket.label}
+            </span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DayHourlyTimeline({
   day,
   renderActivity,
-  onAddEmpty,
+  onAddAtHour,
 }: {
   day: ItineraryDay;
   renderActivity: (act: ItineraryActivity, canMoveUp: boolean, canMoveDown: boolean) => ReactNode;
-  onAddEmpty: () => void;
+  onAddAtHour: (hourLabel: string) => void;
 }) {
-  const ordered = sortActivitiesByLocalTime(day.activities);
-  if (ordered.length === 0) {
-    return (
-      <div className="rounded-xl border border-dashed border-border-stone/75 px-4 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p className="text-xs text-on-surface-variant">
-          No stops scheduled for Day {day.day} yet. Stops added with destination local time are
-          grouped automatically into Morning, Afternoon, and Evening.
-        </p>
-        <button
-          type="button"
-          onClick={onAddEmpty}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-primary text-white text-xs font-semibold shrink-0"
-        >
-          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-          Add First Stop
-        </button>
-      </div>
-    );
-  }
+  const { hours, anytime } = buildDayHourlyTimeline(day);
 
   return (
-    <div className="flex flex-col gap-5">
-      {PERIOD_SECTIONS.map((section) => {
-        const items = ordered.filter((act) => deriveLocalTimePeriod(act.time) === section.slot);
-        if (items.length === 0) return null;
-
-        return (
-          <div key={section.slot} className="flex flex-col gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-              {section.label}
-            </span>
-            <div className="flex flex-col gap-2">
-              {items.map((act, idx) => {
-                const curMins = parseLocalTimeMinutes(act.time);
-                const prevSame =
-                  idx > 0 && parseLocalTimeMinutes(items[idx - 1].time) === curMins;
-                const nextSame =
-                  idx < items.length - 1 && parseLocalTimeMinutes(items[idx + 1].time) === curMins;
-                return renderActivity(act, prevSame, nextSame);
-              })}
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col">
+        {hours.map((bucket, idx) => {
+          const showPeriodHeader = idx === 0 || hours[idx - 1].period !== bucket.period;
+          return (
+            <div key={bucket.hour}>
+              {showPeriodHeader && <PeriodDividerRow period={bucket.period} />}
+              <DayHourlyRow
+                bucket={bucket}
+                isLast={idx === hours.length - 1}
+                renderActivity={renderActivity}
+                onAddAtHour={onAddAtHour}
+              />
             </div>
+          );
+        })}
+      </div>
+
+      {anytime.length > 0 && (
+        <div className="rounded-xl bg-surface-sandstone/35 p-3.5 ring-1 ring-border-stone/60 flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+              Anytime · Flexible Timing ({anytime.length})
+            </span>
+            <button
+              type="button"
+              onClick={() => onAddAtHour("")}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+            >
+              <Plus className="w-3 h-3" aria-hidden="true" />
+              Add Flexible
+            </button>
           </div>
-        );
-      })}
+          <div className="flex flex-col gap-2">
+            {anytime.map((act, idx) =>
+              renderActivity(act, idx > 0, idx < anytime.length - 1)
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -359,10 +458,10 @@ export function ScheduleDayCard({
             </div>
           )
         ) : (
-          <DayTimelineBody
+          <DayHourlyTimeline
             day={day}
             renderActivity={renderActivity}
-            onAddEmpty={() => onAddStop(day.day, "09:00")}
+            onAddAtHour={(hourLabel) => onAddStop(day.day, hourLabel)}
           />
         )}
       </div>

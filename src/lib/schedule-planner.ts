@@ -660,3 +660,51 @@ export function applyUpdateScheduleDayMeta(
   });
   return { ...trip, itinerary: sortedDays() };
 }
+
+export interface HourlyTimelineBucket {
+  hour: number;
+  label: string;
+  period: "morning" | "afternoon" | "evening";
+  activities: ItineraryActivity[];
+}
+
+export function buildDayHourlyTimeline(
+  day: Pick<ItineraryDay, "activities">
+): {
+  hours: HourlyTimelineBucket[];
+  anytime: ItineraryActivity[];
+} {
+  const sorted = sortActivitiesByLocalTime(day.activities);
+  const anytime: ItineraryActivity[] = [];
+  const byHour = new Map<number, ItineraryActivity[]>();
+  let minHour = 8;
+  let maxHour = 22;
+
+  for (const act of sorted) {
+    const mins = parseLocalTimeMinutes(act.time);
+    if (mins === null) {
+      anytime.push(act);
+      continue;
+    }
+    const hour = Math.max(0, Math.min(23, Math.floor(mins / 60)));
+    if (hour < minHour) minHour = hour;
+    if (hour > maxHour) maxHour = hour;
+    const list = byHour.get(hour) ?? [];
+    list.push(act);
+    byHour.set(hour, list);
+  }
+
+  const hours: HourlyTimelineBucket[] = [];
+  for (let hour = minHour; hour <= maxHour; hour += 1) {
+    const period: HourlyTimelineBucket["period"] =
+      hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+    hours.push({
+      hour,
+      label: `${String(hour).padStart(2, "0")}:00`,
+      period,
+      activities: byHour.get(hour) ?? [],
+    });
+  }
+
+  return { hours, anytime };
+}

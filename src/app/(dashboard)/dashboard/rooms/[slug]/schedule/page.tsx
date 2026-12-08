@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { ScheduleActivityModal } from "@/components/dashboard/schedule/schedule-activity-modal";
 import { ScheduleDayCard } from "@/components/dashboard/schedule/schedule-day-card";
-import { ScheduleOverviewGrid } from "@/components/dashboard/schedule/schedule-overview-grid";
+import { ScheduleOverviewTimeline } from "@/components/dashboard/schedule/schedule-overview-timeline";
 import { downloadTripIcs } from "@/lib/client-download";
 import {
   extractTripAnchorsForDay,
@@ -131,7 +131,10 @@ function ScheduleDayNav({
   onSelect: (val: number | "all") => void;
 }) {
   return (
-    <nav aria-label="Filter itinerary by day" className="flex items-center gap-2 overflow-x-auto pb-1">
+    <nav
+      aria-label="Filter itinerary by day"
+      className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]"
+    >
       <button
         type="button"
         onClick={() => onSelect("all")}
@@ -148,17 +151,17 @@ function ScheduleDayNav({
           key={d.day}
           type="button"
           onClick={() => onSelect(d.day)}
-          className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors inline-flex items-center gap-1.5 ${
+          className={`px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors inline-flex items-center gap-1.5 ${
             selectedDay === d.day
               ? "bg-primary text-white shadow-2xs"
               : "bg-surface-container-lowest ring-1 ring-border-stone/70 text-on-surface-variant hover:text-on-surface"
           }`}
         >
           <span>
-            Day {d.day} · {d.dateLabel}
+            D{d.day} · {d.dateLabel}
           </span>
           <span
-            className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+            className={`px-1.5 rounded-full text-[10px] ${
               selectedDay === d.day ? "bg-white/20 text-white" : "bg-surface-sandstone text-on-surface"
             }`}
           >
@@ -415,7 +418,7 @@ export default function RoomSchedulePage() {
 
       {selectedDay === "all" && (
         <div className="flex flex-col gap-5">
-          <ScheduleOverviewGrid
+          <ScheduleOverviewTimeline
             days={days}
             anchorsByDay={anchorsByDay}
             onSelectDay={(d) => setSelectedDay(d)}

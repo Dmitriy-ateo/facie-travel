@@ -382,3 +382,60 @@ describe("Schedule Planner — Local Time Splitting, Sorting & Export", () => {
     ).toEqual(["m_09_b", "m_09_a", "m_10"]);
   });
 });
+
+import { buildDayHourlyTimeline } from "../src/lib/schedule-planner";
+import type { ItineraryActivity } from "../src/lib/types";
+
+function makeHourlyAct(id: string, title: string, time: string): ItineraryActivity {
+  return {
+    id,
+    time,
+    icon: "sparkles",
+    title,
+    description: "",
+    location: "",
+    slot: "unscheduled",
+    status: "proposed",
+    verifiedAt: 0,
+    freshnessStatus: "unverified",
+    createdByUserId: "org_1",
+  };
+}
+
+describe("Schedule Planner — Hourly Day Timeline", () => {
+  it("builds default 08:00..22:00 hourly buckets when day has no out-of-band stops", () => {
+    const result = buildDayHourlyTimeline({
+      activities: [makeHourlyAct("a1", "Museum", "10:30")],
+    });
+    expect(result.anytime).toEqual([]);
+    expect(result.hours.length).toBe(15);
+    expect(result.hours[0].hour).toBe(8);
+    expect(result.hours[0].label).toBe("08:00");
+    expect(result.hours[0].period).toBe("morning");
+    expect(result.hours[result.hours.length - 1].hour).toBe(22);
+    expect(result.hours[result.hours.length - 1].period).toBe("evening");
+    const bucket10 = result.hours.find((b) => b.hour === 10);
+    expect(bucket10?.activities.map((a) => a.id)).toEqual(["a1"]);
+  });
+
+  it("auto-expands earlier/later hours, orders same-hour stops by minute, and separates anytime stops", () => {
+    const result = buildDayHourlyTimeline({
+      activities: [
+        makeHourlyAct("late", "Night Train Arrival", "23:30"),
+        makeHourlyAct("flex", "Flexible Pastry Backup", ""),
+        makeHourlyAct("m9_b", "Coffee", "09:45"),
+        makeHourlyAct("early", "Airport Express", "06:15"),
+        makeHourlyAct("m9_a", "Old Town Walk", "09:15"),
+      ],
+    });
+    expect(result.hours[0].hour).toBe(6);
+    expect(result.hours[0].label).toBe("06:00");
+    expect(result.hours[result.hours.length - 1].hour).toBe(23);
+    expect(result.hours.length).toBe(18);
+    expect(result.anytime.map((a) => a.id)).toEqual(["flex"]);
+    const bucket9 = result.hours.find((b) => b.hour === 9);
+    expect(bucket9?.activities.map((a) => a.id)).toEqual(["m9_a", "m9_b"]);
+    const bucket14 = result.hours.find((b) => b.hour === 14);
+    expect(bucket14?.period).toBe("afternoon");
+  });
+});
