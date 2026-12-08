@@ -45,7 +45,7 @@ const PARTNER_DOMAINS: ReadonlyArray<{ suffix: string; partner: AffiliatePartner
     { suffix: "airbnb.es", partner: "airbnb", label: "Airbnb" },
   ];
 
-const ALLOWED_REDIRECT_SUFFIXES: readonly string[] = [
+export const ALLOWED_REDIRECT_SUFFIXES: readonly string[] = [
   "booking.com",
   "vrbo.com",
   "expedia.com",
@@ -60,7 +60,6 @@ const ALLOWED_REDIRECT_SUFFIXES: readonly string[] = [
   "travelpayouts.com",
   "awin1.com",
   "simbye.com",
-  "stay22.com",
   "skyscanner.net",
   "discovercars.com",
   "getyourguide.com",

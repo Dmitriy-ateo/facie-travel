@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isAllowedAffiliateRedirectUrl } from "../src/lib/affiliate/deeplinks";
 import {
+  ALLOWED_AFFILIATE_HOST_SUFFIXES,
+  isAllowedAffiliateRedirectUrl,
+} from "../src/lib/affiliate/deeplinks";
+import {
+  ALLOWED_REDIRECT_SUFFIXES,
   buildHotelCompareLinks,
   buildPartnerSearchLinks,
   isAllowedPartnerRedirect,
@@ -234,5 +238,13 @@ describe("Travelpayouts Partner Links API helpers", () => {
         isAllowedPartnerRedirect
       )
     ).toBe(true);
+  });
+
+  it("keeps Next.js Edge and Convex redirect allowlists in exact parity without stale Stay22 domain", () => {
+    expect(ALLOWED_AFFILIATE_HOST_SUFFIXES).not.toContain("stay22.com");
+    expect(ALLOWED_REDIRECT_SUFFIXES).not.toContain("stay22.com");
+    expect([...ALLOWED_AFFILIATE_HOST_SUFFIXES].sort()).toEqual(
+      [...ALLOWED_REDIRECT_SUFFIXES].sort()
+    );
   });
 });

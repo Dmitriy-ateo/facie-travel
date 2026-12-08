@@ -5,7 +5,7 @@ import type {
   StaySearchParams,
 } from "./types";
 
-const ALLOWED_AFFILIATE_HOST_SUFFIXES: readonly string[] = [
+export const ALLOWED_AFFILIATE_HOST_SUFFIXES: readonly string[] = [
   "booking.com",
   "vrbo.com",
   "expedia.com",
@@ -20,7 +20,6 @@ const ALLOWED_AFFILIATE_HOST_SUFFIXES: readonly string[] = [
   "travelpayouts.com",
   "awin1.com",
   "simbye.com",
-  "stay22.com",
   "skyscanner.net",
   "discovercars.com",
   "getyourguide.com",

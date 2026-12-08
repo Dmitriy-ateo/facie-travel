@@ -29,7 +29,7 @@ export const LEGAL_META = {
   brandName: OPERATOR_IMPRINT.brandName,
   legalName: OPERATOR_IMPRINT.legalName,
   domains: OPERATOR_IMPRINT.domains,
-  lastUpdated: "December 7, 2026",
+  lastUpdated: "December 8, 2026",
   privacyEmail: OPERATOR_IMPRINT.privacyEmail,
   supportEmail: OPERATOR_IMPRINT.supportEmail,
   jurisdiction: "Republic of Slovenia (European Union)",
@@ -72,10 +72,10 @@ export const TERMS_SECTIONS: readonly LegalSection[] = [
     callout: {
       tone: "disclosure",
       title: "FTC Affiliate & Marketplace Disclosure",
-      body: "Facie Travel is a planning tool—not a travel agency, online travel agent (OTA), or merchant of record. Outbound stay, transport, car rental, and activity links routed via facie.to/go/:dealId or enhanced via Travelpayouts may earn Facie an affiliate commission if you book with a third-party partner, at zero extra cost to you.",
+      body: "Facie Travel is a planning tool—not a travel agency, online travel agent (OTA), or merchant of record. Outbound stay, transport, car rental, connectivity (eSIM), and activity links routed via facie.to/go/:dealId or enhanced via Travelpayouts and Awin may earn Facie an affiliate commission if you book with a third-party partner, at zero extra cost to you.",
     },
     paragraphs: [
-      "All actual travel reservations, payments, modifications, cancellations, and refunds are executed directly on external third-party platforms (such as Booking.com, Vrbo, Expedia, Agoda, Airbnb, GetYourGuide, DiscoverCars, or Skyscanner). Facie does not issue tickets, guarantee room availability, or assume liability for merchant performance, overbookings, force majeure, or service disruptions.",
+      "All actual travel reservations, payments, modifications, cancellations, and refunds are executed directly on external third-party platforms (such as Booking.com, Vrbo, Expedia, Agoda, Airbnb, Klook, Simbye, GetYourGuide, DiscoverCars, or Skyscanner). Facie does not issue tickets, guarantee room availability, or assume liability for merchant performance, overbookings, force majeure, or service disruptions.",
       "Stay rate cards displayed inside Facie may use third-party inventory APIs (including LiteAPI) for quick group comparison and, where clearly labeled (for example, sandbox preview rates), represent non-binding estimates. Always verify final pricing, taxes, occupancy limits, and free-cancellation deadlines on the booking partner's checkout page before paying.",
     ],
   },
@@ -190,7 +190,7 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
       "Vercel & Vercel AI Gateway: Application hosting, Edge routing, and AI inference for trip setup and @facie room assistance (prompt context includes anonymized room metadata and excludes other travelers' private budgets).",
       "Resend: Transactional email delivery solely for sending 6-digit OTP verification codes and trip notifications.",
       "LiteAPI: Real-time stay directory and rate previews using only destination, travel dates, guest count, and currency—never your name, email, or individual private budgets.",
-      "Travelpayouts & Booking Partners (Booking.com, Vrbo, Expedia, Agoda, Airbnb, GetYourGuide, DiscoverCars, Skyscanner): When you open a partner link, Travelpayouts (via its client script where consented and server-side Partner Links API) and the destination booking site process your visit under their own privacy policies and set affiliate attribution cookies.",
+      "Travelpayouts, Awin & Booking/Service Partners (Booking.com, Vrbo, Expedia, Agoda, Airbnb, Klook, Simbye, GetYourGuide, DiscoverCars, Skyscanner): When you open a partner link, affiliate platforms (Travelpayouts via its Partner Links API and consented client script, and Awin via server-side redirect links) and the destination booking or service provider process your visit under their own privacy policies and set affiliate attribution cookies.",
       "External Payment Services (Revolut, Wise, Venmo, PayPal): Invoked only when you tap a settlement deep link; any transaction occurs directly between you and that provider.",
     ],
   },
@@ -276,7 +276,7 @@ export const IMPRINT_SECTIONS: readonly LegalSection[] = [
     title: "3. Commercial & Regulatory Disclosures",
     paragraphs: [
       "Facie Travel is an AI-assisted group trip planning workspace and affiliate discovery tool. We do not act as a tour operator, travel agency, online travel agent (OTA), payment institution, or escrow provider.",
-      "Outbound travel links via facie.to/go/:dealId and Travelpayouts may generate an affiliate commission when you book with third-party suppliers at zero extra cost to you. Peer-to-peer expense settlements redirect to external payment applications you already use. See our Terms of Use (Sections 4 and 5) for complete FTC Affiliate and Non-Custodial Disclosures.",
+      "Outbound travel and add-on links via facie.to/go/:dealId, Travelpayouts, and Awin (including partners such as Booking.com, Expedia, Klook, and Simbye) may generate an affiliate commission when you book or purchase with third-party suppliers at zero extra cost to you. Peer-to-peer expense settlements redirect to external payment applications you already use. See our Terms of Use (Sections 4 and 5) for complete FTC Affiliate and Non-Custodial Disclosures.",
     ],
   },
   {
