@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildNuiteeSsoRequestBody,
   buildNuiteeSsoSigningPayload,
+  sanitizeSafeGoFallbackPath,
   splitSsoDisplayName,
 } from "../convex/staysSsoHelpers";
 
@@ -62,5 +63,19 @@ describe("Nuitée Whitelabel Single Sign-On (SSO) helpers", () => {
     });
     expect(singleName.firstName).toBe("Solo");
     expect("lastName" in singleName).toBe(false);
+  });
+
+  it("strictly validates /api/go/:dealId fallback paths and blocks path traversal or arbitrary schemes", () => {
+    const fallbackOrigin = "https://stays.facie.name";
+    expect(sanitizeSafeGoFallbackPath("/api/go/dl_lite_abc123?src=search_drawer", fallbackOrigin)).toBe(
+      "/api/go/dl_lite_abc123?src=search_drawer"
+    );
+    expect(sanitizeSafeGoFallbackPath("/api/go/dl_lite_abc123", fallbackOrigin)).toBe(
+      "/api/go/dl_lite_abc123"
+    );
+    expect(sanitizeSafeGoFallbackPath("/api/go/../../evil", fallbackOrigin)).toBe(fallbackOrigin);
+    expect(sanitizeSafeGoFallbackPath("//evil.com/phish", fallbackOrigin)).toBe(fallbackOrigin);
+    expect(sanitizeSafeGoFallbackPath("javascript:alert(1)", fallbackOrigin)).toBe(fallbackOrigin);
+    expect(sanitizeSafeGoFallbackPath(undefined, fallbackOrigin)).toBe(fallbackOrigin);
   });
 });

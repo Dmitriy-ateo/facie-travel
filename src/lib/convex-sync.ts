@@ -582,15 +582,22 @@ export async function searchStaysViaConvex(
   }
 }
 
+const CLIENT_SAFE_GO_FALLBACK_PATTERN = /^\/api\/go\/[a-zA-Z0-9_-]{1,128}(\?src=[a-zA-Z0-9_-]{1,32})?$/;
+
+export function sanitizeClientGoFallbackPath(rawPath: string | undefined): string {
+  const trimmed = rawPath?.trim();
+  if (trimmed && CLIENT_SAFE_GO_FALLBACK_PATTERN.test(trimmed)) {
+    return trimmed;
+  }
+  return "https://stays.facie.name";
+}
+
 export async function createWhitelabelSsoUrlViaConvex(
   client: ConvexReactClient | null,
   trip: TripRoom | undefined,
   fallbackPath?: string
 ): Promise<{ url: string; sso: boolean }> {
-  const safeFallback =
-    fallbackPath && fallbackPath.startsWith("/api/go/")
-      ? fallbackPath
-      : "https://stays.facie.name";
+  const safeFallback = sanitizeClientGoFallbackPath(fallbackPath);
   if (!client || !isConvexDocumentId(trip?.convexId)) {
     return { url: safeFallback, sso: false };
   }

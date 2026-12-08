@@ -16,7 +16,7 @@ import {
   type AffiliatePartner,
   type StayQueryInput,
 } from "./affiliateLinks";
-import { buildNuiteeSsoRequestBody } from "./staysSsoHelpers";
+import { buildNuiteeSsoRequestBody, sanitizeSafeGoFallbackPath } from "./staysSsoHelpers";
 import { monetizeUrlsWithTravelpayouts, readTravelpayoutsLinksConfig } from "./travelpayouts";
 
 export interface NormalizedCompareLink {
@@ -558,7 +558,7 @@ export const createWhitelabelSsoUrl = actionGeneric({
   handler: async (ctx, args): Promise<{ url: string; sso: boolean }> => {
     const tripId = args.tripId as unknown as string;
     const origin = resolveSafeWhitelabelOrigin(process.env.LITEAPI_WHITELABEL_URL);
-    const fallbackUrl = args.fallbackPath?.startsWith("/api/go/") ? args.fallbackPath : origin;
+    const fallbackUrl = sanitizeSafeGoFallbackPath(args.fallbackPath, origin);
 
     const [me] = await Promise.all([
       ctx.runQuery(getMeRef, {}),

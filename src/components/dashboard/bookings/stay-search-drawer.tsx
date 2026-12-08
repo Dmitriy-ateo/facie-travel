@@ -33,22 +33,25 @@ import {
   deriveDefaultStaySearchParams,
   type StayOptionInput,
 } from "@/lib/stay-shortlist";
+import { sanitizeClientGoFallbackPath } from "@/lib/convex-sync";
 import { useFacieStore } from "@/lib/store";
 import type { TripBooking, TripRoom } from "@/lib/types";
 
 const STAYS_SSO_SESSION_KEY = "facie_stays_sso_ok_v1";
 
-function readSsoSessionFlag(): boolean {
+function readSsoSessionFlag(userId: string): boolean {
+  if (!userId) return false;
   try {
-    return window.sessionStorage.getItem(STAYS_SSO_SESSION_KEY) === "1";
+    return window.sessionStorage.getItem(STAYS_SSO_SESSION_KEY) === userId;
   } catch {
     return false;
   }
 }
 
-function writeSsoSessionFlag(): void {
+function writeSsoSessionFlag(userId: string): void {
+  if (!userId) return;
   try {
-    window.sessionStorage.setItem(STAYS_SSO_SESSION_KEY, "1");
+    window.sessionStorage.setItem(STAYS_SSO_SESSION_KEY, userId);
   } catch {
     // Ignore storage quota or private browsing errors
   }
@@ -249,14 +252,14 @@ function LiveStayResultsList({
   isSaved: (c: StayCandidate) => boolean;
   onSave: (c: StayCandidate) => void;
 }) {
-  const { getWhitelabelSsoUrl } = useFacieStore();
+  const { currentUser, getWhitelabelSsoUrl } = useFacieStore();
   const [hideSaved, setHideSaved] = useState(false);
   const [ssoSynced, setSsoSynced] = useState(false);
   const [ssoPending, setSsoPending] = useState(false);
 
   useEffect(() => {
-    setSsoSynced(readSsoSessionFlag());
-  }, []);
+    setSsoSynced(readSsoSessionFlag(currentUser.userId));
+  }, [currentUser.userId]);
 
   if (result.candidates.length === 0) return null;
 
@@ -268,16 +271,27 @@ function LiveStayResultsList({
     setSsoPending(true);
     const popup = window.open("about:blank", "_blank");
     if (popup) popup.opener = null;
+    const safeClientFallback = sanitizeClientGoFallbackPath(fallbackHref);
     try {
-      const res = await getWhitelabelSsoUrl(tripSlug, fallbackHref);
+      const res = await getWhitelabelSsoUrl(tripSlug, safeClientFallback);
+      const targetUrl =
+        res.url.startsWith("https://") || res.url.startsWith("/api/go/")
+          ? res.url
+          : safeClientFallback;
       if (res.sso) {
-        writeSsoSessionFlag();
+        writeSsoSessionFlag(currentUser.userId);
         setSsoSynced(true);
       }
       if (popup && !popup.closed) {
-        popup.location.replace(res.url);
+        popup.location.replace(targetUrl);
       } else {
-        window.location.assign(res.url);
+        window.location.assign(targetUrl);
+      }
+    } catch {
+      if (popup && !popup.closed) {
+        popup.location.replace(safeClientFallback);
+      } else {
+        window.location.assign(safeClientFallback);
       }
     } finally {
       setSsoPending(false);

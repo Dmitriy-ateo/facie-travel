@@ -32,6 +32,19 @@ export function buildNuiteeSsoSigningPayload(params: {
   return `${params.email.trim().toLowerCase()}:${params.timestamp}:${params.externalUserId}`;
 }
 
+const SAFE_GO_FALLBACK_PATTERN = /^\/api\/go\/[a-zA-Z0-9_-]{1,128}(\?src=[a-zA-Z0-9_-]{1,32})?$/;
+
+export function sanitizeSafeGoFallbackPath(
+  rawPath: string | undefined,
+  defaultUrl: string
+): string {
+  const trimmed = rawPath?.trim();
+  if (trimmed && SAFE_GO_FALLBACK_PATTERN.test(trimmed)) {
+    return trimmed;
+  }
+  return defaultUrl;
+}
+
 export function buildNuiteeSsoRequestBody(params: {
   email: string;
   name?: string | null;
