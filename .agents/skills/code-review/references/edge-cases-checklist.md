@@ -9,6 +9,8 @@ Use this checklist during **Gate 3** of `.agents/skills/code-review/SKILL.md`.
 - **Authorization Guards (`convex/`):**
   - Does every trip-scoped Convex query and mutation start with `assertRoomAccess(ctx, tripId)` or `assertOrganizerAccess(ctx, tripId)`?
   - Are file URLs (`getFileUrl`) gated behind auth?
+- **Closed User Group (CUG) Rate Isolation (Nuitee / LiteAPI):**
+  - Are live LiteAPI / Nuitee hotel rates strictly gated behind authenticated room access (`assertRoomAccess`) and rendered ONLY inside signed-in trip rooms (`/dashboard/rooms/[slug]/*`), never exposed on unauthenticated routes (`/`, `/join/[slug]`, `/j/[code]`), public SEO guides, or public previews?
 - **Sensitive Data & Injection:**
   - Are 13–19 digit card PANs scrubbed via `redactCardPanStrings()` before persistence/display?
   - Are URL query params (`slug`, `dealId`, `handle`, `amount`) properly encoded (`encodeURIComponent`) and validated against open-redirect abuse?

@@ -76,7 +76,7 @@ export const TERMS_SECTIONS: readonly LegalSection[] = [
     },
     paragraphs: [
       "All actual travel reservations, payments, modifications, cancellations, and refunds are executed directly on external third-party platforms (such as Booking.com, Vrbo, Expedia, Agoda, Airbnb, Klook, Simbye, GetYourGuide, DiscoverCars, or Skyscanner). Facie does not issue tickets, guarantee room availability, or assume liability for merchant performance, overbookings, force majeure, or service disruptions.",
-      "Stay rate cards displayed inside Facie may use third-party inventory APIs (including LiteAPI) for quick group comparison and, where clearly labeled (for example, sandbox preview rates), represent non-binding estimates. Always verify final pricing, taxes, occupancy limits, and free-cancellation deadlines on the booking partner's checkout page before paying.",
+      "Stay rate cards displayed inside Facie may use third-party inventory APIs (including LiteAPI / Nuitee) for quick group comparison and, where clearly labeled (for example, sandbox preview rates), represent non-binding estimates. Member-only Closed User Group (CUG) hotel rates sourced via LiteAPI / Nuitee are accessible exclusively to signed-in Facie members inside private trip rooms, remain non-public, and may not be republished or redistributed publicly. Always verify final pricing, taxes, occupancy limits, and free-cancellation deadlines on the booking partner's checkout page before paying.",
     ],
   },
   {
@@ -102,6 +102,7 @@ export const TERMS_SECTIONS: readonly LegalSection[] = [
     bullets: [
       "Upload or type full payment card numbers (PANs), CVV codes, bank PINs, or passport scans.",
       "Attempt to access unauthorized trip rooms, infer or extract another participant's private budget ceiling, or bypass role-based checks.",
+      "Copy, scrape, index, or publicly redistribute member-only Closed User Group (CUG) hotel rates displayed inside private trip rooms.",
       "Use Facie for unlawful, abusive, fraudulent, or spam activity, or overload the service with automated scraping.",
       "Mislead room members by logging fabricated expenses, tampered vouchers, or malicious external redirect links.",
     ],
@@ -189,7 +190,7 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
       "Convex (AWS eu-west-1, Ireland, EU): Primary real-time database, authentication sessions, and receipt/voucher file storage hosted in the European Union.",
       "Vercel & Vercel AI Gateway: Application hosting, Edge routing, and AI inference for trip setup and @facie room assistance (prompt context includes anonymized room metadata and excludes other travelers' private budgets).",
       "Resend: Transactional email delivery solely for sending 6-digit OTP verification codes and trip notifications.",
-      "LiteAPI: Real-time stay directory and rate previews using only destination, travel dates, guest count, and currency—never your name, email, or individual private budgets.",
+      "LiteAPI / Nuitee: Real-time stay directory and member-only (Closed User Group) rate previews shown strictly inside authenticated trip rooms using only destination, travel dates, guest count, and currency—never your name, email, or individual private budgets.",
       "Travelpayouts, Awin & Booking/Service Partners (Booking.com, Vrbo, Expedia, Agoda, Airbnb, Klook, Simbye, GetYourGuide, DiscoverCars, Skyscanner): When you open a partner link, affiliate platforms (Travelpayouts via its Partner Links API and consented client script, and Awin via server-side redirect links) and the destination booking or service provider process your visit under their own privacy policies and set affiliate attribution cookies.",
       "External Payment Services (Revolut, Wise, Venmo, PayPal): Invoked only when you tap a settlement deep link; any transaction occurs directly between you and that provider.",
     ],
