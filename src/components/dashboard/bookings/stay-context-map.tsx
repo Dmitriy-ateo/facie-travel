@@ -85,13 +85,30 @@ export function StayContextMap({
   onHoverCandidate,
 }: StayContextMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const leafletRef = useRef<typeof LeafletTypes | null>(null);
   const mapRef = useRef<LeafletTypes.Map | null>(null);
   const layerGroupRef = useRef<LeafletTypes.LayerGroup | null>(null);
+  const hotelMarkersRef = useRef<
+    Map<string, { marker: LeafletTypes.Marker; entry: RankedStayCandidate }>
+  >(new Map());
+  const onSelectRef = useRef(onSelectCandidate);
+  const onHoverRef = useRef(onHoverCandidate);
+  const selectionRef = useRef({ selected: selectedCandidateId, hovered: hoveredCandidateId });
+  selectionRef.current = { selected: selectedCandidateId, hovered: hoveredCandidateId };
   const [mapReady, setMapReady] = useState(false);
   const [includeHubsInBounds, setIncludeHubsInBounds] = useState(false);
 
   useEffect(() => {
+    onSelectRef.current = onSelectCandidate;
+  }, [onSelectCandidate]);
+
+  useEffect(() => {
+    onHoverRef.current = onHoverCandidate;
+  }, [onHoverCandidate]);
+
+  useEffect(() => {
     let cancelled = false;
+    const hotelMarkers = hotelMarkersRef.current;
 
     async function initMap() {
       const container = containerRef.current;
@@ -111,6 +128,7 @@ export function StayContextMap({
       }).addTo(map);
 
       const group = L.layerGroup().addTo(map);
+      leafletRef.current = L;
       mapRef.current = map;
       layerGroupRef.current = group;
       setMapReady(true);
@@ -121,6 +139,8 @@ export function StayContextMap({
     return () => {
       cancelled = true;
       setMapReady(false);
+      hotelMarkers.clear();
+      leafletRef.current = null;
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
@@ -130,100 +150,100 @@ export function StayContextMap({
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
+    const L = leafletRef.current;
+    const map = mapRef.current;
+    const layerGroup = layerGroupRef.current;
+    if (!mapReady || !L || !map || !layerGroup) return;
 
-    async function syncMarkers() {
-      const map = mapRef.current;
-      const layerGroup = layerGroupRef.current;
-      if (!mapReady || !map || !layerGroup) return;
+    layerGroup.clearLayers();
+    hotelMarkersRef.current.clear();
+    const boundsCoords: Array<[number, number]> = [];
 
-      const L = (await import("leaflet")).default;
-      if (cancelled || !mapRef.current || !layerGroupRef.current) return;
-
-      layerGroup.clearLayers();
-      const boundsCoords: Array<[number, number]> = [];
-
-      anchors.forEach((anchor) => {
-        const icon = L.divIcon({
-          className: "facie-map-anchor-icon",
-          html: buildAnchorPinHtml(anchor),
-          iconSize: [0, 0],
-          iconAnchor: [0, 0],
-        });
-        const marker = L.marker([anchor.latitude, anchor.longitude], {
-          icon,
-          zIndexOffset: anchor.kind === "center" ? 200 : 150,
-        });
-        const subtitle = anchor.subtitle ? ` — ${escapeHtml(anchor.subtitle)}` : "";
-        marker.bindTooltip(`${escapeHtml(anchor.label)}${subtitle}`, {
-          direction: "top",
-          offset: [0, -10],
-        });
-        marker.addTo(layerGroup);
-
-        if (anchor.kind !== "hub" || includeHubsInBounds) {
-          boundsCoords.push([anchor.latitude, anchor.longitude]);
-        }
+    anchors.forEach((anchor) => {
+      const icon = L.divIcon({
+        className: "facie-map-anchor-icon",
+        html: buildAnchorPinHtml(anchor),
+        iconSize: [0, 0],
+        iconAnchor: [0, 0],
       });
+      const marker = L.marker([anchor.latitude, anchor.longitude], {
+        icon,
+        zIndexOffset: anchor.kind === "center" ? 200 : 150,
+      });
+      const subtitle = anchor.subtitle ? ` — ${escapeHtml(anchor.subtitle)}` : "";
+      marker.bindTooltip(`${escapeHtml(anchor.label)}${subtitle}`, {
+        direction: "top",
+        offset: [0, -10],
+      });
+      marker.addTo(layerGroup);
 
-      candidates.forEach((entry) => {
-        const { latitude, longitude, id, title } = entry.candidate;
-        if (typeof latitude !== "number" || typeof longitude !== "number") return;
+      if (anchor.kind !== "hub" || includeHubsInBounds) {
+        boundsCoords.push([anchor.latitude, anchor.longitude]);
+      }
+    });
 
-        const isSelected = id === selectedCandidateId;
-        const isHovered = id === hoveredCandidateId;
-        const icon = L.divIcon({
+    candidates.forEach((entry) => {
+      const { latitude, longitude, id, title } = entry.candidate;
+      if (typeof latitude !== "number" || typeof longitude !== "number") return;
+
+      const isSelected = id === selectionRef.current.selected;
+      const isHovered = id === selectionRef.current.hovered;
+      const icon = L.divIcon({
+        className: "facie-map-stay-icon",
+        html: buildHotelPinHtml(entry, isSelected, isHovered),
+        iconSize: [0, 0],
+        iconAnchor: [0, 0],
+      });
+      const marker = L.marker([latitude, longitude], {
+        icon,
+        zIndexOffset: isSelected ? 800 : isHovered ? 650 : 350,
+      });
+      const distLabel =
+        typeof entry.distanceToCenterKm === "number"
+          ? ` · ${entry.distanceToCenterKm} km from center`
+          : "";
+      marker.bindTooltip(`${escapeHtml(title)}${escapeHtml(distLabel)}`, {
+        direction: "top",
+        offset: [0, -10],
+      });
+      marker.on("click", () => onSelectRef.current(id));
+      marker.on("mouseover", () => onHoverRef.current(id));
+      marker.on("mouseout", () => onHoverRef.current(null));
+      marker.addTo(layerGroup);
+      hotelMarkersRef.current.set(id, { marker, entry });
+      boundsCoords.push([latitude, longitude]);
+    });
+
+    if (boundsCoords.length === 1) {
+      map.setView(boundsCoords[0], 14);
+    } else if (boundsCoords.length > 1) {
+      map.fitBounds(boundsCoords, { padding: [34, 34], maxZoom: 15 });
+    }
+  }, [mapReady, candidates, anchors, includeHubsInBounds]);
+
+  useEffect(() => {
+    const L = leafletRef.current;
+    if (!mapReady || !L) return;
+
+    hotelMarkersRef.current.forEach(({ marker, entry }, id) => {
+      const isSelected = id === selectedCandidateId;
+      const isHovered = id === hoveredCandidateId;
+      marker.setIcon(
+        L.divIcon({
           className: "facie-map-stay-icon",
           html: buildHotelPinHtml(entry, isSelected, isHovered),
           iconSize: [0, 0],
           iconAnchor: [0, 0],
-        });
-        const marker = L.marker([latitude, longitude], {
-          icon,
-          zIndexOffset: isSelected ? 800 : isHovered ? 650 : 350,
-        });
-        const distLabel =
-          typeof entry.distanceToCenterKm === "number"
-            ? ` · ${entry.distanceToCenterKm} km from center`
-            : "";
-        marker.bindTooltip(`${escapeHtml(title)}${escapeHtml(distLabel)}`, {
-          direction: "top",
-          offset: [0, -10],
-        });
-        marker.on("click", () => onSelectCandidate(id));
-        marker.on("mouseover", () => onHoverCandidate(id));
-        marker.on("mouseout", () => onHoverCandidate(null));
-        marker.addTo(layerGroup);
-        boundsCoords.push([latitude, longitude]);
-      });
-
-      if (boundsCoords.length === 1) {
-        map.setView(boundsCoords[0], 14);
-      } else if (boundsCoords.length > 1) {
-        map.fitBounds(boundsCoords, { padding: [34, 34], maxZoom: 15 });
-      }
-    }
-
-    void syncMarkers();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    mapReady,
-    candidates,
-    anchors,
-    selectedCandidateId,
-    hoveredCandidateId,
-    includeHubsInBounds,
-    onSelectCandidate,
-    onHoverCandidate,
-  ]);
+        })
+      );
+      marker.setZIndexOffset(isSelected ? 800 : isHovered ? 650 : 350);
+    });
+  }, [mapReady, selectedCandidateId, hoveredCandidateId]);
 
   const hasHubs = anchors.some((a) => a.kind === "hub");
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#e3ddd2] bg-[#fdfcf9]">
+    <div className="relative z-0 isolate overflow-hidden rounded-2xl border border-[#e3ddd2] bg-[#fdfcf9]">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ebe6dc] bg-[#f8f6f1] px-3 py-2">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1f302c]">
           <Compass className="h-3.5 w-3.5 text-[#3e8a7e]" />

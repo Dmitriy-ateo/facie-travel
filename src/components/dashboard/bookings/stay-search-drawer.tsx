@@ -37,6 +37,7 @@ import type {
 import {
   DEFAULT_STAY_FILTERS,
   hasBreakfastIncluded,
+  hasFreeCancellation,
   resolveCityContextAnchors,
   scoreAndFilterStayCandidates,
   type BudgetHeadroom,
@@ -221,9 +222,12 @@ function LiveStayResultRow({
               >
                 {c.fitLabel}
               </span>
-              {c.freeCancellationUntil && (
+              {hasFreeCancellation(c) && (
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-secondary">
-                  <ShieldCheck className="w-3 h-3" /> Free cancel until {c.freeCancellationUntil}
+                  <ShieldCheck className="w-3 h-3" />{" "}
+                  {c.freeCancellationUntil
+                    ? `Free cancel until ${c.freeCancellationUntil}`
+                    : "Free cancellation"}
                 </span>
               )}
               {breakfast && (
@@ -744,7 +748,7 @@ function StaySearchStudioForm({
             <input
               type="number"
               min={1}
-              max={10}
+              max={Math.min(10, Math.max(1, Number(guests) || 1))}
               value={rooms}
               onChange={(e) => onRoomsChange(e.target.value)}
               className="w-full pl-8 pr-2.5 py-2 rounded-xl border border-border-stone bg-surface-container-low/50 text-xs font-semibold text-on-surface tabular-nums focus:outline-none focus:border-primary focus:bg-surface-container-lowest"
@@ -851,6 +855,12 @@ export function StaySearchStudio({
     };
   }, [trip.slug, defaults.destination, defaults.checkIn, defaults.checkOut, defaults.guests, defaults.rooms]);
 
+  const safeGuestCount = Math.max(1, Number(guests) || defaults.guests);
+  const safeRoomCount = Math.max(
+    1,
+    Math.min(10, safeGuestCount, Number(rooms) || defaults.rooms || 1)
+  );
+
   const instantPartnerLinks = useMemo<PartnerDeepLink[]>(() => {
     if (result?.partnerLinks?.length) return result.partnerLinks;
     const raw = buildMultiPartnerStayLinks(
@@ -858,8 +868,8 @@ export function StaySearchStudio({
         destination: destination.trim() || defaults.destination,
         checkIn: checkIn || undefined,
         checkOut: checkOut || undefined,
-        guests: Math.max(1, Number(guests) || defaults.guests),
-        rooms: Math.max(1, Math.min(10, Number(rooms) || defaults.rooms || 1)),
+        guests: safeGuestCount,
+        rooms: safeRoomCount,
         currency: trip.currency,
         propertyType,
       },
@@ -867,7 +877,7 @@ export function StaySearchStudio({
       trip.slug
     );
     return raw.map((l) => ({ ...l, dealId: `instant_${l.partner}`, goPath: l.targetUrl }));
-  }, [result, destination, checkIn, checkOut, guests, rooms, propertyType, trip.currency, trip.slug, defaults]);
+  }, [result, destination, checkIn, checkOut, safeGuestCount, safeRoomCount, propertyType, trip.currency, trip.slug, defaults]);
 
   const isSaved = (c: StayCandidate) =>
     existingBookings.some(
@@ -887,8 +897,8 @@ export function StaySearchStudio({
         destination: destination.trim(),
         checkIn: checkIn || undefined,
         checkOut: checkOut || undefined,
-        guests: Math.max(1, Number(guests) || defaults.guests),
-        rooms: Math.max(1, Math.min(10, Number(rooms) || defaults.rooms || 1)),
+        guests: safeGuestCount,
+        rooms: safeRoomCount,
         propertyType,
       });
       if (res.error) setError(res.error);
@@ -969,6 +979,11 @@ export function StaySearchStudio({
         }}
         onGuestsChange={(v) => {
           setGuests(v);
+          const nextGuests = Number(v);
+          const currentRooms = Number(rooms) || 1;
+          if (Number.isFinite(nextGuests) && nextGuests >= 1 && currentRooms > nextGuests) {
+            setRooms(String(Math.min(10, Math.round(nextGuests))));
+          }
           setResult(null);
         }}
         onRoomsChange={(v) => {

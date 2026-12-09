@@ -106,7 +106,7 @@ export function buildLocalStaySearchFallback(
     checkIn: overrides.checkIn?.trim() || defaults.checkIn,
     checkOut: overrides.checkOut?.trim() || defaults.checkOut,
     guests,
-    rooms: Math.max(1, Math.min(10, Math.round(overrides.rooms ?? defaults.rooms ?? 1))),
+    rooms: Math.max(1, Math.min(10, guests, Math.round(overrides.rooms ?? defaults.rooms ?? 1))),
     propertyType: overrides.propertyType ?? "any",
   };
   const nights = computeStayNights(query.checkIn, query.checkOut, trip.nightsCount || 4);

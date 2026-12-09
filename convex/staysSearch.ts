@@ -461,7 +461,7 @@ function resolveStayQuery(
       guests,
       rooms: Math.max(
         1,
-        Math.min(10, Math.round(overrides.rooms ?? Math.max(1, Math.ceil(guests / 2))))
+        Math.min(10, guests, Math.round(overrides.rooms ?? Math.max(1, Math.ceil(guests / 2))))
       ),
       currency: (overrides.currency || defaults.currency).toUpperCase(),
       propertyType: overrides.propertyType ?? "any",
