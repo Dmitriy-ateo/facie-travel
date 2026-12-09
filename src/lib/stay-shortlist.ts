@@ -94,16 +94,19 @@ export function buildLocalStaySearchFallback(
     checkIn?: string;
     checkOut?: string;
     guests?: number;
+    rooms?: number;
     propertyType?: StayPropertyType;
   }
 ): StaySearchResult {
   const defaults = deriveDefaultStaySearchParams(trip);
+  const guests = Math.max(1, Math.round(overrides.guests ?? defaults.guests));
   const query: StaySearchParams = {
     ...defaults,
     destination: overrides.destination?.trim() || defaults.destination,
     checkIn: overrides.checkIn?.trim() || defaults.checkIn,
     checkOut: overrides.checkOut?.trim() || defaults.checkOut,
-    guests: Math.max(1, Math.round(overrides.guests ?? defaults.guests)),
+    guests,
+    rooms: Math.max(1, Math.min(10, Math.round(overrides.rooms ?? defaults.rooms ?? 1))),
     propertyType: overrides.propertyType ?? "any",
   };
   const nights = computeStayNights(query.checkIn, query.checkOut, trip.nightsCount || 4);

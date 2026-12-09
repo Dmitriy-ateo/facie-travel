@@ -21,6 +21,7 @@
     "clsx": "^2.1.1",
     "convex": "^1.24.6",
     "date-fns": "^4.1.0",
+    "leaflet": "^1.9.4",
     "lucide-react": "^0.511.0",
     "nanoid": "^5.1.5",
     "next": "^15.3.3",
@@ -32,6 +33,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.1.8",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^22.15.29",
     "@types/react": "^19.1.4",
     "@types/react-dom": "^19.1.5",

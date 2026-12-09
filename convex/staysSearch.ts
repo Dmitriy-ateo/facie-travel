@@ -44,6 +44,11 @@ export interface NormalizedStayCandidate {
   guestCapacity: number;
   freeCancellationUntil?: string;
   amenities: string[];
+  latitude?: number;
+  longitude?: number;
+  boardName?: string;
+  breakfastIncluded?: boolean;
+  isRefundable?: boolean;
   fitStatus: "fits" | "close" | "above";
   fitLabel: string;
   dealId: string;
@@ -124,6 +129,8 @@ interface LiteApiHotelSummary {
   stars?: number;
   rating?: number;
   reviewCount?: number;
+  latitude?: number;
+  longitude?: number;
 }
 
 interface LiteApiRateItem {
@@ -131,6 +138,8 @@ interface LiteApiRateItem {
   roomTypes?: Array<{
     offerRetailRate?: { amount?: number; currency?: string };
     rates?: Array<{
+      boardName?: string;
+      boardType?: string;
       retailRate?: { total?: Array<{ amount?: number; currency?: string }> };
       cancellationPolicies?: {
         refundableTag?: string;
@@ -173,7 +182,7 @@ async function fetchLiteApiHotels(apiKey: string, destination: string): Promise<
 
   const listUrl = new URL("https://api.liteapi.travel/v3.0/data/hotels");
   listUrl.searchParams.set("placeId", placeId);
-  listUrl.searchParams.set("limit", "8");
+  listUrl.searchParams.set("limit", "25");
   const res = await fetch(listUrl.toString(), {
     method: "GET",
     headers: { "X-API-Key": apiKey, accept: "application/json" },
@@ -184,7 +193,7 @@ async function fetchLiteApiHotels(apiKey: string, destination: string): Promise<
     return [];
   }
   const json = (await res.json()) as { data?: LiteApiHotelSummary[] };
-  return (json.data ?? []).filter((h) => h.id && h.name).slice(0, 6);
+  return (json.data ?? []).filter((h) => h.id && h.name).slice(0, 20);
 }
 
 async function fetchLiteApiRates(
@@ -193,8 +202,11 @@ async function fetchLiteApiRates(
   query: StayQueryInput,
   roomsCount: number
 ): Promise<LiteApiRateItem[]> {
-  const perRoomAdults = Math.max(1, Math.ceil(query.guests / roomsCount));
-  const occupancies = Array.from({ length: roomsCount }, () => ({ adults: perRoomAdults }));
+  const baseAdults = Math.floor(query.guests / roomsCount);
+  const extraAdults = query.guests % roomsCount;
+  const occupancies = Array.from({ length: roomsCount }, (_, idx) => ({
+    adults: Math.max(1, baseAdults + (idx < extraAdults ? 1 : 0)),
+  }));
   const res = await fetch("https://api.liteapi.travel/v3.0/hotels/rates", {
     method: "POST",
     headers: {
@@ -221,13 +233,39 @@ async function fetchLiteApiRates(
   return json.data ?? [];
 }
 
+function isBreakfastBoard(boardType?: string, boardName?: string): boolean {
+  if (boardType && /^(BB|HB|FB|AI)$/i.test(boardType)) return true;
+  return Boolean(boardName && /breakfast|half board|full board|all inclusive/i.test(boardName));
+}
+
+function extractCancellationPolicy(
+  policies: { refundableTag?: string; cancelPolicyInfos?: Array<{ cancelTime?: string }> } | undefined
+) {
+  if (!policies) return { cancelTime: undefined, isRefundable: false };
+  const infos = policies.cancelPolicyInfos;
+  return {
+    cancelTime: infos && infos.length > 0 ? infos[0].cancelTime : undefined,
+    isRefundable: policies.refundableTag === "RFN",
+  };
+}
+
 function extractLiteRateDetails(item: LiteApiRateItem) {
-  const firstRoom = item.roomTypes?.[0];
-  const firstRate = firstRoom?.rates?.[0];
-  const rawAmount = firstRoom?.offerRetailRate?.amount ?? firstRate?.retailRate?.total?.[0]?.amount;
-  const cancelTime = firstRate?.cancellationPolicies?.cancelPolicyInfos?.[0]?.cancelTime;
-  const isRefundable = firstRate?.cancellationPolicies?.refundableTag === "RFN";
-  return { rawAmount, cancelTime, isRefundable };
+  const firstRoom = item.roomTypes && item.roomTypes.length > 0 ? item.roomTypes[0] : undefined;
+  const firstRate =
+    firstRoom && firstRoom.rates && firstRoom.rates.length > 0 ? firstRoom.rates[0] : undefined;
+  const totalArr = firstRate && firstRate.retailRate ? firstRate.retailRate.total : undefined;
+  const fallbackAmount = totalArr && totalArr.length > 0 ? totalArr[0].amount : undefined;
+  const rawAmount =
+    firstRoom && firstRoom.offerRetailRate ? firstRoom.offerRetailRate.amount : fallbackAmount;
+  const { cancelTime, isRefundable } = extractCancellationPolicy(
+    firstRate ? firstRate.cancellationPolicies : undefined
+  );
+  const boardName = firstRate ? firstRate.boardName : undefined;
+  const breakfastIncluded = isBreakfastBoard(
+    firstRate ? firstRate.boardType : undefined,
+    boardName
+  );
+  return { rawAmount, cancelTime, isRefundable, boardName, breakfastIncluded };
 }
 
 interface MappedLiteCandidate {
@@ -248,7 +286,8 @@ function mapLiteRateToCandidate(params: {
   isSandbox: boolean;
   now: number;
 }): MappedLiteCandidate | null {
-  const { rawAmount, cancelTime, isRefundable } = extractLiteRateDetails(params.item);
+  const { rawAmount, cancelTime, isRefundable, boardName, breakfastIncluded } =
+    extractLiteRateDetails(params.item);
   if (typeof rawAmount !== "number" || !Number.isFinite(rawAmount) || rawAmount <= 0) {
     return null;
   }
@@ -315,7 +354,16 @@ function mapLiteRateToCandidate(params: {
       currency: params.query.currency.toUpperCase(),
       guestCapacity: params.query.guests,
       freeCancellationUntil: cancelTime ? cancelTime.slice(0, 10) : undefined,
-      amenities: isRefundable ? ["Free cancellation", roomLabel] : [roomLabel],
+      amenities: [
+        ...(isRefundable ? ["Free cancellation"] : []),
+        ...(breakfastIncluded ? ["Breakfast included"] : []),
+        roomLabel,
+      ],
+      latitude: typeof params.meta.latitude === "number" ? params.meta.latitude : undefined,
+      longitude: typeof params.meta.longitude === "number" ? params.meta.longitude : undefined,
+      boardName,
+      breakfastIncluded,
+      isRefundable,
       fitStatus: fit.fitStatus,
       fitLabel: fit.fitLabel,
       dealId: primaryDealId,
@@ -374,7 +422,7 @@ async function queryLiteApiStays(
 
     return {
       isSandbox,
-      items: mapped.sort((a, b) => a.candidate.perPersonTotal - b.candidate.perPersonTotal).slice(0, 5),
+      items: mapped.sort((a, b) => a.candidate.perPersonTotal - b.candidate.perPersonTotal).slice(0, 15),
     };
   } catch (err) {
     console.warn("[staysSearch] LiteAPI error:", err instanceof Error ? err.message : "unknown");
@@ -411,7 +459,10 @@ function resolveStayQuery(
       checkIn,
       checkOut,
       guests,
-      rooms: overrides.rooms ?? Math.max(1, Math.ceil(guests / 2)),
+      rooms: Math.max(
+        1,
+        Math.min(10, Math.round(overrides.rooms ?? Math.max(1, Math.ceil(guests / 2))))
+      ),
       currency: (overrides.currency || defaults.currency).toUpperCase(),
       propertyType: overrides.propertyType ?? "any",
       maxTotalPerPerson: overrides.maxTotalPerPerson ?? room.floorCapPerPerson,
@@ -518,6 +569,7 @@ export const searchStays = actionGeneric({
     checkIn: v.optional(v.string()),
     checkOut: v.optional(v.string()),
     guests: v.optional(v.number()),
+    rooms: v.optional(v.number()),
     propertyType: v.optional(
       v.union(
         v.literal("any"),
@@ -540,6 +592,7 @@ export const searchStays = actionGeneric({
         checkIn: args.checkIn,
         checkOut: args.checkOut,
         guests: args.guests,
+        rooms: args.rooms,
         propertyType: args.propertyType,
       }
     );

@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowUpRight,
+  BedDouble,
   Bookmark,
   BookmarkCheck,
   Building2,
+  Coffee,
   ExternalLink,
   Eye,
   EyeOff,
@@ -13,6 +15,7 @@ import {
   MapPin,
   Search,
   ShieldCheck,
+  Sparkles,
   Star,
   Users,
   X,
@@ -22,6 +25,8 @@ import {
   getPartnerBrandStyle,
   getStayFitBadgeClass,
 } from "@/components/dashboard/bookings/booking-ui-tokens";
+import { StayContextMap } from "@/components/dashboard/bookings/stay-context-map";
+import { StaySearchFilters } from "@/components/dashboard/bookings/stay-search-filters";
 import { buildMultiPartnerStayLinks } from "@/lib/affiliate/deeplinks";
 import type {
   PartnerDeepLink,
@@ -29,6 +34,16 @@ import type {
   StayPropertyType,
   StaySearchResult,
 } from "@/lib/affiliate/types";
+import {
+  DEFAULT_STAY_FILTERS,
+  hasBreakfastIncluded,
+  resolveCityContextAnchors,
+  scoreAndFilterStayCandidates,
+  type BudgetHeadroom,
+  type RankedStayCandidate,
+  type StayFilterState,
+  type StaySortMode,
+} from "@/lib/stay-decision";
 import {
   deriveDefaultStaySearchParams,
   type StayOptionInput,
@@ -103,31 +118,81 @@ function SearchResultThumb({ candidate }: { candidate: StayCandidate }) {
   );
 }
 
+function StayBudgetHeadroomBar({ headroom }: { headroom: BudgetHeadroom }) {
+  const barWidth = Math.min(100, Math.max(8, headroom.percentUsed));
+  const barColor =
+    headroom.status === "comfortable"
+      ? "bg-[#184f44]"
+      : headroom.status === "tight"
+        ? "bg-[#b7791f]"
+        : "bg-[#9c3b1e]";
+  const textColor =
+    headroom.status === "comfortable"
+      ? "text-[#184f44]"
+      : headroom.status === "tight"
+        ? "text-[#9a5d11]"
+        : "text-[#9c3b1e]";
+
+  return (
+    <div className="flex items-center gap-2 pt-0.5">
+      <div className="h-1.5 flex-1 max-w-[110px] overflow-hidden rounded-full bg-[#eae5db]">
+        <div
+          className={`h-full rounded-full transition-all ${barColor}`}
+          style={{ width: `${barWidth}%` }}
+        />
+      </div>
+      <span className={`text-[10px] font-semibold tabular-nums ${textColor}`}>
+        {headroom.label}
+      </span>
+    </div>
+  );
+}
+
 function LiveStayResultRow({
-  candidate: c,
+  ranked,
   saved,
+  selected,
+  hovered,
   ssoSynced,
   ssoPending,
+  cardRef,
+  onSelect,
+  onHover,
   onSave,
   onOpenWithSso,
 }: {
-  candidate: StayCandidate;
+  ranked: RankedStayCandidate;
   saved: boolean;
+  selected: boolean;
+  hovered: boolean;
   ssoSynced: boolean;
   ssoPending: boolean;
+  cardRef?: (el: HTMLDivElement | null) => void;
+  onSelect?: () => void;
+  onHover?: (over: boolean) => void;
   onSave: (c: StayCandidate) => void;
   onOpenWithSso: (fallbackHref: string) => void;
 }) {
+  const { candidate: c, smartPick, distanceToCenterKm, headroom } = ranked;
+  const breakfast = hasBreakfastIncluded(c);
   const links = c.compareLinks?.length
     ? c.compareLinks
     : [{ partner: c.provider, partnerLabel: "Booking.com", dealId: c.dealId, goPath: c.goPath }];
 
   return (
     <div
-      className={`rounded-xl p-3 flex flex-col sm:flex-row gap-3 transition-colors ${
-        saved
-          ? "bg-surface-container-low/45 ring-1 ring-border-stone/45"
-          : "bg-surface-container-low/75 ring-1 ring-border-stone/60 hover:ring-border-stone"
+      ref={cardRef}
+      onClick={onSelect}
+      onMouseEnter={() => onHover?.(true)}
+      onMouseLeave={() => onHover?.(false)}
+      className={`rounded-xl p-3 flex flex-col sm:flex-row gap-3 transition-all ${
+        selected
+          ? "bg-surface-container-lowest ring-2 ring-[#184f44] shadow-sm"
+          : hovered
+            ? "bg-surface-container-low/95 ring-1 ring-[#3e8a7e]"
+            : saved
+              ? "bg-surface-container-low/45 ring-1 ring-border-stone/45"
+              : "bg-surface-container-low/75 ring-1 ring-border-stone/60 hover:ring-border-stone"
       }`}
     >
       <SearchResultThumb candidate={c} />
@@ -135,11 +200,20 @@ function LiveStayResultRow({
       <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
           <div className="min-w-0">
-            <h4 className="font-display text-sm font-bold text-on-surface leading-snug">
-              {c.title}
-            </h4>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <h4 className="font-display text-sm font-bold text-on-surface leading-snug">
+                {c.title}
+              </h4>
+              {smartPick && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#1f302c] px-2 py-0.5 text-[10px] font-semibold text-[#fdfcf9]">
+                  <Sparkles className="h-2.5 w-2.5 text-[#f2c46d]" />
+                  {smartPick}
+                </span>
+              )}
+            </div>
             <p className="text-[11px] text-on-surface-variant truncate mt-0.5">
               {c.propertyType} · {c.locationLabel}
+              {typeof distanceToCenterKm === "number" ? ` · ${distanceToCenterKm} km to center` : ""}
             </p>
             <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
               <span
@@ -149,10 +223,16 @@ function LiveStayResultRow({
               </span>
               {c.freeCancellationUntil && (
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-secondary">
-                  <ShieldCheck className="w-3 h-3" /> Free cancel
+                  <ShieldCheck className="w-3 h-3" /> Free cancel until {c.freeCancellationUntil}
+                </span>
+              )}
+              {breakfast && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#f5efe3] px-2 py-0.5 text-[10px] font-semibold text-[#6b4f1d]">
+                  <Coffee className="h-2.5 w-2.5" /> Breakfast included
                 </span>
               )}
             </div>
+            {headroom && <StayBudgetHeadroomBar headroom={headroom} />}
           </div>
 
           <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
@@ -168,7 +248,10 @@ function LiveStayResultRow({
             <button
               type="button"
               disabled={saved}
-              onClick={() => onSave(c)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSave(c);
+              }}
               className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 ${
                 saved
                   ? "bg-secondary-container/65 text-on-secondary-container cursor-default"
@@ -241,19 +324,8 @@ function LiveStayResultRow({
   );
 }
 
-function LiveStayResultsList({
-  tripSlug,
-  result,
-  isSaved,
-  onSave,
-}: {
-  tripSlug: string;
-  result: StaySearchResult;
-  isSaved: (c: StayCandidate) => boolean;
-  onSave: (c: StayCandidate) => void;
-}) {
+function useWhitelabelSsoHandoff(tripSlug: string) {
   const { currentUser, getWhitelabelSsoUrl } = useFacieStore();
-  const [hideSaved, setHideSaved] = useState(false);
   const [ssoSynced, setSsoSynced] = useState(false);
   const [ssoPending, setSsoPending] = useState(false);
   const ssoRedirectTimerRef = useRef<number | null>(null);
@@ -270,12 +342,7 @@ function LiveStayResultsList({
     };
   }, []);
 
-  if (result.candidates.length === 0) return null;
-
-  const savedCount = result.candidates.filter((c) => isSaved(c)).length;
-  const visible = hideSaved ? result.candidates.filter((c) => !isSaved(c)) : result.candidates;
-
-  const handleOpenWithSso = async (fallbackHref?: string) => {
+  const openWithSso = async (fallbackHref?: string) => {
     if (ssoPending) return;
     setSsoPending(true);
     const popup = window.open("about:blank", "_blank");
@@ -294,25 +361,23 @@ function LiveStayResultsList({
         writeSsoSessionFlag(currentUser.userId);
         setSsoSynced(true);
       }
-      if (popup && !popup.closed) {
-        popup.location.replace(targetUrl);
-        if (res.sso && safeClientFallback.startsWith("/api/go/")) {
-          if (ssoRedirectTimerRef.current !== null) {
-            window.clearTimeout(ssoRedirectTimerRef.current);
-          }
-          ssoRedirectTimerRef.current = window.setTimeout(() => {
-            ssoRedirectTimerRef.current = null;
-            try {
-              if (!popup.closed) {
-                popup.location.replace(absoluteFallbackUrl);
-              }
-            } catch {
-              // Ignore cross-origin window closed/navigation restrictions
-            }
-          }, 2200);
-        }
-      } else {
+      if (!popup || popup.closed) {
         window.location.assign(targetUrl);
+        return;
+      }
+      popup.location.replace(targetUrl);
+      if (res.sso && safeClientFallback.startsWith("/api/go/")) {
+        if (ssoRedirectTimerRef.current !== null) {
+          window.clearTimeout(ssoRedirectTimerRef.current);
+        }
+        ssoRedirectTimerRef.current = window.setTimeout(() => {
+          ssoRedirectTimerRef.current = null;
+          try {
+            if (!popup.closed) popup.location.replace(absoluteFallbackUrl);
+          } catch {
+            // Ignore cross-origin window closed/navigation restrictions
+          }
+        }, 2200);
       }
     } catch {
       if (popup && !popup.closed) {
@@ -325,15 +390,119 @@ function LiveStayResultsList({
     }
   };
 
+  return { ssoSynced, ssoPending, openWithSso };
+}
+
+function StaySsoStatusBanner({
+  isSandbox,
+  ssoSynced,
+  ssoPending,
+  onSyncSso,
+}: {
+  isSandbox?: boolean;
+  ssoSynced: boolean;
+  ssoPending: boolean;
+  onSyncSso: () => void;
+}) {
+  if (isSandbox) {
+    return (
+      <p className="text-[11px] text-on-surface-variant bg-surface-sandstone/60 rounded-lg px-3 py-1.5">
+        Preview prices from LiteAPI sandbox — check live room availability across Booking.com,
+        Expedia, or Agoda before booking.
+      </p>
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-2.5 pt-3 border-t border-border-stone/45">
+    <div className="flex items-center justify-between gap-2 flex-wrap rounded-xl bg-surface-sandstone/55 px-3 py-2 text-[11px]">
+      <span className="inline-flex items-center gap-1.5 text-on-surface font-medium">
+        <ShieldCheck className="w-3.5 h-3.5 text-secondary shrink-0" aria-hidden="true" />
+        {ssoSynced
+          ? "Signed in to Facie Stays (member CUG rates active)"
+          : "Member CUG rates available on Facie Stays"}
+      </span>
+      <button
+        type="button"
+        disabled={ssoPending}
+        onClick={onSyncSso}
+        className="inline-flex items-center gap-1 font-semibold text-primary hover:underline disabled:opacity-55 shrink-0"
+      >
+        <span>
+          {ssoPending ? "Signing in..." : ssoSynced ? "Re-sync SSO" : "Sign in to Facie Stays"}
+        </span>
+        <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+function LiveStayResultsList({
+  trip,
+  result,
+  isSaved,
+  onSave,
+}: {
+  trip: TripRoom;
+  result: StaySearchResult;
+  isSaved: (c: StayCandidate) => boolean;
+  onSave: (c: StayCandidate) => void;
+}) {
+  const { ssoSynced, ssoPending, openWithSso } = useWhitelabelSsoHandoff(trip.slug);
+  const [hideSaved, setHideSaved] = useState(false);
+  const [sortMode, setSortMode] = useState<StaySortMode>("fit");
+  const [filters, setFilters] = useState<StayFilterState>(DEFAULT_STAY_FILTERS);
+  const [viewMode, setViewMode] = useState<"list" | "map">("map");
+  const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
+  const [hoveredCandidateId, setHoveredCandidateId] = useState<string | null>(null);
+  const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+
+  const floorCap = trip.budgetRule.floorCapComputed || trip.budgetRule.targetRangeMax;
+  const anchors = useMemo(
+    () => resolveCityContextAnchors(trip, result.query.destination, result.candidates),
+    [trip, result.query.destination, result.candidates]
+  );
+  const rankedAll = useMemo(
+    () =>
+      scoreAndFilterStayCandidates(result.candidates, {
+        sortMode,
+        filters,
+        floorCapPerPerson: floorCap,
+        anchors,
+      }),
+    [result.candidates, sortMode, filters, floorCap, anchors]
+  );
+
+  if (result.candidates.length === 0) return null;
+
+  const savedCount = result.candidates.filter((c) => isSaved(c)).length;
+  const visible = hideSaved ? rankedAll.filter((entry) => !isSaved(entry.candidate)) : rankedAll;
+  const hasMapData =
+    anchors.length > 0 ||
+    rankedAll.some(
+      (entry) =>
+        typeof entry.candidate.latitude === "number" &&
+        typeof entry.candidate.longitude === "number"
+    );
+  const hasDistanceData = rankedAll.some((entry) => typeof entry.distanceToCenterKm === "number");
+  const activeMapLayout = viewMode === "map" && hasMapData;
+
+  const handleSelectCandidate = (candidateId: string) => {
+    setSelectedCandidateId(candidateId);
+    cardRefs.current.get(candidateId)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+
+  const roomsCount = result.query.rooms ?? Math.max(1, Math.ceil(result.query.guests / 2));
+
+  return (
+    <div className="flex flex-col gap-3 pt-3 border-t border-border-stone/45">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
           <h3 className="font-display text-sm font-bold text-on-surface">
             Suggested stays in {result.query.destination} ({result.candidates.length})
           </h3>
           <span className="text-[11px] text-on-surface-variant">
-            {result.nights}n · {result.query.guests} guests
+            {result.nights}n · {result.query.guests} guests · {roomsCount}{" "}
+            {roomsCount === 1 ? "room" : "rooms"}
           </span>
         </div>
 
@@ -349,57 +518,86 @@ function LiveStayResultsList({
         )}
       </div>
 
-      {!result.isSandbox && (
-        <div className="flex items-center justify-between gap-2 flex-wrap rounded-xl bg-surface-sandstone/55 px-3 py-2 text-[11px]">
-          <span className="inline-flex items-center gap-1.5 text-on-surface font-medium">
-            <ShieldCheck className="w-3.5 h-3.5 text-secondary shrink-0" aria-hidden="true" />
-            {ssoSynced
-              ? "Signed in to Facie Stays (member CUG rates active)"
-              : "Member CUG rates available on Facie Stays"}
-          </span>
-          <button
-            type="button"
-            disabled={ssoPending}
-            onClick={() => void handleOpenWithSso()}
-            className="inline-flex items-center gap-1 font-semibold text-primary hover:underline disabled:opacity-55 shrink-0"
-          >
-            <span>{ssoPending ? "Signing in..." : ssoSynced ? "Re-sync SSO" : "Sign in to Facie Stays"}</span>
-            <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-          </button>
-        </div>
-      )}
+      <StaySsoStatusBanner
+        isSandbox={result.isSandbox}
+        ssoSynced={ssoSynced}
+        ssoPending={ssoPending}
+        onSyncSso={() => void openWithSso()}
+      />
 
-      {result.isSandbox && (
-        <p className="text-[11px] text-on-surface-variant bg-surface-sandstone/60 rounded-lg px-3 py-1.5">
-          Preview prices from LiteAPI sandbox — check live room availability across Booking.com,
-          Expedia, or Agoda before booking.
-        </p>
-      )}
+      <StaySearchFilters
+        sortMode={sortMode}
+        onSortChange={setSortMode}
+        filters={filters}
+        onFiltersChange={setFilters}
+        totalCount={result.candidates.length}
+        visibleCount={visible.length}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        hasMapData={hasMapData}
+        hasDistanceData={hasDistanceData}
+      />
 
       {visible.length === 0 ? (
         <div className="rounded-xl bg-surface-container-low/55 px-4 py-3 text-xs text-on-surface-variant flex items-center justify-between gap-2 flex-wrap">
-          <span>All {savedCount} suggested stays are already in your shortlist.</span>
+          <span>
+            {savedCount === result.candidates.length && hideSaved
+              ? `All ${savedCount} suggested stays are already in your shortlist.`
+              : "No stays match your active filters."}
+          </span>
           <button
             type="button"
-            onClick={() => setHideSaved(false)}
+            onClick={() => {
+              setHideSaved(false);
+              setFilters(DEFAULT_STAY_FILTERS);
+            }}
             className="text-primary font-semibold hover:underline"
           >
-            Show all
+            Reset filters
           </button>
         </div>
       ) : (
-        <div className="flex flex-col gap-2.5">
-          {visible.map((c) => (
-            <LiveStayResultRow
-              key={c.id}
-              candidate={c}
-              saved={isSaved(c)}
-              ssoSynced={ssoSynced}
-              ssoPending={ssoPending}
-              onSave={onSave}
-              onOpenWithSso={(fallbackHref) => void handleOpenWithSso(fallbackHref)}
-            />
-          ))}
+        <div
+          className={
+            activeMapLayout
+              ? "grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start"
+              : "flex flex-col gap-2.5"
+          }
+        >
+          <div className={activeMapLayout ? "lg:col-span-7 flex flex-col gap-2.5" : "flex flex-col gap-2.5"}>
+            {visible.map((entry) => (
+              <LiveStayResultRow
+                key={entry.candidate.id}
+                ranked={entry}
+                saved={isSaved(entry.candidate)}
+                selected={selectedCandidateId === entry.candidate.id}
+                hovered={hoveredCandidateId === entry.candidate.id}
+                cardRef={(el) => {
+                  if (el) cardRefs.current.set(entry.candidate.id, el);
+                  else cardRefs.current.delete(entry.candidate.id);
+                }}
+                onSelect={() => setSelectedCandidateId(entry.candidate.id)}
+                onHover={(over) => setHoveredCandidateId(over ? entry.candidate.id : null)}
+                ssoSynced={ssoSynced}
+                ssoPending={ssoPending}
+                onSave={onSave}
+                onOpenWithSso={(fallbackHref) => void openWithSso(fallbackHref)}
+              />
+            ))}
+          </div>
+
+          {activeMapLayout && (
+            <div className="order-first lg:order-last lg:col-span-5 lg:sticky lg:top-4">
+              <StayContextMap
+                candidates={visible}
+                anchors={anchors}
+                selectedCandidateId={selectedCandidateId}
+                hoveredCandidateId={hoveredCandidateId}
+                onSelectCandidate={handleSelectCandidate}
+                onHoverCandidate={setHoveredCandidateId}
+              />
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -450,12 +648,14 @@ function StaySearchStudioForm({
   checkIn,
   checkOut,
   guests,
+  rooms,
   propertyType,
   loading,
   onDestinationChange,
   onCheckInChange,
   onCheckOutChange,
   onGuestsChange,
+  onRoomsChange,
   onPropertyTypeChange,
   onSubmit,
 }: {
@@ -463,19 +663,21 @@ function StaySearchStudioForm({
   checkIn: string;
   checkOut: string;
   guests: string;
+  rooms: string;
   propertyType: StayPropertyType;
   loading: boolean;
   onDestinationChange: (v: string) => void;
   onCheckInChange: (v: string) => void;
   onCheckOutChange: (v: string) => void;
   onGuestsChange: (v: string) => void;
+  onRoomsChange: (v: string) => void;
   onPropertyTypeChange: (v: StayPropertyType) => void;
   onSubmit: (e: FormEvent) => void;
 }) {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3">
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-        <div className="sm:col-span-4 relative">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-[1.5fr_1.15fr_1.15fr_0.75fr_0.75fr] gap-2.5">
+        <div className="col-span-2 sm:col-span-4 lg:col-span-1 relative">
           <label className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block mb-1">
             Where
           </label>
@@ -492,7 +694,7 @@ function StaySearchStudioForm({
           </div>
         </div>
 
-        <div className="sm:col-span-3">
+        <div className="col-span-1 sm:col-span-2 lg:col-span-1">
           <label className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block mb-1">
             Check-in
           </label>
@@ -504,7 +706,7 @@ function StaySearchStudioForm({
           />
         </div>
 
-        <div className="sm:col-span-3">
+        <div className="col-span-1 sm:col-span-2 lg:col-span-1">
           <label className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block mb-1">
             Check-out
           </label>
@@ -516,7 +718,7 @@ function StaySearchStudioForm({
           />
         </div>
 
-        <div className="sm:col-span-2">
+        <div className="col-span-1">
           <label className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block mb-1">
             Guests
           </label>
@@ -528,6 +730,23 @@ function StaySearchStudioForm({
               max={30}
               value={guests}
               onChange={(e) => onGuestsChange(e.target.value)}
+              className="w-full pl-8 pr-2.5 py-2 rounded-xl border border-border-stone bg-surface-container-low/50 text-xs font-semibold text-on-surface tabular-nums focus:outline-none focus:border-primary focus:bg-surface-container-lowest"
+            />
+          </div>
+        </div>
+
+        <div className="col-span-1">
+          <label className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block mb-1">
+            Rooms
+          </label>
+          <div className="relative">
+            <BedDouble className="w-3.5 h-3.5 text-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="number"
+              min={1}
+              max={10}
+              value={rooms}
+              onChange={(e) => onRoomsChange(e.target.value)}
               className="w-full pl-8 pr-2.5 py-2 rounded-xl border border-border-stone bg-surface-container-low/50 text-xs font-semibold text-on-surface tabular-nums focus:outline-none focus:border-primary focus:bg-surface-container-lowest"
             />
           </div>
@@ -580,6 +799,7 @@ interface StaySearchStudioProps {
     checkIn?: string;
     checkOut?: string;
     guests?: number;
+    rooms?: number;
     propertyType?: StayPropertyType;
   }) => Promise<{ result?: StaySearchResult; error?: string }>;
   onSaveCandidate: (input: StayOptionInput) => void;
@@ -598,6 +818,7 @@ export function StaySearchStudio({
   const [checkIn, setCheckIn] = useState(defaults.checkIn || "");
   const [checkOut, setCheckOut] = useState(defaults.checkOut || "");
   const [guests, setGuests] = useState(String(defaults.guests));
+  const [rooms, setRooms] = useState(String(defaults.rooms ?? 1));
   const [propertyType, setPropertyType] = useState<StayPropertyType>("any");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -619,6 +840,7 @@ export function StaySearchStudio({
         checkIn: defaults.checkIn,
         checkOut: defaults.checkOut,
         guests: defaults.guests,
+        rooms: defaults.rooms,
         propertyType: "any",
       })
       .then((res) => {
@@ -627,7 +849,7 @@ export function StaySearchStudio({
     return () => {
       cancelled = true;
     };
-  }, [trip.slug, defaults.destination, defaults.checkIn, defaults.checkOut, defaults.guests]);
+  }, [trip.slug, defaults.destination, defaults.checkIn, defaults.checkOut, defaults.guests, defaults.rooms]);
 
   const instantPartnerLinks = useMemo<PartnerDeepLink[]>(() => {
     if (result?.partnerLinks?.length) return result.partnerLinks;
@@ -637,6 +859,7 @@ export function StaySearchStudio({
         checkIn: checkIn || undefined,
         checkOut: checkOut || undefined,
         guests: Math.max(1, Number(guests) || defaults.guests),
+        rooms: Math.max(1, Math.min(10, Number(rooms) || defaults.rooms || 1)),
         currency: trip.currency,
         propertyType,
       },
@@ -644,7 +867,7 @@ export function StaySearchStudio({
       trip.slug
     );
     return raw.map((l) => ({ ...l, dealId: `instant_${l.partner}`, goPath: l.targetUrl }));
-  }, [result, destination, checkIn, checkOut, guests, propertyType, trip.currency, trip.slug, defaults]);
+  }, [result, destination, checkIn, checkOut, guests, rooms, propertyType, trip.currency, trip.slug, defaults]);
 
   const isSaved = (c: StayCandidate) =>
     existingBookings.some(
@@ -665,6 +888,7 @@ export function StaySearchStudio({
         checkIn: checkIn || undefined,
         checkOut: checkOut || undefined,
         guests: Math.max(1, Number(guests) || defaults.guests),
+        rooms: Math.max(1, Math.min(10, Number(rooms) || defaults.rooms || 1)),
         propertyType,
       });
       if (res.error) setError(res.error);
@@ -728,6 +952,7 @@ export function StaySearchStudio({
         checkIn={checkIn}
         checkOut={checkOut}
         guests={guests}
+        rooms={rooms}
         propertyType={propertyType}
         loading={loading}
         onDestinationChange={(v) => {
@@ -746,6 +971,10 @@ export function StaySearchStudio({
           setGuests(v);
           setResult(null);
         }}
+        onRoomsChange={(v) => {
+          setRooms(v);
+          setResult(null);
+        }}
         onPropertyTypeChange={(v) => {
           setPropertyType(v);
           setResult(null);
@@ -761,7 +990,7 @@ export function StaySearchStudio({
 
       {result && (
         <LiveStayResultsList
-          tripSlug={trip.slug}
+          trip={trip}
           result={result}
           isSaved={isSaved}
           onSave={handleSave}

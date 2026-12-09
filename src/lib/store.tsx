@@ -138,6 +138,7 @@ interface FacieStoreValue {
       checkIn?: string;
       checkOut?: string;
       guests?: number;
+      rooms?: number;
       propertyType?: StayPropertyType;
     }
   ) => Promise<{ result?: StaySearchResult; error?: string }>;
@@ -344,6 +345,7 @@ function useExpenseAndBookingActions(
         checkIn?: string;
         checkOut?: string;
         guests?: number;
+        rooms?: number;
         propertyType?: StayPropertyType;
       } = {}
     ): Promise<{ result?: StaySearchResult; error?: string }> => {

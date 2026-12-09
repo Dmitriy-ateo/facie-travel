@@ -196,6 +196,7 @@ export const searchStaysRef = makeFunctionReference<
     checkIn?: string;
     checkOut?: string;
     guests?: number;
+    rooms?: number;
     propertyType?: StayPropertyType;
   },
   StaySearchResult
@@ -563,6 +564,7 @@ export async function searchStaysViaConvex(
     checkIn?: string;
     checkOut?: string;
     guests?: number;
+    rooms?: number;
     propertyType?: StayPropertyType;
   }
 ): Promise<{ result?: StaySearchResult; error?: string }> {

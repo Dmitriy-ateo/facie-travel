@@ -1,0 +1,270 @@
+"use client";
+
+import "leaflet/dist/leaflet.css";
+import type * as LeafletTypes from "leaflet";
+import { Compass, MapPin, Plane } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { RankedStayCandidate, StayMapAnchor } from "@/lib/stay-decision";
+
+interface StayContextMapProps {
+  candidates: RankedStayCandidate[];
+  anchors: StayMapAnchor[];
+  selectedCandidateId: string | null;
+  hoveredCandidateId: string | null;
+  onSelectCandidate: (candidateId: string) => void;
+  onHoverCandidate: (candidateId: string | null) => void;
+}
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function formatPriceBadge(amount: number, currency: string): string {
+  const rounded = Math.round(amount);
+  const upper = currency.toUpperCase();
+  if (upper === "EUR") return `€${rounded}`;
+  if (upper === "USD") return `$${rounded}`;
+  if (upper === "GBP") return `£${rounded}`;
+  return `${rounded} ${upper}`;
+}
+
+function buildHotelPinHtml(
+  entry: RankedStayCandidate,
+  isSelected: boolean,
+  isHovered: boolean
+): string {
+  const { candidate } = entry;
+  const priceText = escapeHtml(formatPriceBadge(candidate.perPersonTotal, candidate.currency));
+  const bg =
+    isSelected
+      ? "#1f302c"
+      : candidate.fitStatus === "fits"
+        ? "#184f44"
+        : candidate.fitStatus === "close"
+          ? "#9a5d11"
+          : "#7f2920";
+  const border = isSelected || isHovered ? "2px solid #fdfcf9" : "1.5px solid rgba(255,255,255,0.9)";
+  const scale = isSelected ? "scale(1.12)" : isHovered ? "scale(1.07)" : "scale(1)";
+  const shadow =
+    isSelected || isHovered
+      ? "0 6px 14px rgba(31,48,44,0.32)"
+      : "0 2px 6px rgba(31,48,44,0.22)";
+
+  return `<div style="display:inline-flex;align-items:center;justify-content:center;padding:3px 8px;border-radius:9999px;background:${bg};color:#fdfcf9;font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap;border:${border};box-shadow:${shadow};transform:translate(-50%,-50%) ${scale};transition:transform 120ms ease;">${priceText}/pp</div>`;
+}
+
+function buildAnchorPinHtml(anchor: StayMapAnchor): string {
+  const label = escapeHtml(anchor.label);
+  const bg =
+    anchor.kind === "hub"
+      ? "#9c3b1e"
+      : anchor.kind === "schedule"
+        ? "#b7791f"
+        : "#1f302c";
+  const tag =
+    anchor.kind === "hub"
+      ? "Hub"
+      : anchor.kind === "schedule" && anchor.dayNumber
+        ? `D${anchor.dayNumber}`
+        : "Center";
+
+  return `<div title="${label}" style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:8px;background:#fdfcf9;color:#1f302c;font-size:10px;font-weight:600;white-space:nowrap;border:1.5px solid ${bg};box-shadow:0 2px 6px rgba(31,48,44,0.18);transform:translate(-50%,-50%);"><span style="display:inline-block;padding:1px 4px;border-radius:4px;background:${bg};color:#fdfcf9;font-size:9px;font-weight:700;">${escapeHtml(tag)}</span><span>${escapeHtml(anchor.label.slice(0, 22))}</span></div>`;
+}
+
+export function StayContextMap({
+  candidates,
+  anchors,
+  selectedCandidateId,
+  hoveredCandidateId,
+  onSelectCandidate,
+  onHoverCandidate,
+}: StayContextMapProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<LeafletTypes.Map | null>(null);
+  const layerGroupRef = useRef<LeafletTypes.LayerGroup | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+  const [includeHubsInBounds, setIncludeHubsInBounds] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function initMap() {
+      const container = containerRef.current;
+      if (!container || mapRef.current) return;
+
+      const L = (await import("leaflet")).default;
+      if (cancelled || !containerRef.current || mapRef.current) return;
+
+      const map = L.map(containerRef.current, {
+        zoomControl: true,
+        scrollWheelZoom: false,
+      });
+
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+        attribution: "&copy; OpenStreetMap &copy; CARTO",
+        maxZoom: 19,
+      }).addTo(map);
+
+      const group = L.layerGroup().addTo(map);
+      mapRef.current = map;
+      layerGroupRef.current = group;
+      setMapReady(true);
+    }
+
+    void initMap();
+
+    return () => {
+      cancelled = true;
+      setMapReady(false);
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+        layerGroupRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function syncMarkers() {
+      const map = mapRef.current;
+      const layerGroup = layerGroupRef.current;
+      if (!mapReady || !map || !layerGroup) return;
+
+      const L = (await import("leaflet")).default;
+      if (cancelled || !mapRef.current || !layerGroupRef.current) return;
+
+      layerGroup.clearLayers();
+      const boundsCoords: Array<[number, number]> = [];
+
+      anchors.forEach((anchor) => {
+        const icon = L.divIcon({
+          className: "facie-map-anchor-icon",
+          html: buildAnchorPinHtml(anchor),
+          iconSize: [0, 0],
+          iconAnchor: [0, 0],
+        });
+        const marker = L.marker([anchor.latitude, anchor.longitude], {
+          icon,
+          zIndexOffset: anchor.kind === "center" ? 200 : 150,
+        });
+        const subtitle = anchor.subtitle ? ` — ${escapeHtml(anchor.subtitle)}` : "";
+        marker.bindTooltip(`${escapeHtml(anchor.label)}${subtitle}`, {
+          direction: "top",
+          offset: [0, -10],
+        });
+        marker.addTo(layerGroup);
+
+        if (anchor.kind !== "hub" || includeHubsInBounds) {
+          boundsCoords.push([anchor.latitude, anchor.longitude]);
+        }
+      });
+
+      candidates.forEach((entry) => {
+        const { latitude, longitude, id, title } = entry.candidate;
+        if (typeof latitude !== "number" || typeof longitude !== "number") return;
+
+        const isSelected = id === selectedCandidateId;
+        const isHovered = id === hoveredCandidateId;
+        const icon = L.divIcon({
+          className: "facie-map-stay-icon",
+          html: buildHotelPinHtml(entry, isSelected, isHovered),
+          iconSize: [0, 0],
+          iconAnchor: [0, 0],
+        });
+        const marker = L.marker([latitude, longitude], {
+          icon,
+          zIndexOffset: isSelected ? 800 : isHovered ? 650 : 350,
+        });
+        const distLabel =
+          typeof entry.distanceToCenterKm === "number"
+            ? ` · ${entry.distanceToCenterKm} km from center`
+            : "";
+        marker.bindTooltip(`${escapeHtml(title)}${escapeHtml(distLabel)}`, {
+          direction: "top",
+          offset: [0, -10],
+        });
+        marker.on("click", () => onSelectCandidate(id));
+        marker.on("mouseover", () => onHoverCandidate(id));
+        marker.on("mouseout", () => onHoverCandidate(null));
+        marker.addTo(layerGroup);
+        boundsCoords.push([latitude, longitude]);
+      });
+
+      if (boundsCoords.length === 1) {
+        map.setView(boundsCoords[0], 14);
+      } else if (boundsCoords.length > 1) {
+        map.fitBounds(boundsCoords, { padding: [34, 34], maxZoom: 15 });
+      }
+    }
+
+    void syncMarkers();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    mapReady,
+    candidates,
+    anchors,
+    selectedCandidateId,
+    hoveredCandidateId,
+    includeHubsInBounds,
+    onSelectCandidate,
+    onHoverCandidate,
+  ]);
+
+  const hasHubs = anchors.some((a) => a.kind === "hub");
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-[#e3ddd2] bg-[#fdfcf9]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ebe6dc] bg-[#f8f6f1] px-3 py-2">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1f302c]">
+          <Compass className="h-3.5 w-3.5 text-[#3e8a7e]" />
+          <span>Trip Context Map</span>
+        </div>
+        {hasHubs && (
+          <button
+            type="button"
+            onClick={() => setIncludeHubsInBounds((prev) => !prev)}
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
+              includeHubsInBounds
+                ? "bg-[#9c3b1e] text-white"
+                : "border border-[#dfd8cc] bg-white text-[#4f5d59] hover:border-[#9c3b1e]"
+            }`}
+          >
+            <Plane className="h-3 w-3" />
+            {includeHubsInBounds ? "Showing transit hubs" : "Include transit hubs"}
+          </button>
+        )}
+      </div>
+
+      <div ref={containerRef} className="h-[340px] w-full bg-[#f4f1ea] lg:h-[460px]" />
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#ebe6dc] bg-[#f8f6f1] px-3 py-2 text-[11px] text-[#5c6a66]">
+        <span className="inline-flex items-center gap-1">
+          <span className="h-2 w-2 rounded-full bg-[#184f44]" />
+          Fits cap
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span className="h-2 w-2 rounded-full bg-[#9a5d11]" />
+          Close
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span className="h-2 w-2 rounded-full bg-[#7f2920]" />
+          Over cap
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <MapPin className="h-3 w-3 text-[#9c3b1e]" />
+          Hub / Schedule
+        </span>
+      </div>
+    </div>
+  );
+}

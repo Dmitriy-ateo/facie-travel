@@ -70,6 +70,11 @@ export interface StayCandidate {
   guestCapacity: number;
   freeCancellationUntil?: string;
   amenities: string[];
+  latitude?: number;
+  longitude?: number;
+  boardName?: string;
+  breakfastIncluded?: boolean;
+  isRefundable?: boolean;
   fitStatus: "fits" | "close" | "above";
   fitLabel: string;
   dealId: string;
