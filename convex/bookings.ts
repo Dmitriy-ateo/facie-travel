@@ -13,6 +13,7 @@ import {
   isAllowedPartnerRedirect,
   sanitizeHttpUrl,
 } from "./affiliateLinks";
+import { recordFunnelEventRef } from "./funnel";
 
 const upgradeAffiliateDealRef = makeFunctionReference<
   "action",
@@ -667,5 +668,18 @@ export const confirmStayBooking = appMutation({
       cardType: "ledger_update",
       createdAt: now,
     });
+
+    // Funnel: Monetization KPI counts trips with ≥1 AFFILIATE booking — direct/manual
+    // confirms are intentionally not recorded here.
+    if (booking.affiliateDealId) {
+      const trip = await ctx.db.get(args.tripId);
+      await ctx.runMutation(recordFunnelEventRef, {
+        step: "booking_confirmed",
+        tripId: args.tripId,
+        tripSlug: trip?.inviteSlug,
+        actorUserId: userId,
+        detail: booking.affiliateDealId.slice(0, 128),
+      });
+    }
   },
 });

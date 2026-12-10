@@ -217,15 +217,22 @@ export interface TripExpense {
 }
 
 export interface SettlementTransfer {
+  /** Stable `settle_${fromUserId}__${toUserId}` — deliberately amount-free so recomputes keep identity. */
   id: string;
+  /** Direction-aware registry key `${fromUserId}__${toUserId}` shared with the Convex `settlements` table. */
+  pairKey: string;
   fromUserId: string;
   fromName: string;
   toUserId: string;
   toName: string;
-  amount: number;
+  amount: number; // major units (display)
+  amountCents: number; // integer minor unit (canonical)
+  /** Amount snapshot recorded when the creditor confirmed receipt (amount drift never resets status). */
+  confirmedAmountCents?: number;
   currency: string;
   status: "pending" | "pending_confirmation" | "confirmed_received";
-  payLinkSlug: string;
+  /** Server registry slug backing `facie.to/pay` resolution; `undefined` until synced (link disabled). */
+  payLinkSlug?: string;
 }
 
 export interface TripMilestone {

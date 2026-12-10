@@ -1,12 +1,22 @@
+import {
+  computeMemberBalancesCents,
+  simplifyDebtsCents,
+  toEuros,
+} from "@convex/settlementMath";
 import type { SettlementTransfer, TripExpense, TripParticipant } from "./types";
 
 export interface MemberBalance {
   userId: string;
   name: string;
   initials: string;
-  totalPaid: number;
-  totalOwed: number;
+  totalPaid: number; // EUR (display)
+  totalOwed: number; // EUR (display)
   netBalance: number; // Positive = creditor (to be refunded), Negative = debtor (owes)
+  /**
+   * Integer minor unit — the canonical value (the euro fields are display-only).
+   * Optional only for hand-built values (e.g. tests); `computeMemberBalances` always sets it.
+   */
+  netBalanceCents?: number;
 }
 
 export type BalanceParticipant = Pick<
@@ -20,124 +30,80 @@ export type BalanceExpense = Pick<
 >;
 
 /**
- * Computes net balances per participant in integer cents (penny-conserving), respecting:
- * - Disputed expenses (excluded until resolved)
- * - Invalid / non-positive amounts (ignored)
- * - Duplicate tagged participant IDs (deduplicated)
- * - Mid-trip departures (members with leftAt < expense.incurredAt are excluded)
+ * Computes net balances per participant, delegating the penny-conserving integer-cent core
+ * to the shared `convex/settlementMath` module (single source of truth with the Convex
+ * settlement registry — client and server cannot drift).
+ *
+ * Respects: disputed expenses (excluded), invalid/non-positive amounts (ignored), duplicate
+ * tagged participant IDs (deduplicated), and mid-trip departures (leftAt < incurredAt).
+ * Guarantees `sum(netBalance) === 0` exactly.
  */
 export function computeMemberBalances(
   participants: BalanceParticipant[],
   expenses: BalanceExpense[]
 ): MemberBalance[] {
-  const paidCentsMap = new Map<string, number>();
-  const owedCentsMap = new Map<string, number>();
-
-  for (const p of participants) {
-    paidCentsMap.set(p.userId, 0);
-    owedCentsMap.set(p.userId, 0);
-  }
-
-  const participantById = new Map(participants.map((p) => [p.userId, p]));
-
-  for (const expense of expenses) {
-    if (expense.status === "disputed") continue;
-    if (!Number.isFinite(expense.amount) || expense.amount <= 0) continue;
-    if (!participantById.has(expense.payerId)) continue;
-
-    // Deduplicate and filter out any participant who departed before this expense was incurred
-    const seen = new Set<string>();
-    const eligibleIds: string[] = [];
-    for (const id of expense.taggedParticipantIds) {
-      if (seen.has(id)) continue;
-      seen.add(id);
-      const member = participantById.get(id);
-      if (!member) continue;
-      if (member.leftAt !== undefined && expense.incurredAt > member.leftAt) continue;
-      eligibleIds.push(id);
-    }
-
-    if (eligibleIds.length === 0) continue;
-
-    const totalCents = Math.round(expense.amount * 100);
-    paidCentsMap.set(expense.payerId, (paidCentsMap.get(expense.payerId) ?? 0) + totalCents);
-
-    // Penny-conserving integer split: distribute remainder cents deterministically
-    const baseShareCents = Math.floor(totalCents / eligibleIds.length);
-    let remainderCents = totalCents - baseShareCents * eligibleIds.length;
-
-    for (const id of eligibleIds) {
-      const extraCent = remainderCents > 0 ? 1 : 0;
-      if (remainderCents > 0) remainderCents -= 1;
-      owedCentsMap.set(id, (owedCentsMap.get(id) ?? 0) + baseShareCents + extraCent);
-    }
-  }
-
+  const cents = computeMemberBalancesCents(participants, expenses);
+  const byUserId = new Map(cents.map((b) => [b.userId, b]));
   return participants.map((p) => {
-    const paidCents = paidCentsMap.get(p.userId) ?? 0;
-    const owedCents = owedCentsMap.get(p.userId) ?? 0;
+    const row = byUserId.get(p.userId);
+    const netCents = row?.netBalanceCents ?? 0;
     return {
       userId: p.userId,
       name: p.name,
       initials: p.initials,
-      totalPaid: paidCents / 100,
-      totalOwed: owedCents / 100,
-      netBalance: (paidCents - owedCents) / 100,
+      totalPaid: toEuros(row?.totalPaidCents ?? 0),
+      totalOwed: toEuros(row?.totalOwedCents ?? 0),
+      netBalance: toEuros(netCents),
+      netBalanceCents: netCents,
     };
   });
 }
 
 /**
- * Greedy minimum-transaction debt simplification algorithm operating in integer cents.
- * Pairs largest debtor with largest creditor until all balances settle to €0.00.
+ * Greedy minimum-transaction debt simplification operating in integer cents (shared core).
+ *
+ * Transfer IDs are stable `settle_${from}__${to}` keys — deliberately WITHOUT the amount —
+ * so a 1-cent recompute never changes the ID or drops persisted status. `existingStatuses`
+ * (keyed by transfer id) and `existingSlugs` (keyed by pairKey) carry the registry state
+ * forward across recomputes.
  */
 export function simplifyDebts(
   balances: MemberBalance[],
   currency = "EUR",
-  existingStatuses?: Map<string, SettlementTransfer["status"]>
+  existingStatuses?: Map<string, SettlementTransfer["status"]>,
+  existingSlugs?: Map<string, string>
 ): SettlementTransfer[] {
-  const debtors = balances
-    .map((b) => ({ ...b, remainingCents: Math.round(-b.netBalance * 100) }))
-    .filter((b) => b.remainingCents >= 1)
-    .sort((a, b) => b.remainingCents - a.remainingCents);
+  const pairs = simplifyDebtsCents(
+    balances.map((b) => ({
+      userId: b.userId,
+      totalPaidCents: 0,
+      totalOwedCents: 0,
+      netBalanceCents:
+        b.netBalanceCents ?? Math.round((b.netBalance + Number.EPSILON) * 100),
+    }))
+  );
 
-  const creditors = balances
-    .map((b) => ({ ...b, remainingCents: Math.round(b.netBalance * 100) }))
-    .filter((b) => b.remainingCents >= 1)
-    .sort((a, b) => b.remainingCents - a.remainingCents);
+  const nameByUserId = new Map(balances.map((b) => [b.userId, b]));
 
-  const transfers: SettlementTransfer[] = [];
-  let i = 0;
-  let j = 0;
-
-  while (i < debtors.length && j < creditors.length) {
-    const debtor = debtors[i];
-    const creditor = creditors[j];
-    const transferCents = Math.min(debtor.remainingCents, creditor.remainingCents);
-
-    if (transferCents >= 1) {
-      const id = `settle_${debtor.userId}_to_${creditor.userId}`;
-      transfers.push({
-        id,
-        fromUserId: debtor.userId,
-        fromName: debtor.name,
-        toUserId: creditor.userId,
-        toName: creditor.name,
-        amount: transferCents / 100,
-        currency,
-        status: existingStatuses?.get(id) ?? "pending",
-        payLinkSlug: `${debtor.userId}-${creditor.userId}-${transferCents}`,
-      });
-    }
-
-    debtor.remainingCents -= transferCents;
-    creditor.remainingCents -= transferCents;
-
-    if (debtor.remainingCents < 1) i++;
-    if (creditor.remainingCents < 1) j++;
-  }
-
-  return transfers;
+  return pairs.map((pair) => {
+    const from = nameByUserId.get(pair.fromUserId);
+    const to = nameByUserId.get(pair.toUserId);
+    const id = `settle_${pair.pairKey}`;
+    const amount = toEuros(pair.amountCents);
+    return {
+      id,
+      pairKey: pair.pairKey,
+      fromUserId: pair.fromUserId,
+      fromName: from?.name ?? pair.fromUserId,
+      toUserId: pair.toUserId,
+      toName: to?.name ?? pair.toUserId,
+      amount,
+      amountCents: pair.amountCents,
+      currency,
+      status: existingStatuses?.get(id) ?? "pending",
+      payLinkSlug: existingSlugs?.get(pair.pairKey),
+    };
+  });
 }
 
 export function roundCurrency(value: number): number {

@@ -1,3 +1,4 @@
+import { validateSettlementTransition } from "@convex/settlementMath";
 import { computeBudgetConsensus, redactCardPanStrings } from "./consensus-math";
 import { computeMemberBalances, simplifyDebts } from "./debt-simplification";
 import type {
@@ -39,7 +40,12 @@ function recomputeSettlements(
       existingMap.set(id, status);
     }
   }
-  return simplifyDebts(balances, trip.currency, existingMap);
+  const slugMap = new Map(
+    trip.settlements
+      .filter((s): s is SettlementTransfer & { payLinkSlug: string } => s.payLinkSlug !== undefined)
+      .map((s) => [s.pairKey, s.payLinkSlug])
+  );
+  return simplifyDebts(balances, trip.currency, existingMap, slugMap);
 }
 
 /**
@@ -435,13 +441,15 @@ export function applySettlementTransition(
   if (!target) return trip;
 
   const isOrganizer = trip.organizerId === actorUserId;
-  const isValidTransition =
-    (target.status === "pending" &&
-      nextStatus === "pending_confirmation" &&
-      (target.fromUserId === actorUserId || isOrganizer)) ||
-    (target.status === "pending_confirmation" &&
-      nextStatus === "confirmed_received" &&
-      (target.toUserId === actorUserId || isOrganizer));
+  // Shared two-phase RBAC (single source of truth with the Convex settlement registry).
+  const isValidTransition = validateSettlementTransition(
+    target.status,
+    nextStatus,
+    actorUserId,
+    target.fromUserId,
+    target.toUserId,
+    isOrganizer
+  );
 
   if (!isValidTransition) {
     return trip;

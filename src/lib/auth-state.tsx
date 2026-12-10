@@ -22,6 +22,10 @@ export interface FacieAuthContextValue {
   userId: string | null;
   userEmail: string | null;
   userName: string | null;
+  /** Server-side payment handle from the user profile (null when unset). */
+  paymentHandle: string | null;
+  /** Server-side default currency from the user profile (null when unset). */
+  defaultCurrency: string | null;
   isLocalDemoAuth: boolean;
   requestEmailOtp: (email: string) => Promise<void>;
   verifyEmailOtp: (email: string, code: string) => Promise<void>;
@@ -64,6 +68,8 @@ export function ConvexBackedAuthProvider({ children }: { children: ReactNode }) 
   const userId = remoteMe?.userId ?? null;
   const userEmail = remoteMe?.email ?? sessionEmail;
   const userName = remoteMe?.name ?? null;
+  const paymentHandle = remoteMe?.paymentHandle ?? null;
+  const defaultCurrency = remoteMe?.currency ?? null;
 
   const requestEmailOtp = useCallback(
     async (email: string) => {
@@ -100,12 +106,14 @@ export function ConvexBackedAuthProvider({ children }: { children: ReactNode }) 
       userId,
       userEmail,
       userName,
+      paymentHandle,
+      defaultCurrency,
       isLocalDemoAuth: false,
       requestEmailOtp,
       verifyEmailOtp,
       signOut,
     }),
-    [isAuthenticated, isLoading, userId, userEmail, userName, requestEmailOtp, verifyEmailOtp, signOut]
+    [isAuthenticated, isLoading, userId, userEmail, userName, paymentHandle, defaultCurrency, requestEmailOtp, verifyEmailOtp, signOut]
   );
 
   return <FacieAuthContext.Provider value={value}>{children}</FacieAuthContext.Provider>;
@@ -148,6 +156,8 @@ export function LocalDemoAuthProvider({ children }: { children: ReactNode }) {
       userId: null,
       userEmail,
       userName: null,
+      paymentHandle: null,
+      defaultCurrency: null,
       isLocalDemoAuth: true,
       requestEmailOtp,
       verifyEmailOtp,

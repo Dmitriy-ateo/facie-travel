@@ -79,7 +79,8 @@ async function deleteStorageFileSafe(
 
 async function deleteSoloTripGraph(
   ctx: AppMutationCtx,
-  tripId: GenericId<"trips">
+  tripId: GenericId<"trips">,
+  authUserIdStr: string
 ): Promise<void> {
   const [
     participants,
@@ -90,6 +91,7 @@ async function deleteSoloTripGraph(
     expenses,
     messages,
     affiliateDeals,
+    settlements,
   ] = await Promise.all([
     ctx.db.query("trip_participants").withIndex("by_trip", (q) => q.eq("tripId", tripId)).collect(),
     ctx.db.query("bookings").withIndex("by_trip", (q) => q.eq("tripId", tripId)).collect(),
@@ -102,6 +104,7 @@ async function deleteSoloTripGraph(
       .withIndex("by_trip_and_scope", (q) => q.eq("tripId", tripId))
       .collect(),
     ctx.db.query("affiliate_deals").withIndex("by_trip", (q) => q.eq("tripId", tripId)).collect(),
+    ctx.db.query("settlements").withIndex("by_trip", (q) => q.eq("tripId", tripId)).collect(),
   ]);
 
   await Promise.all([
@@ -118,10 +121,20 @@ async function deleteSoloTripGraph(
     ...expenses,
     ...messages,
     ...affiliateDeals,
+    ...settlements,
   ]) {
     await ctx.db.delete(row._id);
   }
   await ctx.db.delete(tripId);
+
+  // A departing user's own payment profile row is erased with the auth records.
+  const profileRows = await ctx.db
+    .query("user_profiles")
+    .withIndex("by_user", (q) => q.eq("userId", authUserIdStr))
+    .collect();
+  for (const row of profileRows) {
+    await ctx.db.delete(row._id);
+  }
 }
 
 async function anonymizeSharedTripData(
@@ -216,33 +229,51 @@ async function deleteConvexAuthAccountData(
   await ctx.db.delete(userId);
 }
 
+export const SAFE_PAYMENT_HANDLE_PATTERN = /^[a-zA-Z0-9._-]{2,64}$/;
+
 /**
- * Returns the authenticated user's verified email and display name from Convex Auth's `users` table.
- * Returns null when unauthenticated.
+ * Returns the authenticated user's verified email, display name, and payment preferences
+ * (joined from `user_profiles`) from Convex Auth's `users` table. Returns null when unauthenticated.
  */
 export const getMe = appQuery({
   args: {},
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) return null;
-    const user = await ctx.db.get(userId);
+    const [user, profile] = await Promise.all([
+      ctx.db.get(userId),
+      ctx.db
+        .query("user_profiles")
+        .withIndex("by_user", (q) => q.eq("userId", String(userId)))
+        .first(),
+    ]);
     if (!user) return null;
 
     return {
       userId: String(userId),
       email: typeof user.email === "string" ? user.email : null,
       name: typeof user.name === "string" ? user.name : null,
+      paymentProvider: profile?.paymentProvider ?? null,
+      paymentHandle: profile?.paymentHandle ?? null,
+      currency: profile?.currency ?? null,
     };
   },
 });
 
 /**
- * Updates the authenticated user's display name in Convex Auth's `users` table.
- * Strictly scrubs potential card PANs and caps length to 60 characters.
+ * Updates the authenticated user's display name and payment preferences. The name is
+ * strictly scrubbed for card PANs (60-char cap); the payment handle is PAN-scrubbed,
+ * pattern-validated, and stored in `user_profiles` (non-custodial: it only powers the
+ * server-side `facie.to/pay` deep-link resolution).
  */
 export const updateMyProfile = appMutation({
   args: {
     name: v.string(),
+    paymentProvider: v.optional(
+      v.union(v.literal("revolut"), v.literal("wise"), v.literal("venmo"), v.literal("paypal"))
+    ),
+    paymentHandle: v.optional(v.string()),
+    currency: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
@@ -251,6 +282,41 @@ export const updateMyProfile = appMutation({
     }
     const clean = redactCardPanStrings(args.name.trim()).slice(0, 60);
     await ctx.db.patch(userId, { name: clean || undefined });
+
+    const cleanHandle = redactCardPanStrings(args.paymentHandle?.trim() || "").replace(
+      /^@/,
+      ""
+    );
+    if (args.paymentHandle !== undefined || args.paymentProvider !== undefined || args.currency !== undefined) {
+      if (
+        cleanHandle !== "" &&
+        !SAFE_PAYMENT_HANDLE_PATTERN.test(cleanHandle)
+      ) {
+        throw new Error(
+          "Payment handle must be 2-64 characters (letters, digits, dot, dash, underscore)."
+        );
+      }
+      const existing = await ctx.db
+        .query("user_profiles")
+        .withIndex("by_user", (q) => q.eq("userId", String(userId)))
+        .first();
+      const nextProvider = args.paymentProvider ?? existing?.paymentProvider ?? "revolut";
+      const nextHandle = cleanHandle || existing?.paymentHandle || "";
+      const nextCurrency = (args.currency?.trim().toUpperCase().slice(0, 3) ||
+        existing?.currency ||
+        "EUR");
+      const patch = {
+        paymentProvider: nextProvider,
+        paymentHandle: nextHandle,
+        currency: /^[A-Z]{3}$/.test(nextCurrency) ? nextCurrency : "EUR",
+        updatedAt: Date.now(),
+      };
+      if (existing) {
+        await ctx.db.patch(existing._id, patch);
+      } else {
+        await ctx.db.insert("user_profiles", { userId: String(userId), ...patch });
+      }
+    }
     if (clean) {
       const userIdStr = String(userId);
       const prefixStart = `${userIdStr}|`;
@@ -278,7 +344,16 @@ export const updateMyProfile = appMutation({
         }),
       ]);
     }
-    return { name: clean || null };
+    const finalProfile = await ctx.db
+      .query("user_profiles")
+      .withIndex("by_user", (q) => q.eq("userId", String(userId)))
+      .first();
+    return {
+      name: clean || null,
+      paymentProvider: finalProfile?.paymentProvider ?? "revolut",
+      paymentHandle: finalProfile?.paymentHandle ?? null,
+      currency: finalProfile?.currency ?? "EUR",
+    };
   },
 });
 
@@ -462,7 +537,7 @@ export const deleteMyAccount = appMutation({
         .withIndex("by_trip", (q) => q.eq("tripId", tripId))
         .collect();
       if (isSoloTripForUser(allParticipants, authUserIdStr, userKeySet)) {
-        await deleteSoloTripGraph(ctx, tripId);
+        await deleteSoloTripGraph(ctx, tripId, authUserIdStr);
         deletedSoloTrips += 1;
       } else {
         await anonymizeSharedTripData(ctx, tripId, authUserIdStr, userKeySet, now);

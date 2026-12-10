@@ -17,6 +17,7 @@ import {
   type AppQueryCtx,
 } from "./auth";
 import { generateConvexShortCode, isCompactShortCode } from "./shortCode";
+import { recordFunnelEventRef } from "./funnel";
 
 type AppDbReader = GenericDatabaseReader<DataModelFromSchemaDefinition<typeof schema>>;
 
@@ -422,6 +423,14 @@ export const createRoom = appMutation({
       createdAt: now,
     });
 
+    // Funnel: new room created (idempotent slug-reuse path above deliberately skips this).
+    await ctx.runMutation(recordFunnelEventRef, {
+      step: "room_created",
+      tripId,
+      tripSlug: cleanSlug,
+      actorUserId: userId,
+    });
+
     return tripId;
   },
 });
@@ -573,6 +582,14 @@ export const submitOnboarding = appMutation({
       destinationCandidates: recountedDestinations,
     });
 
+    // Funnel: quiz complete (Onboarding KPI; server-side dedup absorbs re-submissions).
+    await ctx.runMutation(recordFunnelEventRef, {
+      step: "quiz_submitted",
+      tripId: trip._id,
+      tripSlug: trip.inviteSlug,
+      actorUserId: userId,
+    });
+
     return trip._id;
   },
 });
@@ -617,7 +634,7 @@ export const lockPollWinner = appMutation({
     winningOptionId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    await assertOrganizerAccess(ctx, args.tripId);
+    const { userId } = await assertOrganizerAccess(ctx, args.tripId);
     const poll = await ctx.db.get(args.pollId);
     if (!poll || poll.tripId !== args.tripId || poll.status === "locked") {
       throw new Error("Poll cannot be locked.");
@@ -642,6 +659,17 @@ export const lockPollWinner = appMutation({
       content: `Consensus locked for "${poll.title}": ${winner.label}.`,
       cardType: "poll_resolved",
       createdAt: Date.now(),
+    });
+
+    // Funnel: Consensus KPI — the organizer's poll lock is the operative signal (no
+    // backend mutation currently flips `trips.status` to `consensus_reached`).
+    const trip = await ctx.db.get(args.tripId);
+    await ctx.runMutation(recordFunnelEventRef, {
+      step: "consensus_reached",
+      tripId: args.tripId,
+      tripSlug: trip?.inviteSlug,
+      actorUserId: userId,
+      detail: poll.category,
     });
   },
 });

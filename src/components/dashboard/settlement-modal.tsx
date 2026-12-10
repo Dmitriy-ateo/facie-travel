@@ -12,15 +12,9 @@ interface SettlementModalProps {
   expenses: TripExpense[];
   currentUserId: string;
   organizerId: string;
-  defaultPayHandle: string;
   onUpdateSettlement: (settlementId: string, status: SettlementTransfer["status"]) => void;
   onFlagDispute: (expenseId: string, note: string) => void;
   onResolveDispute: (expenseId: string) => void;
-}
-
-function deriveCreditorHandle(toName: string, isCurrentUser: boolean, defaultHandle: string) {
-  if (isCurrentUser && defaultHandle) return defaultHandle.replace(/^@/, "");
-  return toName.toLowerCase().replace(/[^a-z0-9]/g, "") || "facie";
 }
 
 export function SettlementModal({
@@ -30,7 +24,6 @@ export function SettlementModal({
   expenses,
   currentUserId,
   organizerId,
-  defaultPayHandle,
   onUpdateSettlement,
   onFlagDispute,
   onResolveDispute,
@@ -60,11 +53,11 @@ export function SettlementModal({
             transfers.map((tr) => {
               const canMarkPaid = tr.fromUserId === currentUserId || isOrganizer;
               const canConfirm = tr.toUserId === currentUserId || isOrganizer;
-              const payHandle = deriveCreditorHandle(
-                tr.toName,
-                tr.toUserId === currentUserId,
-                defaultPayHandle
-              );
+              // The pay link is resolved SERVER-SIDE from the settlement registry slug
+              // (facie.to/pay) — no client-supplied handle/amount is ever trusted.
+              const payLink = tr.payLinkSlug
+                ? `/api/pay/${encodeURIComponent(tr.payLinkSlug)}`
+                : null;
 
               return (
                 <div
@@ -100,15 +93,24 @@ export function SettlementModal({
                     <div className="flex items-center gap-2">
                       {tr.status === "pending" && canMarkPaid && (
                         <>
-                          <a
-                            href={`/api/pay/${encodeURIComponent(tr.payLinkSlug)}?provider=revolut&handle=${encodeURIComponent(payHandle)}&amount=${tr.amount.toFixed(2)}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-border-stone text-xs font-semibold text-on-surface hover:text-secondary inline-flex items-center gap-1"
-                          >
-                            <span>Revolut</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
+                          {payLink ? (
+                            <a
+                              href={payLink}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-border-stone text-xs font-semibold text-on-surface hover:text-secondary inline-flex items-center gap-1"
+                            >
+                              <span>Pay via Facie</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          ) : (
+                            <span
+                              title="This settlement is not synced to the registry yet — add your payment handle in Settings and reopen the room."
+                              className="px-2.5 py-1 rounded-lg bg-surface-container-low border border-border-stone text-xs font-semibold text-on-surface-variant inline-flex items-center gap-1"
+                            >
+                              <span>Link unavailable</span>
+                            </span>
+                          )}
                           <button
                             type="button"
                             onClick={() => onUpdateSettlement(tr.id, "pending_confirmation")}

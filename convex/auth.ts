@@ -11,6 +11,7 @@ import {
 } from "convex/server";
 import type { GenericId, ObjectType, PropertyValidators } from "convex/values";
 import { renderOtpVerificationEmail } from "./emailTemplates";
+import { redactCardPanStrings as redactCardPanStringsShared } from "./settlementMath";
 import type schema from "./schema";
 
 const ResendEmailOtp = Email({
@@ -262,7 +263,8 @@ export function maskParticipantBudgets<T extends { userId: string; budgetMaxPriv
 
 /**
  * Redacts potential 13-19 digit payment card PAN strings before Convex persistence.
+ * Delegates to the shared pure implementation (`convex/settlementMath.ts`).
  */
 export function redactCardPanStrings(input: string): string {
-  return input.replace(/\b(?:\d[ -]*?){13,19}\b/g, "[REDACTED-CARD]");
+  return redactCardPanStringsShared(input);
 }

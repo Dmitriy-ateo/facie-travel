@@ -11,7 +11,7 @@ import {
 } from "@/lib/debt-simplification";
 import { useFacieStore } from "@/lib/store";
 import { formatCurrencyAmount, formatCurrencyExact } from "@/lib/trip-card-display";
-import type { TripRoom } from "@/lib/types";
+import type { SettlementTransfer, TripRoom } from "@/lib/types";
 
 interface RoomRightRailProps {
   trip: TripRoom;
@@ -209,9 +209,21 @@ export function RoomRightRail({ trip }: RoomRightRailProps) {
     [trip.settlements]
   );
 
+  const existingSlugsMap = useMemo(
+    () =>
+      new Map(
+        trip.settlements
+          .filter(
+            (s): s is SettlementTransfer & { payLinkSlug: string } => s.payLinkSlug !== undefined
+          )
+          .map((s) => [s.pairKey, s.payLinkSlug])
+      ),
+    [trip.settlements]
+  );
+
   const transfers = useMemo(
-    () => simplifyDebts(balances, trip.currency, existingStatusMap),
-    [balances, trip.currency, existingStatusMap]
+    () => simplifyDebts(balances, trip.currency, existingStatusMap, existingSlugsMap),
+    [balances, trip.currency, existingStatusMap, existingSlugsMap]
   );
 
   const totalCommitted = useMemo(
@@ -274,7 +286,6 @@ export function RoomRightRail({ trip }: RoomRightRailProps) {
         expenses={trip.expenses}
         currentUserId={effectiveUserId}
         organizerId={trip.organizerId}
-        defaultPayHandle={currentUser.paymentHandle}
         onUpdateSettlement={(id, status) => updateSettlementStatus(trip.slug, id, status)}
         onFlagDispute={(id, note) => flagExpenseDispute(trip.slug, id, note)}
         onResolveDispute={(id) => resolveExpenseDispute(trip.slug, id)}

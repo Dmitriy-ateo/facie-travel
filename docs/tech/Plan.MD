@@ -5,9 +5,9 @@
 **Code Review Skill:** [SKILL.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/.agents/skills/code-review/SKILL.md)  
 **Affiliate Programs Tracker:** [affiliate-programs-tracker.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/affiliate-programs-tracker.md)  
 **Target Platform:** Next.js 15 PWA (Vercel) + Convex Backend (`aws-eu-west-1`) + Vercel AI Gateway  
-**Updated:** 2026-12-09  
+**Updated:** 2026-12-10  
 **Page & Tab Index:** [step_by_step_implementation_plan.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/step_by_step_implementation_plan.md) · `docs/tech/pages/`  
-**Status:** Phase 1, Cross-Device Canonical Auth, Facie Stays Whitelabel + SSO, Schedule Vertical Timeline, EU Legal/GDPR Compliance, and Affiliate Monetization Live in Production (`facie.name` / `facie.to`) — Active Sprint: Bookings Stay Selection Slices 1–5, Schedule/Transport Sync & Affiliate Wrappers
+**Status:** Phase 1, Cross-Device Canonical Auth, Facie Stays Whitelabel + SSO, Schedule Vertical Timeline, EU Legal/GDPR Compliance, and Affiliate Monetization Live in Production (`facie.name` / `facie.to`) · Shipped in repo (deploy gated on `CONVEX_TELEMETRY_SECRET` rollout): Server-Side Settlement Registry, Fail-Closed Telemetry, Funnel KPI Events, Server-Resolved `facie.to/pay` — Active Sprint: Bookings Stay Selection Slices 1–5, Schedule/Transport Sync & Affiliate Wrappers
 
 ---
 
@@ -15,7 +15,7 @@
 
 ```mermaid
 flowchart LR
-    P01["Phase 0 + Phase 1 + Affiliates/Legal\n(COMPLETED & LIVE)\nNext.js 15 PWA, Convex Production,\nStay Search Studio, Travelpayouts API,\nSchedule Slice 1, 86 Unit Tests + E2E"] --> P2["Active Sprint & Phase 2\n(NEXT)\nAwin/CJ Server Wrappers, Receipt OCR,\nDuffel Flights, Price-Drop Push, Live FX"]
+    P01["Phase 0 + Phase 1 + Affiliates/Legal\n(COMPLETED & LIVE)\nNext.js 15 PWA, Convex Production,\nStay Search Studio, Travelpayouts API,\nSchedule Slice 1, 109 Unit Tests + E2E"] --> P2["Active Sprint & Phase 2\n(NEXT)\nAwin/CJ Server Wrappers, Receipt OCR,\nDuffel Flights, Price-Drop Push, Live FX"]
     P2 --> P3["Phase 3: Scale & Monetization\nWhite-Label Checkout, Rec Engine,\nRegional Pay Matrix, SEO"]
 ```
 
@@ -27,7 +27,8 @@ flowchart LR
 - **Stay Search Studio, Facie Stays Whitelabel & SSO:** Live LiteAPI v3.0 production hotel search (`convex/staysSearch.ts`, `LITEAPI_API_KEY`), `https://stays.facie.name/` Whitelabel deep links with `HMAC-SHA256` Single Sign-On (`createWhitelabelSsoUrl`) for member-only CUG rates, branded multi-OTA compare pills, `<ExtraServicesStrip />` (Simbye + Klook), inline URL paste, shortlist voting, and side-by-side comparison table.
 - **Hybrid Affiliate Monetization (Server-Side + Consent-Gated Client):** Travelpayouts Partner Links API (`convex/travelpayouts.ts`, marker `818222`, TRS `613072`) live in Convex production **plus** consent-gated Travelpayouts Drive client script (`tpembars.com/NjEzMDcy.js?t=613072` via `NEXT_PUBLIC_TP_VERIFIED` + `<CookieConsentManager />`), direct OTA override hooks (`BOOKING_AFFILIATE_AID`, `VRBO_CAMREF`, `EXPEDIA_AFFCID`, `AGODA_CID`), and Awin (`3180044`) + CJ Affiliate applications tracked in `docs/tech/affiliate-programs-tracker.md` (Stay22 evaluated and removed in `67b67c3`).
 - **EU Legal Compliance & GDPR:** Dedicated `/imprint` (Slovenian `s.p.` operator disclosure), `/terms` (FTC affiliate & non-custodial disclosures), `/privacy`, docked EU ePrivacy `<CookieConsentManager />`, and self-service GDPR data export & account deletion (with shared-trip anonymization and storage cleanup).
-- **Pure Domain Logic, CI & E2E Gates:** `consensus-math.ts`, integer-cent `debt-simplification.ts`, `export-ics.ts`, `schedule-planner.ts`, `trip-reducers.ts`, `co-organizer.ts`, `convex-mapper.ts`, `staysSsoHelpers.ts`, **100 Vitest unit tests (13 test files)**, Playwright E2E suite (`e2e/core-flows.spec.ts`), GitHub Actions CI (`.github/workflows/ci.yml`), and **0 ESLint errors / 0 warnings**.
+- **Pure Domain Logic, CI & E2E Gates:** `consensus-math.ts`, integer-cent `debt-simplification.ts`, `export-ics.ts`, `schedule-planner.ts`, `trip-reducers.ts`, `co-organizer.ts`, `convex-mapper.ts`, `staysSsoHelpers.ts`, **109 Vitest unit tests (15 test files)**, Playwright E2E suite (`e2e/core-flows.spec.ts`), GitHub Actions CI (`.github/workflows/ci.yml`), and **0 ESLint errors / 0 warnings**.
+- **Security & Stability Hardening (shipped in repo 2026-12-10 — deploy gated):** Server-side settlement registry (`convex/settlements.ts` + `settlements`/`user_profiles` tables) with server-enforced two-phase RBAC, fail-closed telemetry HTTP routes (503 without secret, 401 on mismatch), funnel KPI events (`convex/funnel.ts`, all six plan-§11 steps with server-side dedup), server-resolved `facie.to/pay` (`/api/pay/:slug` — client `handle`/`amount` params removed, closing the phishing vector), and shared pure penny math (`convex/settlementMath.ts`, canonical PAN redaction) — 109 unit tests across 15 files incl. the cross-runtime PAN-parity gate. **HARD deploy prerequisite:** set `CONVEX_TELEMETRY_SECRET` to the identical value in Vercel **and** the Convex Dashboard before or with the deploy, then `npx convex deploy` (3 new tables); until then `/affiliate-deal`, `/affiliate-click`, `/settlement`, and all `facie.to/pay` resolutions return 503 (fail-closed) while static `/api/go` fallbacks keep working. Spec: [settlements-pay-links-and-telemetry.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/settlements-pay-links-and-telemetry.md).
 
 ---
 

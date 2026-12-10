@@ -4,7 +4,7 @@
 **Product Spec:** [vacation_planner_high_level_plan_v2.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/vacation_planner_high_level_plan_v2.md)  
 **Affiliate Tracker:** [affiliate-programs-tracker.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/affiliate-programs-tracker.md)  
 **Engineering Rules:** [AGENTS.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/AGENTS.md) · [convex/AGENTS.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/convex/AGENTS.md) · [src/AGENTS.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/src/AGENTS.md)  
-**Updated:** 2026-12-09
+**Updated:** 2026-12-10
 
 > This file is the **high-level implementation index** mirroring Facie Travel's exact Next.js App Router hierarchy. Open each linked page/tab doc for full user goals, current behavior, planned implementation slices, and privacy/security guardrails.
 
@@ -47,7 +47,7 @@
 - **Platform, Auth & Cross-Device Sync:** Next.js 15 PWA + Convex `aws-eu-west-1` + Email OTP; canonical `users._id` normalization (`convex/auth.ts`) so desktop and mobile logins share identical trips, plus Settings name propagation across rooms (`convex/users.ts`, `convex/trips.ts`).
 - **Stays Whitelabel, CUG & SSO:** Production `LITEAPI_API_KEY` + Nuitée Whitelabel (`https://stays.facie.name/`) with `createWhitelabelSsoUrl` External Auth magic-login handoff, CUG rate isolation (`AGENTS.md`), and `<ExtraServicesStrip />` (**Simbye** eSIM + **Klook**).
 - **Schedule Vertical Timeline (Slice 1) & Unified Shared Expenses:** Vertical Overview Spine + Hourly Day Detail (`08:00–22:00`) on Schedule; unified **Shared Expenses** right rail (`RoomRightRail`) across all 5 room tabs.
-- **EU Legal & GDPR:** `/imprint`, `/terms`, `/privacy` (covering affiliate networks, CUG, and SSO), `<CookieConsentManager />`, GDPR JSON Export & Account Deletion, and 100 unit tests (13 test files).
+- **EU Legal & GDPR:** `/imprint`, `/terms`, `/privacy` (covering affiliate networks, CUG, and SSO), `<CookieConsentManager />`, GDPR JSON Export & Account Deletion, and 109 unit tests (15 test files).
 
 ### Active Sprint (Next)
 1. **Bookings — Stay Selection Upgrade (Slices 1–5)** → Full spec in [bookings.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/pages/dashboard/rooms/bookings.md#L33-L73)
@@ -59,7 +59,8 @@
 2. **Transport Hubs & Schedule Auto-Sync** → Specs in [transport.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/pages/dashboard/rooms/transport.md#L27-L36) & [schedule.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/pages/dashboard/rooms/schedule.md#L30-L35)
    - Interactive arrival/departure hub coordinates feeding both Bookings Map pins and locked Day 1/transit/departure anchors on Schedule.
 3. **Ops & Affiliate Network Wrappers** → Tracker in [affiliate-programs-tracker.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/affiliate-programs-tracker.md)
-   - Configure `CONVEX_TELEMETRY_SECRET` in Vercel & Convex, resolve `/api/pay/[settlementId]` server-side from Convex, wire server-side Awin (`3180044`) / CJ Affiliate deep-link wrappers on partner approval, and complete Travelpayouts traffic-growth revalidation.
+   - **DONE (shipped in repo 2026-12-10, [spec](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/settlements-pay-links-and-telemetry.md)):** fail-closed `CONVEX_TELEMETRY_SECRET` auth on all custom Convex HTTP routes (503 without secret, 401 on mismatch); server-side `/api/pay/:slug` resolution from the `settlements` registry (client `handle`/`amount` params no longer read — phishing vector closed); funnel KPI events on all six plan-§11 steps. ⚠️ **Deploy-gated:** set the identical secret in Vercel **and** the Convex Dashboard before or with the deploy + `npx convex deploy` (3 new tables) — until then dynamic deal lookup, click telemetry, and `facie.to/pay` return 503 (static `/api/go` fallbacks still work).
+   - Remaining: wire server-side Awin (`3180044`) / CJ Affiliate deep-link wrappers on partner approval, and complete Travelpayouts traffic-growth revalidation.
 
 ### Phase 2 — Richness & Automation
 Detailed spec: [phase_2_richness_automation.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/phase_2_richness_automation.md)

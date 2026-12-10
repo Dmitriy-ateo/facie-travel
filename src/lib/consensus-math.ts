@@ -1,3 +1,4 @@
+import { redactCardPanStrings as redactCardPanStringsShared } from "@convex/settlementMath";
 import type { TripParticipant } from "./types";
 
 export interface BudgetConsensusResult {
@@ -123,14 +124,34 @@ export function computeDateOverlapHeatmap(
 }
 
 /**
+ * Strips Convex's legacy `userId|suffix` form (same normalization the server applies).
+ */
+export function canonicalUserId(raw: string | undefined): string {
+  if (!raw) return "";
+  const pipeIdx = raw.indexOf("|");
+  return pipeIdx >= 0 ? raw.slice(0, pipeIdx) : raw;
+}
+
+/**
+ * Identity comparison resilient to legacy `userId|suffix` forms on either side — the exact
+ * mismatch class that made `budgetVisibility` fall back to `currentUser.userId` for legacy rows.
+ */
+export function isSameUserId(a: string | undefined, b: string | undefined): boolean {
+  const left = canonicalUserId(a);
+  const right = canonicalUserId(b);
+  return Boolean(left && right && left === right);
+}
+
+/**
  * Strips private budgets for all participants except the logged-in user (strict UI + query guardrail).
+ * Compares canonical user IDs so legacy `userId|suffix` rows still resolve as "self".
  */
 export function maskRosterForViewer(
   participants: TripParticipant[],
   viewerUserId: string
 ): TripParticipant[] {
   return participants.map((p) => {
-    if (p.userId === viewerUserId) {
+    if (isSameUserId(p.userId, viewerUserId)) {
       return { ...p, budgetVisibility: "self" };
     }
     const { budgetMaxPrivate: _hidden, ...rest } = p;
@@ -144,7 +165,9 @@ export function maskRosterForViewer(
 
 /**
  * Redacts potential 13-19 digit payment card PAN strings from receipt OCR or chat text.
+ * Delegates to the shared pure implementation (`convex/settlementMath.ts`) so the client
+ * and every Convex runtime scrub with the exact same regex.
  */
 export function redactCardPanStrings(input: string): string {
-  return input.replace(/\b(?:\d[ -]*?){13,19}\b/g, "[REDACTED-CARD]");
+  return redactCardPanStringsShared(input);
 }

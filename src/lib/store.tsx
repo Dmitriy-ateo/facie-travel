@@ -20,7 +20,10 @@ import {
   createWhitelabelSsoUrlViaConvex,
   deleteMyAccountViaConvex,
   exportMyDataFromConvex,
+  fetchSettlementsFromConvex,
+  isConvexDocumentId,
   listMyTripsRef,
+  mergeSettlementsFromServer,
   searchStaysViaConvex,
   syncAddScheduleActivityToConvex,
   syncAddStayNoteToConvex,
@@ -36,12 +39,14 @@ import {
   syncOnboardingToConvex,
   syncPollLockToConvex,
   syncPollVoteToConvex,
-  syncProfileNameToConvex,
+  syncProfileToConvex,
   syncRemoveScheduleActivityToConvex,
   syncRemoveStayOptionToConvex,
   syncRestoreTripToConvex,
   syncRoomCreateToConvex,
   syncSaveStayOptionToConvex,
+  syncSettlementStatusToConvex,
+  syncSettlementsToConvex,
   syncToggleScheduleLockToConvex,
   syncToggleScheduleVoteToConvex,
   syncUpdateScheduleActivityToConvex,
@@ -238,7 +243,9 @@ function syncRemoteIdentity(
   isAuthenticated: boolean,
   remoteUserId: string | null,
   email: string | null,
-  remoteName: string | null
+  remoteName: string | null,
+  remotePaymentHandle: string | null,
+  remoteCurrency: string | null
 ): UserProfile {
   if (!isAuthenticated) {
     return {
@@ -251,6 +258,10 @@ function syncRemoteIdentity(
   }
   const nextUserId = remoteUserId || prev.userId;
   const nextEmail = email ?? prev.email;
+  // Server profile is canonical for payment prefs (a stored "" means "cleared",
+  // which must still override a stale local value — hence null vs. "" matters).
+  const nextPaymentHandle = remotePaymentHandle !== null ? remotePaymentHandle : prev.paymentHandle;
+  const nextCurrency = remoteCurrency !== null && remoteCurrency !== "" ? remoteCurrency : prev.defaultCurrency;
   const cleanRemote = remoteName?.trim();
   if (cleanRemote) {
     return {
@@ -259,9 +270,17 @@ function syncRemoteIdentity(
       email: nextEmail,
       name: cleanRemote,
       initials: computeInitials(cleanRemote),
+      paymentHandle: nextPaymentHandle,
+      defaultCurrency: nextCurrency,
     };
   }
-  return { ...prev, userId: nextUserId, email: nextEmail };
+  return {
+    ...prev,
+    userId: nextUserId,
+    email: nextEmail,
+    paymentHandle: nextPaymentHandle,
+    defaultCurrency: nextCurrency,
+  };
 }
 
 const HAS_CONVEX = Boolean(process.env.NEXT_PUBLIC_CONVEX_URL);
@@ -316,7 +335,8 @@ function useExpenseAndBookingActions(
   updateTrip: (slug: string, updater: (trip: TripRoom) => TripRoom) => void,
   findTrip: (slug: string) => TripRoom | undefined,
   convexRef: React.MutableRefObject<ConvexReactClient | null>,
-  actor: { userId: string; name: string }
+  actor: { userId: string; name: string },
+  refreshRoomSettlements: (slug: string) => void
 ) {
   const addCustomBooking = useCallback(
     (slug: string, booking: TripBooking, alsoLogExpense: boolean) => {
@@ -333,8 +353,9 @@ function useExpenseAndBookingActions(
         alsoLogExpense,
         sourceType: "custom_link",
       });
+      if (alsoLogExpense) refreshRoomSettlements(slug);
     },
-    [updateTrip, findTrip, convexRef]
+    [updateTrip, findTrip, convexRef, refreshRoomSettlements]
   );
 
   const searchStays = useCallback(
@@ -420,39 +441,52 @@ function useExpenseAndBookingActions(
     (slug: string, bookingId: string, input: ConfirmStayInput) => {
       updateTrip(slug, (trip) => applyConfirmStayBooking(trip, bookingId, input, actor));
       syncConfirmStayBookingToConvex(convexRef.current, findTrip(slug), bookingId, input);
+      if (input.alsoLogExpense) refreshRoomSettlements(slug);
     },
-    [updateTrip, findTrip, convexRef, actor]
+    [updateTrip, findTrip, convexRef, actor, refreshRoomSettlements]
   );
 
   const logExpense = useCallback(
     (slug: string, expense: Omit<TripExpense, "id" | "incurredAt" | "status">) => {
       updateTrip(slug, (trip) => applyExpenseLog(trip, expense));
       syncExpenseToConvex(convexRef.current, findTrip(slug), expense);
+      refreshRoomSettlements(slug);
     },
-    [updateTrip, findTrip, convexRef]
+    [updateTrip, findTrip, convexRef, refreshRoomSettlements]
   );
 
   const flagExpenseDispute = useCallback(
     (slug: string, expenseId: string, note: string) => {
       updateTrip(slug, (trip) => applyExpenseDispute(trip, expenseId, note, actor.userId));
       syncDisputeToConvex(convexRef.current, findTrip(slug), expenseId, note);
+      refreshRoomSettlements(slug);
     },
-    [updateTrip, actor.userId, findTrip, convexRef]
+    [updateTrip, actor.userId, findTrip, convexRef, refreshRoomSettlements]
   );
 
   const resolveExpenseDispute = useCallback(
     (slug: string, expenseId: string) => {
       updateTrip(slug, (trip) => applyExpenseDisputeResolution(trip, expenseId, actor.userId));
       syncDisputeToConvex(convexRef.current, findTrip(slug), expenseId);
+      refreshRoomSettlements(slug);
     },
-    [updateTrip, actor.userId, findTrip, convexRef]
+    [updateTrip, actor.userId, findTrip, convexRef, refreshRoomSettlements]
   );
 
   const updateSettlementStatus = useCallback(
     (slug: string, settlementId: string, status: SettlementTransfer["status"]) => {
+      // Optimistic local transition, then the server re-validates RBAC (forward-only)
+      // against the settlement registry keyed by stable `pairKey`.
       updateTrip(slug, (trip) => applySettlementTransition(trip, settlementId, status, actor.userId));
+      const target = findTrip(slug);
+      if (status === "pending_confirmation" || status === "confirmed_received") {
+        const pairKey = settlementId.startsWith("settle_")
+          ? settlementId.slice("settle_".length)
+          : settlementId;
+        syncSettlementStatusToConvex(convexRef.current, target, pairKey, status);
+      }
     },
-    [updateTrip, actor.userId]
+    [updateTrip, findTrip, convexRef, actor.userId]
   );
 
   return {
@@ -477,14 +511,17 @@ function useRoomInteractionActions(
   updateTrip: (slug: string, updater: (trip: TripRoom) => TripRoom) => void,
   findTrip: (slug: string) => TripRoom | undefined,
   convexRef: React.MutableRefObject<ConvexReactClient | null>,
-  currentUser: UserProfile
+  currentUser: UserProfile,
+  refreshRoomSettlements: (slug: string) => void
 ) {
   const submitMemberOnboarding = useCallback(
     (slug: string, participant: TripParticipant, customDestinations: string[] = []) => {
       updateTrip(slug, (trip) => applyMemberOnboarding(trip, participant, customDestinations));
+      // New/changed roster re-splits the ledger — refresh the settlement registry.
+      refreshRoomSettlements(slug);
       return syncOnboardingToConvex(convexRef.current, slug, participant, customDestinations);
     },
-    [updateTrip, convexRef]
+    [updateTrip, convexRef, refreshRoomSettlements]
   );
 
   const voteOnPoll = useCallback(
@@ -720,13 +757,21 @@ function buildLocalGdprExport(trips: TripRoom[], currentUser: UserProfile): Gdpr
 }
 
 export function FacieStoreProvider({ children }: { children: ReactNode }) {
-  const { isAuthenticated, userId: authUserId, userEmail, userName } = useFacieAuth();
+  const {
+    isAuthenticated,
+    userId: authUserId,
+    userEmail,
+    userName,
+    paymentHandle: remotePaymentHandle,
+    defaultCurrency: remoteCurrency,
+  } = useFacieAuth();
   const [trips, setTrips] = useState<TripRoom[]>([]);
   const [currentUser, setCurrentUser] = useState<UserProfile>(DEFAULT_USER);
   const [hasLiveRemote, setHasLiveRemote] = useState(false);
   const [isTripsLoading, setIsTripsLoading] = useState(HAS_CONVEX);
   const convexRef = useRef<ConvexReactClient | null>(null);
   const tripsRef = useRef<TripRoom[]>(trips);
+  const settlementsFetchedRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     tripsRef.current = trips;
@@ -734,9 +779,17 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setCurrentUser((prev) =>
-      syncRemoteIdentity(prev, isAuthenticated, authUserId, userEmail, userName)
+      syncRemoteIdentity(
+        prev,
+        isAuthenticated,
+        authUserId,
+        userEmail,
+        userName,
+        remotePaymentHandle,
+        remoteCurrency
+      )
     );
-  }, [isAuthenticated, authUserId, userEmail, userName]);
+  }, [isAuthenticated, authUserId, userEmail, userName, remotePaymentHandle, remoteCurrency]);
 
   const handleClientReady = useCallback((client: ConvexReactClient | null) => {
     convexRef.current = client;
@@ -745,9 +798,48 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   const handleRemoteTrips = useCallback((remoteTrips: TripRoom[]) => {
     setHasLiveRemote(true);
     setTrips(remoteTrips);
+    // Hydrate each live room's settlement registry (status + pay-link slug) once per
+    // session per room; subsequent ledger changes refresh via the sync mutations.
+    for (const remote of remoteTrips) {
+      if (!isConvexDocumentId(remote.convexId) || settlementsFetchedRef.current.has(remote.convexId as string)) {
+        continue;
+      }
+      settlementsFetchedRef.current.add(remote.convexId as string);
+      void fetchSettlementsFromConvex(convexRef.current, remote).then((views) => {
+        if (!views) return;
+        setTrips((prev) =>
+          prev.map((t) =>
+            matchesTripKey(t, remote.slug)
+              ? { ...t, settlements: mergeSettlementsFromServer(t, views) }
+              : t
+          )
+        );
+      });
+    }
   }, []);
 
   const findTrip = useCallback((slug: string) => tripsRef.current.find((t) => matchesTripKey(t, slug)), []);
+
+  const updateTrip = useCallback((slug: string, updater: (trip: TripRoom) => TripRoom) => {
+    setTrips((prev) => {
+      const next = prev.map((t) => (matchesTripKey(t, slug) ? updater(t) : t));
+      if (!HAS_CONVEX) saveToStorage(STORAGE_KEY, next);
+      return next;
+    });
+  }, []);
+
+  const refreshRoomSettlements = useCallback(
+    (slug: string) => {
+      const target = tripsRef.current.find((t) => matchesTripKey(t, slug));
+      syncSettlementsToConvex(convexRef.current, target, (views) =>
+        updateTrip(slug, (trip) => ({
+          ...trip,
+          settlements: mergeSettlementsFromServer(trip, views),
+        }))
+      );
+    },
+    [updateTrip]
+  );
 
   useEffect(() => {
     const { trips: storedTrips, prefs } = readInitialLocalState();
@@ -768,13 +860,14 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
 
   const updateUserPreferences = useCallback(
     (prefs: { name?: string; paymentHandle: string; defaultCurrency: string }) => {
+      const cleanHandle = prefs.paymentHandle.trim();
       setCurrentUser((prev) => {
         const cleanName = prefs.name !== undefined ? prefs.name.trim() || "Your friend" : prev.name;
         const next = {
           ...prev,
           name: cleanName,
           initials: computeInitials(cleanName),
-          paymentHandle: prefs.paymentHandle.trim(),
+          paymentHandle: cleanHandle,
           defaultCurrency: prefs.defaultCurrency || prev.defaultCurrency,
         };
         saveToStorage(USER_PREFS_KEY, {
@@ -786,19 +879,17 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
       });
       if (prefs.name !== undefined) {
         const remoteName = prefs.name.trim() === "Your friend" ? "" : prefs.name.trim();
-        syncProfileNameToConvex(convexRef.current, remoteName);
+        // Server profile sync (name + payment handle + currency). An empty currency keeps
+        // the server-side value; the settings form always sends a valid code.
+        syncProfileToConvex(convexRef.current, {
+          name: remoteName,
+          paymentHandle: cleanHandle,
+          currency: prefs.defaultCurrency,
+        });
       }
     },
     []
   );
-
-  const updateTrip = useCallback((slug: string, updater: (trip: TripRoom) => TripRoom) => {
-    setTrips((prev) => {
-      const next = prev.map((t) => (matchesTripKey(t, slug) ? updater(t) : t));
-      if (!HAS_CONVEX) saveToStorage(STORAGE_KEY, next);
-      return next;
-    });
-  }, []);
 
   const createRoomFromOrganizerSetup = useCallback((room: TripRoom) => {
     setTrips((prev) => {
@@ -869,8 +960,20 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     () => ({ userId: currentUser.userId, name: currentUser.name }),
     [currentUser.userId, currentUser.name]
   );
-  const roomActions = useRoomInteractionActions(updateTrip, findTrip, convexRef, currentUser);
-  const bookingActions = useExpenseAndBookingActions(updateTrip, findTrip, convexRef, actor);
+  const roomActions = useRoomInteractionActions(
+    updateTrip,
+    findTrip,
+    convexRef,
+    currentUser,
+    refreshRoomSettlements
+  );
+  const bookingActions = useExpenseAndBookingActions(
+    updateTrip,
+    findTrip,
+    convexRef,
+    actor,
+    refreshRoomSettlements
+  );
   const scheduleActions = useScheduleActions(updateTrip, findTrip, convexRef, actor);
   const getTripBySlug = useCallback((slug: string) => trips.find((t) => matchesTripKey(t, slug)), [trips]);
   const syncMode: "convex" | "local" = HAS_CONVEX && hasLiveRemote ? "convex" : "local";

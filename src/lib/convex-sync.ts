@@ -1,6 +1,7 @@
 import type { ConvexReactClient } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import type { GdprExportData } from "@convex/gdprHelpers";
+import type { SettlementView } from "@convex/settlements";
 import type { StayPropertyType, StaySearchResult } from "./affiliate/types";
 import type { ConvexRoomSnapshot } from "./convex-mapper";
 import type { ScheduleActivityInput, ScheduleActivityPatch } from "./schedule-planner";
@@ -9,6 +10,7 @@ import type {
   DestinationCandidate,
   ScheduleCategory,
   ScheduleSlot,
+  SettlementTransfer,
   TravelWindow,
   TripExpense,
   TripParticipant,
@@ -40,6 +42,9 @@ export interface ConvexUserProfile {
   userId: string;
   email: string | null;
   name: string | null;
+  paymentProvider: "revolut" | "wise" | "venmo" | "paypal" | null;
+  paymentHandle: string | null;
+  currency: string | null;
 }
 
 export const getMeRef = makeFunctionReference<
@@ -50,8 +55,18 @@ export const getMeRef = makeFunctionReference<
 
 export const updateMyProfileRef = makeFunctionReference<
   "mutation",
-  { name: string },
-  { name: string | null }
+  {
+    name: string;
+    paymentProvider?: "revolut" | "wise" | "venmo" | "paypal";
+    paymentHandle?: string;
+    currency?: string;
+  },
+  {
+    name: string | null;
+    paymentProvider: "revolut" | "wise" | "venmo" | "paypal";
+    paymentHandle: string | null;
+    currency: string;
+  }
 >("users:updateMyProfile");
 
 export const exportMyDataRef = makeFunctionReference<
@@ -299,12 +314,132 @@ export const confirmStayBookingRef = makeFunctionReference<
   void
 >("bookings:confirmStayBooking");
 
+export const getSettlementsRef = makeFunctionReference<
+  "query",
+  { tripId: string },
+  SettlementView[]
+>("settlements:getSettlements");
+
+export const syncSettlementsRef = makeFunctionReference<
+  "mutation",
+  { tripId: string },
+  SettlementView[]
+>("settlements:syncSettlements");
+
+export const setSettlementStatusRef = makeFunctionReference<
+  "mutation",
+  {
+    tripId: string;
+    pairKey: string;
+    nextStatus: "pending_confirmation" | "confirmed_received";
+  },
+  {
+    pairKey: string;
+    status: "pending_confirmation" | "confirmed_received";
+    amountCents: number;
+    slug: string;
+  }
+>("settlements:setSettlementStatus");
+
+export const trackInviteOpenRef = makeFunctionReference<
+  "mutation",
+  { inviteSlug: string },
+  void
+>("funnel:trackInviteOpen");
+
+/**
+ * Replaces a room's computed settlements with the canonical server registry view
+ * (status + slug + confirmed amount merged by stable `pairKey` on the server).
+ * Roster names win over registry names so display renames stay fresh.
+ */
+export function mergeSettlementsFromServer(
+  trip: TripRoom,
+  views: readonly SettlementView[]
+): SettlementTransfer[] {
+  const nameByUserId = new Map(trip.participants.map((p) => [p.userId, p.name]));
+  return views.map((view) => ({
+    id: `settle_${view.pairKey}`,
+    pairKey: view.pairKey,
+    fromUserId: view.fromUserId,
+    fromName: nameByUserId.get(view.fromUserId) ?? view.fromName,
+    toUserId: view.toUserId,
+    toName: nameByUserId.get(view.toUserId) ?? view.toName,
+    amount: view.amountCents / 100,
+    amountCents: view.amountCents,
+    confirmedAmountCents: view.confirmedAmountCents,
+    currency: view.currency,
+    status: view.status,
+    payLinkSlug: view.slug,
+  }));
+}
+
 /**
  * Local seed/demo IDs start with prefixes like `trip_`, `poll_`, `exp_`.
  * Real Convex document IDs are opaque base32 strings without underscores.
  */
 export function isConvexDocumentId(id: string | undefined): id is string {
   return Boolean(id && /^[a-z0-9]{16,40}$/i.test(id));
+}
+
+/**
+ * Fires the server-side settlement sync (fire-and-forget) and adopts the canonical
+ * registry list the mutation returns. No-op in seed/demo mode (no live Convex room).
+ */
+export function syncSettlementsToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  onSynced: (views: SettlementView[]) => void
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId)) return;
+  void client
+    .mutation(syncSettlementsRef, { tripId: trip.convexId })
+    .then(onSynced)
+    .catch(() => undefined);
+}
+
+/**
+ * Server-side two-phase settlement transition (RBAC re-validated on the backend).
+ * Fire-and-forget: the local reducer has already applied the same transition optimistically.
+ */
+export function syncSettlementStatusToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  pairKey: string,
+  nextStatus: "pending_confirmation" | "confirmed_received"
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId)) return;
+  void client
+    .mutation(setSettlementStatusRef, { tripId: trip.convexId, pairKey, nextStatus })
+    .catch(() => undefined);
+}
+
+/**
+ * Invites the join page: records `invite_opened` once (server-side 1 h dedup absorbs
+ * `useQuery` refires). Fire-and-forget telemetry only.
+ */
+export function syncInviteOpenToConvex(
+  client: ConvexReactClient | null,
+  inviteSlug: string
+): void {
+  if (!client || !inviteSlug) return;
+  void client.mutation(trackInviteOpenRef, { inviteSlug }).catch(() => undefined);
+}
+
+/**
+ * One-shot read of the server settlement registry for a room (used to hydrate status +
+ * slug on room load). Resolves `null` in seed/demo mode or on failure so callers can
+ * fall back to locally computed settlements.
+ */
+export async function fetchSettlementsFromConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined
+): Promise<SettlementView[] | null> {
+  if (!client || !isConvexDocumentId(trip?.convexId)) return null;
+  try {
+    return await client.query(getSettlementsRef, { tripId: trip.convexId });
+  } catch {
+    return null;
+  }
 }
 
 export function syncRoomCreateToConvex(
@@ -431,12 +566,18 @@ export function syncDisputeToConvex(
   }
 }
 
-export function syncProfileNameToConvex(
+export function syncProfileToConvex(
   client: ConvexReactClient | null,
-  name: string
+  prefs: { name: string; paymentHandle?: string; currency?: string }
 ): void {
   if (!client) return;
-  void client.mutation(updateMyProfileRef, { name }).catch(() => undefined);
+  void client
+    .mutation(updateMyProfileRef, {
+      name: prefs.name,
+      paymentHandle: prefs.paymentHandle,
+      currency: prefs.currency,
+    })
+    .catch(() => undefined);
 }
 
 export function syncDeleteTripToConvex(

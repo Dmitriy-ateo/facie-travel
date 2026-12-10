@@ -264,7 +264,8 @@ export default defineSchema({
       )
     ),
     priceCheckedAt: v.optional(v.number()),
-    metadata: v.optional(v.any()),
+    // Intentionally an empty object (no writer exists): documents "no untyped free-form data here".
+    metadata: v.optional(v.object({})),
     createdAt: v.number(),
   })
     .index("by_trip", ["tripId"])
@@ -357,4 +358,59 @@ export default defineSchema({
     targetUrl: v.string(),
     clickedAt: v.number(),
   }).index("by_deal", ["dealId"]),
+
+  // Per-user payment preferences (non-custodial handles; powers server-side facie.to/pay resolution)
+  user_profiles: defineTable({
+    userId: v.string(),
+    paymentProvider: v.union(
+      v.literal("revolut"),
+      v.literal("wise"),
+      v.literal("venmo"),
+      v.literal("paypal")
+    ),
+    paymentHandle: v.string(),
+    currency: v.string(),
+    updatedAt: v.number(),
+  }).index("by_user", ["userId"]),
+
+  // Server-side settlement registry: stable pairKey + high-entropy slug, integer cents
+  settlements: defineTable({
+    tripId: v.id("trips"),
+    pairKey: v.string(),
+    fromUserId: v.string(),
+    toUserId: v.string(),
+    amountCents: v.number(),
+    confirmedAmountCents: v.optional(v.number()),
+    currency: v.string(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("pending_confirmation"),
+      v.literal("confirmed_received"),
+      v.literal("superseded")
+    ),
+    slug: v.string(),
+    updatedAt: v.number(),
+  })
+    .index("by_trip", ["tripId"])
+    .index("by_trip_pair", ["tripId", "pairKey"])
+    .index("by_slug", ["slug"]),
+
+  // Funnel / conversion measurement (plan §11 KPIs); recorded server-side only
+  funnel_events: defineTable({
+    step: v.union(
+      v.literal("invite_opened"),
+      v.literal("room_created"),
+      v.literal("quiz_submitted"),
+      v.literal("consensus_reached"),
+      v.literal("booking_confirmed"),
+      v.literal("settlement_done")
+    ),
+    tripId: v.id("trips"),
+    tripSlug: v.optional(v.string()),
+    actorUserId: v.optional(v.string()),
+    detail: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_step_trip", ["step", "tripId"])
+    .index("by_created", ["createdAt"]),
 });

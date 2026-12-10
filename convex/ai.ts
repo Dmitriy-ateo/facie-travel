@@ -8,6 +8,7 @@ import {
   type DealToPersist,
   type StaySearchOutput,
 } from "./staysSearch";
+import { redactCardPanStrings } from "./settlementMath";
 
 interface AnonymizedRoomContext {
   tripSlug: string;
@@ -99,8 +100,12 @@ interface GatewayResponse {
   }>;
 }
 
+/**
+ * Delegates to the shared pure PAN redaction (`convex/settlementMath.ts`) so the AI
+ * runtime, the Convex mutations, and the client never diverge on the scrubbing regex.
+ */
 function redactPan(input: string): string {
-  return input.replace(/\b(?:\d[ -]*?){13,19}\b/g, "[REDACTED-CARD]");
+  return redactCardPanStrings(input);
 }
 
 function stripFaciePrefix(input: string): string {

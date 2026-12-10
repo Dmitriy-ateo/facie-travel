@@ -1,13 +1,17 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useConvex, useQuery } from "convex/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PlaneTakeoff } from "lucide-react";
 import { PublicFooter, PublicHeader } from "@/components/layout/public-chrome";
 import { InviteeChatDialog } from "@/components/onboarding/invitee-chat-dialog";
-import { getInvitePreviewRef, type InvitePreviewPayload } from "@/lib/convex-sync";
+import {
+  getInvitePreviewRef,
+  syncInviteOpenToConvex,
+  type InvitePreviewPayload,
+} from "@/lib/convex-sync";
 import { formatHostDisplayName, formatHostFirstName } from "@/lib/invitee-agent";
 import { useFacieStore } from "@/lib/store";
 import type { TripRoom } from "@/lib/types";
@@ -79,8 +83,19 @@ function ConvexInviteLoader({
   slug: string;
   onRender: (trip: TripRoom | null, loading: boolean) => React.ReactNode;
 }) {
+  const convex = useConvex();
   const preview = useQuery(getInvitePreviewRef, slug ? { inviteSlug: slug } : "skip");
   const mapped = useMemo(() => (preview ? mapPreviewToTripRoom(preview) : null), [preview]);
+
+  // Funnel (Acquisition KPI): record `invite_opened` once per invite load — the server
+  // applies a 1 h dedup window, so `useQuery` refires cannot inflate the count.
+  const trackedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!preview || trackedRef.current === preview.inviteSlug) return;
+    trackedRef.current = preview.inviteSlug;
+    syncInviteOpenToConvex(convex, preview.inviteSlug || slug);
+  }, [preview, convex, slug]);
+
   return <>{onRender(mapped, preview === undefined)}</>;
 }
 
