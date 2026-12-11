@@ -6,6 +6,14 @@ import { Compass, MapPin, Plane } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { RankedStayCandidate, StayMapAnchor } from "@/lib/stay-decision";
 
+// Keyless OpenStreetMap tiles by default. Set NEXT_PUBLIC_MAP_TILE_URL (and optionally
+// NEXT_PUBLIC_MAP_TILE_ATTRIBUTION) to use a keyed provider such as MapTiler or Stadia.
+const DEFAULT_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const DEFAULT_TILE_ATTRIBUTION = "&copy; OpenStreetMap contributors";
+const MAP_TILE_URL = process.env.NEXT_PUBLIC_MAP_TILE_URL || DEFAULT_TILE_URL;
+const MAP_TILE_ATTRIBUTION =
+  process.env.NEXT_PUBLIC_MAP_TILE_ATTRIBUTION || DEFAULT_TILE_ATTRIBUTION;
+
 interface StayContextMapProps {
   candidates: RankedStayCandidate[];
   anchors: StayMapAnchor[];
@@ -122,8 +130,8 @@ export function StayContextMap({
         scrollWheelZoom: false,
       });
 
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-        attribution: "&copy; OpenStreetMap &copy; CARTO",
+      L.tileLayer(MAP_TILE_URL, {
+        attribution: MAP_TILE_ATTRIBUTION,
         maxZoom: 19,
       }).addTo(map);
 

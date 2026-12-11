@@ -29,7 +29,7 @@ Interactive group accommodation finder, trip-context comparison studio, collabor
 
 - **Stay Selection Studio (Slices 1 & 2 Shipped · 2026-12-09):**
   - **Smart Fit, Rooms & Decision Filters:** LiteAPI fetches up to 25 hotels and ranks top 15 results across `Best Fit` / `Lowest Price` / `Top Rated` / `Closest` sort modes, quick toggles (`Within group cap`, `Free cancellation`, `Breakfast included`, `8.5+ rated`), explicit `Guests` + `Rooms` controls (`1–10` rooms distributed across LiteAPI `occupancies` & Whitelabel URLs), Budget Headroom Bars, exact free-cancellation dates, Breakfast badges, and Smart Pick labels (`Best Value`, `Top Rated`, `Most Flexible`, `Closest`).
-  - **Minimalist Trip Context Map (`StayContextMap`):** Warm CartoDB Positron Leaflet map paired in a toggleable `List` / `Split Map` (`Map` on mobile) view showing color-coded hotel price pills, Arrival/Departure transit hubs, city center, Schedule day stops, haversine distance to center (`km`), an optional `"Include transit hubs"` zoom toggle, and bidirectional hover/click scroll sync.
+  - **Minimalist Trip Context Map (`StayContextMap`):** Leaflet map using keyless OpenStreetMap tiles by default (CARTO basemaps now require an API key; override via `NEXT_PUBLIC_MAP_TILE_URL` / `NEXT_PUBLIC_MAP_TILE_ATTRIBUTION`, see `.env.example`) paired in a toggleable `List` / `Split Map` (`Map` on mobile) view showing color-coded hotel price pills, Arrival/Departure transit hubs, city center, Schedule day stops, haversine distance to center (`km`), an optional `"Include transit hubs"` zoom toggle, and bidirectional hover/click scroll sync.
 
 ---
 
@@ -39,7 +39,7 @@ Interactive group accommodation finder, trip-context comparison studio, collabor
 - Implemented in `src/lib/stay-decision.ts`, `src/components/dashboard/bookings/stay-search-filters.tsx`, `src/components/dashboard/bookings/stay-search-drawer.tsx`, and `convex/staysSearch.ts` (`limit=25` / top 15, sort modes, decision toggles, explicit `Rooms` selector with even adult splitting, Budget Headroom Bar, exact `Free cancel until` & `Breakfast included` pills).
 
 ### Slice 2 — Minimalist Trip Context Map (Done · 2026-12-09)
-- Implemented in `src/components/dashboard/bookings/stay-context-map.tsx` and `src/lib/stay-decision.ts` using client-only Leaflet + CartoDB Positron tiles, HTML-escaped marker icons (`Fits cap` / `Close` / `Over cap` price pills, Hub/Center/Schedule pins), haversine distances, optional hub bounds fitting, and card-to-map hover/click scroll synchronization.
+- Implemented in `src/components/dashboard/bookings/stay-context-map.tsx` and `src/lib/stay-decision.ts` using client-only Leaflet + OpenStreetMap tiles (configurable via env), HTML-escaped marker icons (`Fits cap` / `Close` / `Over cap` price pills, Hub/Center/Schedule pins), haversine distances, optional hub bounds fitting, and card-to-map hover/click scroll synchronization.
 
 ### Slice 3 — "Why Pick This" Decision Cards & Instant Quick-Compare (Priority 2)
 - **Automated Smart Pick Badges:** Highlight clear standouts (`Best Value`, `Top Rated`, `Most Flexible`, `Closest to Plans`).
