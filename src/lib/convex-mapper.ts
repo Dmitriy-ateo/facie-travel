@@ -124,6 +124,7 @@ export interface ConvexRoomSnapshot {
     totalCost: number;
     currency: string;
     paidByUserId?: string;
+    linkedExpenseId?: string;
     freeCancellationUntil?: number;
     affiliateDealId?: string;
     qrCodeData?: string;
@@ -223,6 +224,8 @@ const VALID_CARD_TYPES = new Set<NonNullable<TripMessage["cardType"]>>([
   "ledger_update",
   "group_intro",
   "stay_search_results",
+  "booking_action",
+  "expense_action",
 ]);
 
 export function normalizeConvexUserId(raw: string | undefined): string {
@@ -364,6 +367,7 @@ function mapBookings(
       })),
       priceCheckedAt: b.priceCheckedAt,
       qrCodeData: b.qrCodeData,
+      linkedExpenseId: b.linkedExpenseId ? b.linkedExpenseId.slice(0, 64) : undefined,
     };
   });
 }

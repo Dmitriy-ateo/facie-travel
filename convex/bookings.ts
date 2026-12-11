@@ -21,6 +21,10 @@ const upgradeAffiliateDealRef = makeFunctionReference<
   void
 >("travelpayouts:upgradeAffiliateDealWithTravelpayouts");
 
+const syncSettlementsRef = makeFunctionReference<"mutation", { tripId: string }, void>(
+  "settlements:syncSettlements"
+);
+
 function parseDateMs(raw: string | undefined, fallbackMs: number): number {
   if (!raw) return fallbackMs;
   const iso = /^\d{4}-\d{2}-\d{2}$/.test(raw.trim()) ? `${raw.trim()}T15:00:00Z` : raw.trim();
@@ -125,6 +129,7 @@ function resolveBookingPayload(params: {
   userId: string;
   userName: string;
   now: number;
+  candidateWindows: Array<{ start: string; end: string; locked: boolean }>;
   dealId?: string;
   safeExternalUrl?: string;
   detectedLabel: string;
@@ -156,7 +161,15 @@ function resolveBookingPayload(params: {
   const status = args.status ?? "proposed";
   const isConfirmed = status === "confirmed";
   const currency = args.currency.trim().toUpperCase().slice(0, 6) || params.tripCurrency;
-  const startAt = parseDateMs(args.startDateIso, now + 86400000 * 14);
+  // Missing dates fall back to the trip's locked candidate window (the group's agreed
+  // dates) before the legacy +14d guess — a silent wrong date must not survive re-hydration.
+  const lockedWindow =
+    params.candidateWindows.find((w) => w.locked) ?? params.candidateWindows[0];
+  const windowStartMs = parseDateMs(lockedWindow?.start, NaN);
+  const windowEndMs = parseDateMs(lockedWindow?.end, NaN);
+  const hasWindowStart = Number.isFinite(windowStartMs);
+  const hasWindowEnd = Number.isFinite(windowEndMs);
+  const startAt = parseDateMs(args.startDateIso, hasWindowStart ? windowStartMs : now + 86400000 * 14);
   const cleanRef = args.bookingRef
     ? redactCardPanStrings(args.bookingRef.trim()).slice(0, 48)
     : undefined;
@@ -169,7 +182,11 @@ function resolveBookingPayload(params: {
     bookingRef: cleanRef,
     status,
     startAt,
-    endAt: args.endDateIso ? parseDateMs(args.endDateIso, startAt + 86400000 * 4) : undefined,
+    endAt: args.endDateIso
+      ? parseDateMs(args.endDateIso, hasWindowEnd ? windowEndMs : startAt + 86400000 * 4)
+      : hasWindowEnd && !args.startDateIso
+        ? windowEndMs
+        : undefined,
     locationLabel: redactCardPanStrings(args.locationLabel?.trim() || params.tripDefaultLocation).slice(0, 120),
     totalCost: Math.round(args.totalCost * 100) / 100,
     currency,
@@ -286,6 +303,7 @@ export const saveStayOption = appMutation({
       userId,
       userName: membership.name,
       now,
+      candidateWindows: trip.candidateWindows,
       dealId,
       safeExternalUrl,
       detectedLabel: detected.label,
@@ -681,5 +699,190 @@ export const confirmStayBooking = appMutation({
         detail: booking.affiliateDealId.slice(0, 128),
       });
     }
+  },
+});
+
+/** Shared edit permission for a reservation of ANY status: organizer, proposer, or payer. */
+function assertBookingEditor(
+  ctx: Parameters<typeof assertRoomAccess>[0],
+  trip: {
+    organizerId: string;
+  },
+  booking: {
+    proposedByUserId?: string;
+    paidByUserId?: string;
+  },
+  userId: string,
+  membership: { role: string }
+) {
+  const allowed =
+    membership.role === "organizer" ||
+    isSameUser(trip.organizerId, userId) ||
+    (booking.proposedByUserId !== undefined && isSameUser(booking.proposedByUserId, userId)) ||
+    (booking.paidByUserId !== undefined && isSameUser(booking.paidByUserId, userId));
+  if (!allowed) {
+    throw new ConvexError(
+      "Only the organizer, the person who added it, or the payer can change this reservation."
+    );
+  }
+}
+
+/**
+ * Updates a reservation of any status (dates, cost, ref, …). Cost changes also patch the
+ * linked ledger row and refresh the settlement registry so balances never drift.
+ * RBAC: organizer, proposer, or payer. (The shortlist stay-editor path keeps using
+ * `updateStayOption`, which additionally handles stay-specific fields.)
+ */
+export const updateBooking = appMutation({
+  args: {
+    tripId: v.id("trips"),
+    bookingId: v.id("bookings"),
+    title: v.optional(v.string()),
+    provider: v.optional(v.string()),
+    bookingRef: v.optional(v.string()),
+    totalCost: v.optional(v.number()),
+    startDateIso: v.optional(v.string()),
+    endDateIso: v.optional(v.string()),
+    locationLabel: v.optional(v.string()),
+    freeCancellationUntilIso: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId, {
+      requireActive: true,
+    });
+    const [trip, booking] = await Promise.all([
+      ctx.db.get(args.tripId),
+      ctx.db.get(args.bookingId),
+    ]);
+    if (!trip || !booking || booking.tripId !== args.tripId) {
+      throw new ConvexError("Reservation not found in this trip room.");
+    }
+    if (booking.status === "cancelled") {
+      throw new ConvexError("This reservation is already cancelled.");
+    }
+    assertBookingEditor(ctx, trip, booking, userId, membership);
+
+    const patch: Record<string, unknown> = {};
+    if (args.title !== undefined) {
+      const clean = redactCardPanStrings(args.title.trim()).slice(0, 140);
+      if (!clean) throw new ConvexError("Title cannot be empty.");
+      patch.title = clean;
+    }
+    if (args.provider !== undefined) {
+      const clean = redactCardPanStrings(args.provider.trim()).slice(0, 64);
+      if (clean) patch.provider = clean;
+    }
+    if (args.bookingRef !== undefined) {
+      const clean = redactCardPanStrings(args.bookingRef.trim()).slice(0, 48);
+      if (clean) patch.bookingRef = clean;
+    }
+    if (args.locationLabel !== undefined) {
+      const clean = redactCardPanStrings(args.locationLabel.trim()).slice(0, 160);
+      if (clean) patch.locationLabel = clean;
+    }
+    let costChanged = false;
+    if (args.totalCost !== undefined) {
+      if (!Number.isFinite(args.totalCost) || args.totalCost < 0 || args.totalCost > 500000) {
+        throw new ConvexError("Total cost must be a valid non-negative number.");
+      }
+      const rounded = Math.round(args.totalCost * 100) / 100;
+      patch.totalCost = rounded;
+      costChanged = rounded !== booking.totalCost;
+    }
+    if (args.startDateIso !== undefined) {
+      patch.startAt = parseDateMs(args.startDateIso, booking.startAt);
+    }
+    if (args.endDateIso !== undefined) {
+      patch.endAt = args.endDateIso
+        ? parseDateMs(args.endDateIso, booking.endAt ?? booking.startAt)
+        : undefined;
+    }
+    if (args.freeCancellationUntilIso !== undefined) {
+      patch.freeCancellationUntil = args.freeCancellationUntilIso
+        ? parseDateMs(args.freeCancellationUntilIso, 0) || undefined
+        : undefined;
+    }
+    if ((patch.title || patch.bookingRef) && booking.bookingRef) {
+      patch.qrCodeData = `FACIE-VOUCHER:${(patch.bookingRef as string | undefined) || booking.bookingRef}:${String(
+        (patch.title as string | undefined) || booking.title
+      ).toUpperCase().slice(0, 16)}`;
+    }
+    if (Object.keys(patch).length === 0) {
+      throw new ConvexError("Nothing to update.");
+    }
+
+    await ctx.db.patch(args.bookingId, patch);
+
+    // Cost edits follow the linked ledger row (the settlement registry is derived from it).
+    if (costChanged && booking.linkedExpenseId) {
+      const linked = await ctx.db.get(booking.linkedExpenseId);
+      if (linked && linked.status === "logged" && linked.currency === booking.currency) {
+        await ctx.db.patch(booking.linkedExpenseId, {
+          amount: patch.totalCost as number,
+        });
+        await ctx.runMutation(syncSettlementsRef, { tripId: args.tripId });
+      }
+    }
+
+    const newTitle = (patch.title as string | undefined) || booking.title;
+    const newRef = (patch.bookingRef as string | undefined) || booking.bookingRef || "";
+    const costLine = costChanged
+      ? ` · ${booking.currency} ${(patch.totalCost as number).toFixed(2)} — ledger & splits recalculated`
+      : "";
+    await ctx.db.insert("messages", {
+      tripId: args.tripId,
+      scope: "room_chat",
+      senderId: "ai_agent",
+      senderName: "Facie AI",
+      senderRole: "Co-organizer",
+      content: `${membership.name} updated the reservation “${newTitle}”${newRef ? ` (${newRef})` : ""}${costLine}.`,
+      cardType: "ledger_update",
+      createdAt: Date.now(),
+    });
+
+    return true;
+  },
+});
+
+/**
+ * Cancels a reservation (soft delete: row kept for audit, disappears from the Booked tab
+ * and shortlist via their status filters). The linked ledger row is intentionally
+ * untouched — money actually spent is a ledger fact; correcting it is the expense path.
+ * RBAC: organizer, proposer, or payer.
+ */
+export const cancelBooking = appMutation({
+  args: {
+    tripId: v.id("trips"),
+    bookingId: v.id("bookings"),
+  },
+  handler: async (ctx, args) => {
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId, {
+      requireActive: true,
+    });
+    const [trip, booking] = await Promise.all([
+      ctx.db.get(args.tripId),
+      ctx.db.get(args.bookingId),
+    ]);
+    if (!trip || !booking || booking.tripId !== args.tripId) {
+      throw new ConvexError("Reservation not found in this trip room.");
+    }
+    if (booking.status === "cancelled") {
+      throw new ConvexError("This reservation is already cancelled.");
+    }
+    assertBookingEditor(ctx, trip, booking, userId, membership);
+
+    await ctx.db.patch(args.bookingId, { status: "cancelled" });
+    await ctx.db.insert("messages", {
+      tripId: args.tripId,
+      scope: "room_chat",
+      senderId: "ai_agent",
+      senderName: "Facie AI",
+      senderRole: "Co-organizer",
+      content: `${membership.name} cancelled the reservation “${booking.title}” (${booking.bookingRef || "n/a"}). Removed from the plan — any ledger entry is untouched.`,
+      cardType: "ledger_update",
+      createdAt: Date.now(),
+    });
+
+    return true;
   },
 });

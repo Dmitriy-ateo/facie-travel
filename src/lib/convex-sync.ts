@@ -7,7 +7,9 @@ import type { ConvexRoomSnapshot } from "./convex-mapper";
 import type { ScheduleActivityInput, ScheduleActivityPatch } from "./schedule-planner";
 import type { ConfirmStayInput, StayOptionInput, StayOptionPatch } from "./stay-shortlist";
 import type {
+  BookingEditPatch,
   DestinationCandidate,
+  ExpenseEditPatch,
   ScheduleCategory,
   ScheduleSlot,
   SettlementTransfer,
@@ -313,6 +315,41 @@ export const confirmStayBookingRef = makeFunctionReference<
   },
   void
 >("bookings:confirmStayBooking");
+
+export const updateBookingRef = makeFunctionReference<
+  "mutation",
+  {
+    tripId: string;
+    bookingId: string;
+    title?: string;
+    provider?: string;
+    bookingRef?: string;
+    totalCost?: number;
+    startDateIso?: string;
+    endDateIso?: string;
+    locationLabel?: string;
+    freeCancellationUntilIso?: string;
+  },
+  boolean
+>("bookings:updateBooking");
+
+export const cancelBookingRef = makeFunctionReference<
+  "mutation",
+  { tripId: string; bookingId: string },
+  boolean
+>("bookings:cancelBooking");
+
+export const updateExpenseRef = makeFunctionReference<
+  "mutation",
+  { tripId: string; expenseId: string; description?: string; amount?: number },
+  boolean
+>("expenses:updateExpense");
+
+export const deleteExpenseRef = makeFunctionReference<
+  "mutation",
+  { tripId: string; expenseId: string },
+  boolean
+>("expenses:deleteExpense");
 
 export const getSettlementsRef = makeFunctionReference<
   "query",
@@ -858,6 +895,52 @@ export function syncConfirmStayBookingToConvex(
   if (!client || !isConvexDocumentId(trip?.convexId) || !isConvexDocumentId(bookingId)) return;
   void client
     .mutation(confirmStayBookingRef, { tripId: trip.convexId, bookingId, ...input })
+    .catch(() => undefined);
+}
+
+export function syncUpdateBookingToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  bookingId: string,
+  patch: BookingEditPatch
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId) || !isConvexDocumentId(bookingId)) return;
+  void client
+    .mutation(updateBookingRef, { tripId: trip.convexId, bookingId, ...patch })
+    .catch(() => undefined);
+}
+
+export function syncCancelBookingToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  bookingId: string
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId) || !isConvexDocumentId(bookingId)) return;
+  void client
+    .mutation(cancelBookingRef, { tripId: trip.convexId, bookingId })
+    .catch(() => undefined);
+}
+
+export function syncUpdateExpenseToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  expenseId: string,
+  patch: ExpenseEditPatch
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId) || !isConvexDocumentId(expenseId)) return;
+  void client
+    .mutation(updateExpenseRef, { tripId: trip.convexId, expenseId, ...patch })
+    .catch(() => undefined);
+}
+
+export function syncDeleteExpenseToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  expenseId: string
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId) || !isConvexDocumentId(expenseId)) return;
+  void client
+    .mutation(deleteExpenseRef, { tripId: trip.convexId, expenseId })
     .catch(() => undefined);
 }
 

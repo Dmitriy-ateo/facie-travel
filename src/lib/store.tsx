@@ -28,7 +28,9 @@ import {
   syncAddScheduleActivityToConvex,
   syncAddStayNoteToConvex,
   syncArchiveTripToConvex,
+  syncCancelBookingToConvex,
   syncConfirmStayBookingToConvex,
+  syncDeleteExpenseToConvex,
   syncDeleteStayNoteToConvex,
   syncDeleteTripToConvex,
   syncDisputeToConvex,
@@ -49,6 +51,8 @@ import {
   syncSettlementsToConvex,
   syncToggleScheduleLockToConvex,
   syncToggleScheduleVoteToConvex,
+  syncUpdateBookingToConvex,
+  syncUpdateExpenseToConvex,
   syncUpdateScheduleActivityToConvex,
   syncUpdateScheduleDayMetaToConvex,
   syncUpdateStayOptionToConvex,
@@ -79,10 +83,14 @@ import {
   type StayOptionPatch,
 } from "./stay-shortlist";
 import {
+  applyBookingCancellation,
   applyBookingCreation,
+  applyBookingUpdate,
+  applyExpenseDelete,
   applyExpenseDispute,
   applyExpenseDisputeResolution,
   applyExpenseLog,
+  applyExpenseUpdate,
   applyMemberOnboarding,
   applyPollLock,
   applyPollVote,
@@ -91,6 +99,8 @@ import {
 } from "./trip-reducers";
 import { isShortCode, matchesTripKey } from "./short-code";
 import type {
+  BookingEditPatch,
+  ExpenseEditPatch,
   SettlementTransfer,
   TripBooking,
   TripExpense,
@@ -159,9 +169,13 @@ interface FacieStoreValue {
   deleteStayNote: (slug: string, bookingId: string, noteId: string) => void;
   confirmStayBooking: (slug: string, bookingId: string, input: ConfirmStayInput) => void;
   addCustomBooking: (slug: string, booking: TripBooking, alsoLogExpense: boolean) => void;
+  updateBooking: (slug: string, bookingId: string, patch: BookingEditPatch) => void;
+  cancelBooking: (slug: string, bookingId: string) => void;
   logExpense: (slug: string, expense: Omit<TripExpense, "id" | "incurredAt" | "status">) => void;
   flagExpenseDispute: (slug: string, expenseId: string, note: string) => void;
   resolveExpenseDispute: (slug: string, expenseId: string) => void;
+  updateExpense: (slug: string, expenseId: string, patch: ExpenseEditPatch) => void;
+  deleteExpense: (slug: string, expenseId: string) => void;
   updateSettlementStatus: (
     slug: string,
     settlementId: string,
@@ -346,6 +360,8 @@ function useExpenseAndBookingActions(
         title: booking.title,
         provider: booking.provider,
         status: "confirmed",
+        startDateIso: booking.startDateIso,
+        endDateIso: booking.endDateIso,
         locationLabel: booking.locationLabel,
         totalCost: booking.totalCost,
         currency: booking.currency,
@@ -446,6 +462,23 @@ function useExpenseAndBookingActions(
     [updateTrip, findTrip, convexRef, actor, refreshRoomSettlements]
   );
 
+  const updateBooking = useCallback(
+    (slug: string, bookingId: string, patch: BookingEditPatch) => {
+      updateTrip(slug, (trip) => applyBookingUpdate(trip, bookingId, patch, actor));
+      syncUpdateBookingToConvex(convexRef.current, findTrip(slug), bookingId, patch);
+      if (patch.totalCost !== undefined) refreshRoomSettlements(slug);
+    },
+    [updateTrip, findTrip, convexRef, actor, refreshRoomSettlements]
+  );
+
+  const cancelBooking = useCallback(
+    (slug: string, bookingId: string) => {
+      updateTrip(slug, (trip) => applyBookingCancellation(trip, bookingId, actor));
+      syncCancelBookingToConvex(convexRef.current, findTrip(slug), bookingId);
+    },
+    [updateTrip, findTrip, convexRef, actor]
+  );
+
   const logExpense = useCallback(
     (slug: string, expense: Omit<TripExpense, "id" | "incurredAt" | "status">) => {
       updateTrip(slug, (trip) => applyExpenseLog(trip, expense));
@@ -471,6 +504,24 @@ function useExpenseAndBookingActions(
       refreshRoomSettlements(slug);
     },
     [updateTrip, actor.userId, findTrip, convexRef, refreshRoomSettlements]
+  );
+
+  const updateExpense = useCallback(
+    (slug: string, expenseId: string, patch: ExpenseEditPatch) => {
+      updateTrip(slug, (trip) => applyExpenseUpdate(trip, expenseId, patch, actor.userId));
+      syncUpdateExpenseToConvex(convexRef.current, findTrip(slug), expenseId, patch);
+      refreshRoomSettlements(slug);
+    },
+    [updateTrip, findTrip, convexRef, actor.userId, refreshRoomSettlements]
+  );
+
+  const deleteExpense = useCallback(
+    (slug: string, expenseId: string) => {
+      updateTrip(slug, (trip) => applyExpenseDelete(trip, expenseId, actor.userId));
+      syncDeleteExpenseToConvex(convexRef.current, findTrip(slug), expenseId);
+      refreshRoomSettlements(slug);
+    },
+    [updateTrip, findTrip, convexRef, actor.userId, refreshRoomSettlements]
   );
 
   const updateSettlementStatus = useCallback(
@@ -500,9 +551,13 @@ function useExpenseAndBookingActions(
     deleteStayNote,
     confirmStayBooking,
     addCustomBooking,
+    updateBooking,
+    cancelBooking,
     logExpense,
     flagExpenseDispute,
     resolveExpenseDispute,
+    updateExpense,
+    deleteExpense,
     updateSettlementStatus,
   };
 }

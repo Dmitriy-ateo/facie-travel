@@ -16,6 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import { AddBookingModal, VoucherQrModal } from "@/components/dashboard/bookings/booking-modals";
+import { ModalDialog } from "@/components/ui/modal-dialog";
 import { formatCompactCurrency } from "@/components/dashboard/bookings/booking-ui-tokens";
 import { ConfirmedReservationsView } from "@/components/dashboard/bookings/confirmed-reservations-view";
 import { ExtraServicesStrip } from "@/components/dashboard/bookings/extra-services-strip";
@@ -488,6 +489,8 @@ export default function RoomBookingsPage() {
     deleteStayNote,
     confirmStayBooking,
     addCustomBooking,
+    updateBooking,
+    cancelBooking,
   } = useFacieStore();
   const trip = getTripBySlug(slug);
 
@@ -501,7 +504,12 @@ export default function RoomBookingsPage() {
   const [editingStay, setEditingStay] = useState<TripBooking | null>(null);
   const [confirmingStay, setConfirmingStay] = useState<TripBooking | null>(null);
   const [addReservationOpen, setAddReservationOpen] = useState(false);
+  const [editingReservation, setEditingReservation] = useState<TripBooking | null>(null);
+  const [cancellingBooking, setCancellingBooking] = useState<TripBooking | null>(null);
   const [qrBooking, setQrBooking] = useState<TripBooking | null>(null);
+
+  const lockedWindow =
+    trip?.candidateWindows.find((w) => w.locked) ?? trip?.candidateWindows[0];
 
   const shortlistRaw = useMemo(
     () => (trip?.bookings ?? []).filter((b) => b.status === "proposed"),
@@ -627,8 +635,18 @@ export default function RoomBookingsPage() {
           activeCount={activeCount}
           currency={trip.currency}
           coverGradient={trip.coverGradient}
+          currentUserId={currentUser.userId}
+          isOrganizer={isOrganizer}
           onOpenQr={setQrBooking}
-          onAddReservation={() => setAddReservationOpen(true)}
+          onAddReservation={() => {
+            setEditingReservation(null);
+            setAddReservationOpen(true);
+          }}
+          onEditBooking={(booking) => {
+            setEditingReservation(booking);
+            setAddReservationOpen(true);
+          }}
+          onCancelBooking={setCancellingBooking}
         />
       )}
 
@@ -672,18 +690,71 @@ export default function RoomBookingsPage() {
 
       <AddBookingModal
         open={addReservationOpen}
-        onClose={() => setAddReservationOpen(false)}
+        onClose={() => {
+          setAddReservationOpen(false);
+          setEditingReservation(null);
+        }}
         defaultDateLabel={trip.dateRangeLabel}
         defaultLocation={trip.locationSummary}
         currency={trip.currency}
         participantCount={activeCount}
         currentUserId={currentUser.userId}
         currentUserName={currentUser.name}
-        onAdd={(booking, alsoLog) => {
-          addCustomBooking(trip.slug, booking, alsoLog);
+        defaultCheckIn={lockedWindow?.start}
+        defaultCheckOut={lockedWindow?.end}
+        booking={editingReservation}
+        onAdd={(booking) => {
+          if (editingReservation) {
+            updateBooking(trip.slug, booking.id, {
+              title: booking.title,
+              provider: booking.provider,
+              bookingRef: booking.bookingRef,
+              totalCost: booking.totalCost,
+              startDateIso: booking.startDateIso,
+              endDateIso: booking.endDateIso,
+              locationLabel: booking.locationLabel,
+            });
+          } else {
+            addCustomBooking(trip.slug, booking, true);
+          }
+          setEditingReservation(null);
           setActiveTab("confirmed");
         }}
       />
+
+      <ModalDialog
+        open={Boolean(cancellingBooking)}
+        onClose={() => setCancellingBooking(null)}
+        title="Cancel this reservation?"
+        subtitle="It's removed from the plan for the crew. Any shared-ledger entry for it stays untouched."
+      >
+        {cancellingBooking && (
+          <p className="text-xs text-on-surface-variant">
+            “{cancellingBooking.title}” ({cancellingBooking.bookingRef}) ·{" "}
+            {cancellingBooking.checkInLabel}
+            {cancellingBooking.checkOutLabel ? ` – ${cancellingBooking.checkOutLabel}` : ""}
+          </p>
+        )}
+        <div className="flex justify-end gap-2 pt-3 border-t border-border-stone">
+          <button
+            type="button"
+            onClick={() => setCancellingBooking(null)}
+            className="px-4 py-2 rounded-lg bg-surface-container text-on-surface text-xs font-semibold"
+          >
+            Keep It
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (cancellingBooking) cancelBooking(trip.slug, cancellingBooking.id);
+              setCancellingBooking(null);
+            }}
+            className="px-4 py-2 rounded-lg bg-error text-white text-xs font-semibold hover:opacity-90"
+          >
+            Cancel Reservation
+          </button>
+        </div>
+      </ModalDialog>
 
       <VoucherQrModal
         booking={qrBooking}

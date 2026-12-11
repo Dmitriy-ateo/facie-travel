@@ -140,6 +140,20 @@ export function canEditOrRemoveOption(
   return booking.proposedByUserId === actorUserId || booking.paidByUserId === actorUserId;
 }
 
+/**
+ * Edit/cancel permission for a reservation of ANY status (shortlisted or confirmed).
+ * Organizer, the option proposer, or the payer — enforced identically by the UI
+ * and by the Convex `bookings:updateBooking` / `bookings:cancelBooking` mutations.
+ */
+export function canEditOrRemoveBooking(
+  booking: TripBooking,
+  actorUserId: string,
+  isOrganizer: boolean
+): boolean {
+  if (isOrganizer) return true;
+  return booking.proposedByUserId === actorUserId || booking.paidByUserId === actorUserId;
+}
+
 export function sortAndFilterShortlist(
   items: TripBooking[],
   sortMode: ShortlistSortMode,
@@ -160,7 +174,8 @@ export function sortAndFilterShortlist(
   });
 }
 
-function formatShortIsoLabel(iso: string | undefined, fallback: string): string {
+/** `YYYY-MM-DD` → `"Dec 26"` (UTC). Exported so reducers and mappers share one label format. */
+export function formatShortIsoLabel(iso: string | undefined, fallback: string): string {
   if (!iso) return fallback;
   const ms = Date.parse(`${iso}T00:00:00Z`);
   if (!Number.isFinite(ms)) return fallback;

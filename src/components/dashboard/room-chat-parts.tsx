@@ -2,6 +2,10 @@
 
 import { Check, Receipt, Sparkles, X } from "lucide-react";
 import { ChatStayResultsCard } from "@/components/dashboard/bookings/chat-stay-results-card";
+import {
+  BookingActionCard,
+  ExpenseActionCard,
+} from "@/components/dashboard/room-item-action-cards";
 import { RoomPollCard } from "@/components/dashboard/room-poll-card";
 import type { NaturalExpenseDraft } from "@/lib/co-organizer";
 import type { StayOptionInput } from "@/lib/stay-shortlist";
@@ -192,6 +196,12 @@ export function ChatMessageList({
                   existingBookings={trip.bookings}
                   onSaveCandidate={onSaveStayOption}
                 />
+              )}
+              {msg.cardType === "booking_action" && (
+                <BookingActionCard trip={trip} rawPayload={msg.cardPayload} />
+              )}
+              {msg.cardType === "expense_action" && (
+                <ExpenseActionCard trip={trip} rawPayload={msg.cardPayload} />
               )}
             </div>
           </div>

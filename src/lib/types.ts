@@ -114,7 +114,9 @@ export interface TripMessage {
     | "price_drop"
     | "ledger_update"
     | "group_intro"
-    | "stay_search_results";
+    | "stay_search_results"
+    | "booking_action"
+    | "expense_action";
   cardPayload?: Record<string, unknown>;
 }
 
@@ -187,6 +189,8 @@ export interface TripBooking {
   amenities?: string[];
   hostName?: string;
   hostPhone?: string;
+  /** Ledger row created when this booking was logged as an expense (client `exp_*` or Convex id); cost edits follow the expense. */
+  linkedExpenseId?: string;
   metadata?: Record<string, string>;
 }
 
@@ -284,4 +288,55 @@ export interface TripRoom {
   expenses: TripExpense[];
   settlements: SettlementTransfer[];
   messages: TripMessage[];
+}
+
+/** Fields a member (or the AI, via confirmation card) may change on a booking. Dates use ISO `YYYY-MM-DD`. */
+export interface BookingEditPatch {
+  title?: string;
+  provider?: string;
+  bookingRef?: string;
+  totalCost?: number;
+  startDateIso?: string;
+  endDateIso?: string;
+  locationLabel?: string;
+  freeCancellationUntilIso?: string;
+}
+
+/** Fields a member (or the AI, via confirmation card) may change on an expense. */
+export interface ExpenseEditPatch {
+  description?: string;
+  amount?: number;
+}
+
+/** AI-proposed booking mutation, rendered as an Apply/Dismiss confirmation card (never auto-applied). */
+export interface BookingActionPayload {
+  action: "update" | "cancel";
+  bookingId: string;
+  bookingTitle: string;
+  /** Current room-visible values (labels, not ISO dates — the card renders them as-is). */
+  current: {
+    checkInLabel: string;
+    checkOutLabel?: string;
+    totalCost: number;
+    currency: string;
+    title?: string;
+    provider?: string;
+    bookingRef?: string;
+    locationLabel?: string;
+  };
+  /** Proposed values; only provided keys are applied. Dates are ISO `YYYY-MM-DD`. */
+  proposed: BookingEditPatch & { cancelReason?: string };
+}
+
+/** AI-proposed expense mutation, rendered as an Apply/Dismiss confirmation card (never auto-applied). */
+export interface ExpenseActionPayload {
+  action: "update" | "delete";
+  expenseId: string;
+  current: {
+    description: string;
+    amount: number;
+    currency: string;
+    payerName?: string;
+  };
+  proposed: ExpenseEditPatch;
 }

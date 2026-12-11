@@ -1,4 +1,5 @@
-import { v } from "convex/values";
+import { makeFunctionReference } from "convex/server";
+import { ConvexError, v } from "convex/values";
 import {
   appMutation,
   assertRoomAccess,
@@ -6,6 +7,10 @@ import {
   normalizeUserId,
   redactCardPanStrings,
 } from "./auth";
+
+const syncSettlementsRef = makeFunctionReference<"mutation", { tripId: string }, void>(
+  "settlements:syncSettlements"
+);
 
 /**
  * Logs a validated group expense with mandatory PAN redaction and active member verification.
@@ -81,6 +86,120 @@ export const logExpense = appMutation({
     });
 
     return expenseId;
+  },
+});
+
+/**
+ * Updates an expense's description/amount. RBAC: payer, a tagged member, or the
+ * organizer. Refreshes the settlement registry afterwards so balances never drift.
+ */
+export const updateExpense = appMutation({
+  args: {
+    tripId: v.id("trips"),
+    expenseId: v.id("expenses"),
+    description: v.optional(v.string()),
+    amount: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId, {
+      requireActive: true,
+    });
+    const [trip, expense] = await Promise.all([
+      ctx.db.get(args.tripId),
+      ctx.db.get(args.expenseId),
+    ]);
+    if (!trip || !expense || expense.tripId !== args.tripId) {
+      throw new ConvexError("Expense not found in this trip room.");
+    }
+    const allowed =
+      membership.role === "organizer" ||
+      isSameUser(trip.organizerId, userId) ||
+      isSameUser(expense.payerId, userId) ||
+      expense.taggedParticipantIds.some((id) => isSameUser(id, userId));
+    if (!allowed) {
+      throw new ConvexError(
+        "Only the payer, a tagged member, or the organizer can update this expense."
+      );
+    }
+
+    const patch: Record<string, unknown> = {};
+    if (args.description !== undefined) {
+      const clean = redactCardPanStrings(args.description.trim()).slice(0, 160);
+      if (!clean) throw new ConvexError("Description cannot be empty.");
+      patch.description = clean;
+    }
+    if (args.amount !== undefined) {
+      if (!Number.isFinite(args.amount) || args.amount <= 0 || args.amount > 100000) {
+        throw new ConvexError("Amount must be a positive number under 100,000.");
+      }
+      patch.amount = Math.round(args.amount * 100) / 100;
+    }
+    if (Object.keys(patch).length === 0) {
+      throw new ConvexError("Nothing to update.");
+    }
+
+    await ctx.db.patch(args.expenseId, patch);
+    await ctx.runMutation(syncSettlementsRef, { tripId: args.tripId });
+    const newDescription = (patch.description as string | undefined) || expense.description;
+    const newAmount = (patch.amount as number | undefined) ?? expense.amount;
+    await ctx.db.insert("messages", {
+      tripId: args.tripId,
+      scope: "room_chat",
+      senderId: "ai_agent",
+      senderName: "Facie AI",
+      senderRole: "Co-organizer",
+      content: `Updated “${newDescription}” to ${expense.currency} ${newAmount.toFixed(2)}. Splits & balances recalculated.`,
+      cardType: "ledger_update",
+      createdAt: Date.now(),
+    });
+
+    return true;
+  },
+});
+
+/**
+ * Deletes an expense from the ledger. RBAC: payer or organizer only (stricter than
+ * update — a row gone is a row gone). Refreshes the settlement registry afterwards.
+ */
+export const deleteExpense = appMutation({
+  args: {
+    tripId: v.id("trips"),
+    expenseId: v.id("expenses"),
+  },
+  handler: async (ctx, args) => {
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId, {
+      requireActive: true,
+    });
+    const [trip, expense] = await Promise.all([
+      ctx.db.get(args.tripId),
+      ctx.db.get(args.expenseId),
+    ]);
+    if (!trip || !expense || expense.tripId !== args.tripId) {
+      throw new ConvexError("Expense not found in this trip room.");
+    }
+    const allowed =
+      membership.role === "organizer" ||
+      isSameUser(trip.organizerId, userId) ||
+      isSameUser(expense.payerId, userId);
+    if (!allowed) {
+      throw new ConvexError("Only the payer or the organizer can delete this expense.");
+    }
+
+    const { description, amount, currency } = expense;
+    await ctx.db.delete(args.expenseId);
+    await ctx.runMutation(syncSettlementsRef, { tripId: args.tripId });
+    await ctx.db.insert("messages", {
+      tripId: args.tripId,
+      scope: "room_chat",
+      senderId: "ai_agent",
+      senderName: "Facie AI",
+      senderRole: "Co-organizer",
+      content: `Removed “${description}” (${currency} ${amount.toFixed(2)}) from the ledger. Splits & balances recalculated.`,
+      cardType: "ledger_update",
+      createdAt: Date.now(),
+    });
+
+    return true;
   },
 });
 

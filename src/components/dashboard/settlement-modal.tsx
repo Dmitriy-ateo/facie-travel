@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Check, CheckCircle2, ExternalLink } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { ModalDialog } from "@/components/ui/modal-dialog";
-import type { SettlementTransfer, TripExpense } from "@/lib/types";
+import type { ExpenseEditPatch, SettlementTransfer, TripExpense } from "@/lib/types";
 
 interface SettlementModalProps {
   open: boolean;
@@ -15,6 +15,8 @@ interface SettlementModalProps {
   onUpdateSettlement: (settlementId: string, status: SettlementTransfer["status"]) => void;
   onFlagDispute: (expenseId: string, note: string) => void;
   onResolveDispute: (expenseId: string) => void;
+  onUpdateExpense: (expenseId: string, patch: ExpenseEditPatch) => void;
+  onDeleteExpense: (expenseId: string) => void;
 }
 
 export function SettlementModal({
@@ -27,9 +29,15 @@ export function SettlementModal({
   onUpdateSettlement,
   onFlagDispute,
   onResolveDispute,
+  onUpdateExpense,
+  onDeleteExpense,
 }: SettlementModalProps) {
   const [disputeNote, setDisputeNote] = useState("");
   const [disputingExpenseId, setDisputingExpenseId] = useState<string | null>(null);
+  const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
+  const [editDescription, setEditDescription] = useState("");
+  const [editAmount, setEditAmount] = useState("");
+  const [deletingExpenseId, setDeletingExpenseId] = useState<string | null>(null);
   const isOrganizer = currentUserId === organizerId;
 
   return (
@@ -148,6 +156,11 @@ export function SettlementModal({
               exp.payerId === currentUserId ||
               isOrganizer;
             const canResolve = exp.payerId === currentUserId || isOrganizer;
+            const canEditExpense =
+              exp.payerId === currentUserId ||
+              isOrganizer ||
+              exp.taggedParticipantIds.includes(currentUserId);
+            const canDeleteExpense = exp.payerId === currentUserId || isOrganizer;
 
             return (
               <div
@@ -164,7 +177,53 @@ export function SettlementModal({
                   </span>
                 </div>
 
-                {exp.status === "disputed" ? (
+                {editingExpenseId === exp.id ? (
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <input
+                      type="text"
+                      value={editDescription}
+                      onChange={(e) => setEditDescription(e.target.value)}
+                      aria-label="Expense description"
+                      className="flex-1 min-w-[120px] px-2 py-1 rounded border border-border-stone bg-white text-xs"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={editAmount}
+                      onChange={(e) => setEditAmount(e.target.value)}
+                      aria-label="Expense amount"
+                      className="w-20 px-2 py-1 rounded border border-border-stone bg-white text-xs tabular-nums"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const patch: ExpenseEditPatch = {};
+                        if (editDescription.trim() && editDescription.trim() !== exp.description) {
+                          patch.description = editDescription.trim();
+                        }
+                        const amt = Number(editAmount);
+                        if (editAmount !== "" && Number.isFinite(amt) && amt > 0 && amt !== exp.amount) {
+                          patch.amount = Math.round(amt * 100) / 100;
+                        }
+                        if (Object.keys(patch).length > 0) {
+                          onUpdateExpense(exp.id, patch);
+                        }
+                        setEditingExpenseId(null);
+                      }}
+                      className="px-2 py-1 rounded bg-primary text-white font-semibold"
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingExpenseId(null)}
+                      className="px-2 py-1 rounded text-on-surface-variant hover:text-on-surface"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : exp.status === "disputed" ? (
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-[11px] text-warning-ochre font-semibold flex items-center gap-1">
                       <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
@@ -206,15 +265,52 @@ export function SettlementModal({
                 ) : (
                   <div className="flex items-center justify-between text-[11px] text-on-surface-variant">
                     <span>Split equally ({exp.taggedParticipantIds.length} members)</span>
-                    {canDispute && (
-                      <button
-                        type="button"
-                        onClick={() => setDisputingExpenseId(exp.id)}
-                        className="text-on-surface-variant hover:text-warning-ochre underline"
-                      >
-                        Dispute split
-                      </button>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {canDispute && (
+                        <button
+                          type="button"
+                          onClick={() => setDisputingExpenseId(exp.id)}
+                          className="text-on-surface-variant hover:text-warning-ochre underline"
+                        >
+                          Dispute split
+                        </button>
+                      )}
+                      {canEditExpense && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingExpenseId(exp.id);
+                            setEditDescription(exp.description);
+                            setEditAmount(String(exp.amount));
+                            setDisputingExpenseId(null);
+                          }}
+                          className="inline-flex items-center gap-1 text-on-surface-variant hover:text-on-surface underline"
+                        >
+                          <Pencil className="w-3 h-3" /> Edit
+                        </button>
+                      )}
+                      {canDeleteExpense && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (deletingExpenseId === exp.id) {
+                              onDeleteExpense(exp.id);
+                              setDeletingExpenseId(null);
+                            } else {
+                              setDeletingExpenseId(exp.id);
+                            }
+                          }}
+                          className={`inline-flex items-center gap-1 underline ${
+                            deletingExpenseId === exp.id
+                              ? "text-error font-semibold"
+                              : "text-on-surface-variant hover:text-error"
+                          }`}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          {deletingExpenseId === exp.id ? "Confirm delete?" : "Delete"}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

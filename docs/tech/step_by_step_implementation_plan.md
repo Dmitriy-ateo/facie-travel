@@ -4,7 +4,7 @@
 **Product Spec:** [vacation_planner_high_level_plan_v2.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/vacation_planner_high_level_plan_v2.md)  
 **Affiliate Tracker:** [affiliate-programs-tracker.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/affiliate-programs-tracker.md)  
 **Engineering Rules:** [AGENTS.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/AGENTS.md) · [convex/AGENTS.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/convex/AGENTS.md) · [src/AGENTS.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/src/AGENTS.md)  
-**Updated:** 2026-12-10
+**Updated:** 2026-12-11
 
 > This file is the **high-level implementation index** mirroring Facie Travel's exact Next.js App Router hierarchy. Open each linked page/tab doc for full user goals, current behavior, planned implementation slices, and privacy/security guardrails.
 
@@ -47,7 +47,7 @@
 - **Platform, Auth & Cross-Device Sync:** Next.js 15 PWA + Convex `aws-eu-west-1` + Email OTP; canonical `users._id` normalization (`convex/auth.ts`) so desktop and mobile logins share identical trips, plus Settings name propagation across rooms (`convex/users.ts`, `convex/trips.ts`).
 - **Stays Whitelabel, CUG & SSO:** Production `LITEAPI_API_KEY` + Nuitée Whitelabel (`https://stays.facie.name/`) with `createWhitelabelSsoUrl` External Auth magic-login handoff, CUG rate isolation (`AGENTS.md`), and `<ExtraServicesStrip />` (**Simbye** eSIM + **Klook**).
 - **Schedule Vertical Timeline (Slice 1) & Unified Shared Expenses:** Vertical Overview Spine + Hourly Day Detail (`08:00–22:00`) on Schedule; unified **Shared Expenses** right rail (`RoomRightRail`) across all 5 room tabs.
-- **EU Legal & GDPR:** `/imprint`, `/terms`, `/privacy` (covering affiliate networks, CUG, and SSO), `<CookieConsentManager />`, GDPR JSON Export & Account Deletion, and 109 unit tests (15 test files).
+- **EU Legal & GDPR:** `/imprint`, `/terms`, `/privacy` (covering affiliate networks, CUG, and SSO), `<CookieConsentManager />`, GDPR JSON Export & Account Deletion, and 119 unit tests (16 test files).
 
 ### Active Sprint (Next)
 1. **Bookings — Stay Selection Upgrade (Slices 1–5)** → Full spec in [bookings.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/pages/dashboard/rooms/bookings.md#L33-L73)
@@ -56,6 +56,7 @@
    - *Slice 3:* Auto-computed Smart Pick badges, clean primary CTA hierarchy, and instant pre-save 2–3 hotel Quick Compare tray.
    - *Slice 4:* Group Vibe & constraint match badges (including Adults-Only/family alerts) + 1-click Chat Vote share.
    - *Slice 5:* Multi-city destination stay tabs (`Bratislava · Vienna · Budapest`).
+   - **Booking/Expense Editing + Co-Organizer Item Tools — DONE (shipped in repo 2026-12-11, [spec](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/booking-expense-editing-and-ai-tools.md)):** check-in/check-out date inputs on the Add/Update Booking form (defaults from the locked candidate window — fixes the no-dates → wrong-date bug), permission-gated Edit/Cancel (soft cancel, two-tap) on confirmed reservations, inline ledger edit/delete, `linkedExpenseId` cost follow-through with settlement recompute, and four `@facie` item tools rendered as confirm-to-apply cards (the AI never mutates without a tap; deploy-gated on the same secret rollout). *Follow-up:* schedule-stop & transport-leg AI tools using the same confirmation-card pattern.
 2. **Transport Hubs & Schedule Auto-Sync** → Specs in [transport.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/pages/dashboard/rooms/transport.md#L27-L36) & [schedule.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/pages/dashboard/rooms/schedule.md#L30-L35)
    - Interactive arrival/departure hub coordinates feeding both Bookings Map pins and locked Day 1/transit/departure anchors on Schedule.
 3. **Ops & Affiliate Network Wrappers** → Tracker in [affiliate-programs-tracker.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/affiliate-programs-tracker.md)

@@ -1,8 +1,12 @@
 import { validateSettlementTransition } from "@convex/settlementMath";
+import { computeStayNights } from "./affiliate/deeplinks";
 import { computeBudgetConsensus, redactCardPanStrings } from "./consensus-math";
 import { computeMemberBalances, simplifyDebts } from "./debt-simplification";
+import { computePlannedGroupSize, formatShortIsoLabel } from "./stay-shortlist";
 import type {
+  BookingEditPatch,
   DestinationCandidate,
+  ExpenseEditPatch,
   SettlementTransfer,
   TripBooking,
   TripExpense,
@@ -318,12 +322,248 @@ export function applyBookingCreation(
     cardType: "ledger_update",
   };
 
+  const stampedBooking: TripBooking = shouldLog
+    ? { ...booking, linkedExpenseId: `exp_bk_${now}` }
+    : booking;
+
   return {
     ...trip,
-    bookings: [...trip.bookings, booking],
+    bookings: [...trip.bookings, stampedBooking],
     expenses: nextExpenses,
     settlements: nextSettlements,
     messages: [...trip.messages, aiMsg],
+  };
+}
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidIsoDate(value: unknown): value is string {
+  return typeof value === "string" && ISO_DATE_RE.test(value) && Number.isFinite(Date.parse(`${value}T00:00:00Z`));
+}
+
+/**
+ * Applies a partial edit to a reservation (any status). Cost changes follow the linked
+ * ledger row (when one exists and is still `logged`) so settlements recompute in lockstep.
+ */
+export function applyBookingUpdate(
+  trip: TripRoom,
+  bookingId: string,
+  patch: BookingEditPatch,
+  actor: Pick<ActorIdentity, "userId" | "name">,
+  now = Date.now()
+): TripRoom {
+  const target = trip.bookings.find((b) => b.id === bookingId);
+  if (!target || target.status === "cancelled") return trip;
+
+  const groupSize = computePlannedGroupSize(trip);
+  const title =
+    patch.title !== undefined
+      ? redactCardPanStrings(patch.title.trim()).slice(0, 140) || target.title
+      : target.title;
+  const provider =
+    patch.provider !== undefined
+      ? patch.provider.trim().slice(0, 80) || target.provider
+      : target.provider;
+  const bookingRef =
+    patch.bookingRef !== undefined
+      ? redactCardPanStrings(patch.bookingRef.trim()).slice(0, 48) || target.bookingRef
+      : target.bookingRef;
+  const locationLabel =
+    patch.locationLabel !== undefined
+      ? patch.locationLabel.trim().slice(0, 160) || target.locationLabel
+      : target.locationLabel;
+
+  let totalCost = target.totalCost;
+  if (patch.totalCost !== undefined && Number.isFinite(patch.totalCost) && patch.totalCost >= 0) {
+    totalCost = Math.round(patch.totalCost * 100) / 100;
+  }
+
+  const startDateIso = isValidIsoDate(patch.startDateIso) ? patch.startDateIso : target.startDateIso;
+  const endDateIso = isValidIsoDate(patch.endDateIso) ? patch.endDateIso : target.endDateIso;
+  const checkInLabel = patch.startDateIso !== undefined
+    ? formatShortIsoLabel(startDateIso, target.checkInLabel)
+    : target.checkInLabel;
+  const checkOutLabel = patch.endDateIso !== undefined
+    ? endDateIso
+      ? formatShortIsoLabel(endDateIso, "")
+      : undefined
+    : target.checkOutLabel;
+  const freeCancellationUntilIso = patch.freeCancellationUntilIso !== undefined
+    ? isValidIsoDate(patch.freeCancellationUntilIso)
+      ? patch.freeCancellationUntilIso
+      : target.freeCancellationUntilIso
+    : target.freeCancellationUntilIso;
+
+  const updated: TripBooking = {
+    ...target,
+    title,
+    provider,
+    bookingRef,
+    totalCost,
+    perPersonCost: Math.round((totalCost / groupSize) * 100) / 100,
+    startDateIso,
+    endDateIso,
+    checkInLabel,
+    checkOutLabel,
+    locationLabel,
+    freeCancellationUntilIso,
+    freeCancellationUntil: freeCancellationUntilIso
+      ? formatShortIsoLabel(freeCancellationUntilIso, target.freeCancellationUntil ?? "")
+      : target.freeCancellationUntil,
+    nights:
+      patch.startDateIso !== undefined || patch.endDateIso !== undefined
+        ? computeStayNights(startDateIso, endDateIso, target.nights ?? trip.nightsCount)
+        : target.nights,
+    qrCodeData: `FACIE-VOUCHER:${bookingRef}:${title.toUpperCase().slice(0, 16)}`,
+  };
+
+  const costChanged = totalCost !== target.totalCost;
+  let nextExpenses = trip.expenses;
+  if (costChanged && target.linkedExpenseId) {
+    const linked = trip.expenses.find((e) => e.id === target.linkedExpenseId);
+    if (linked && linked.status === "logged" && linked.currency === target.currency) {
+      nextExpenses = trip.expenses.map((e) =>
+        e.id === linked.id ? { ...e, amount: totalCost } : e
+      );
+    }
+  }
+
+  const nextBookings = trip.bookings.map((b) => (b.id === bookingId ? updated : b));
+  const symbol = getCurrencySymbol(updated.currency);
+  const dateNote = `${checkInLabel}${checkOutLabel ? ` – ${checkOutLabel}` : ""}`;
+  const msg: TripMessage = {
+    id: `msg_bku_${now}`,
+    scope: "room_chat",
+    senderId: "ai_agent",
+    senderName: "Facie AI",
+    senderRole: "Co-organizer",
+    timestampLabel: "Just now",
+    content: `${actor.name} updated “${title}” (${bookingRef}) · ${dateNote} · ${symbol}${totalCost.toFixed(2)}${
+      costChanged ? " — ledger & splits recalculated" : ""
+    }.`,
+    cardType: "ledger_update",
+  };
+
+  return {
+    ...trip,
+    bookings: nextBookings,
+    expenses: nextExpenses,
+    settlements: recomputeSettlements(trip, nextExpenses),
+    messages: [...trip.messages, msg],
+  };
+}
+
+/**
+ * Cancels a reservation (soft delete): the row stays for audit but disappears from the
+ * Booked tab (confirmed|locked filter) and shortlist (proposed filter). The linked
+ * ledger row is intentionally untouched — money actually spent is a ledger fact.
+ */
+export function applyBookingCancellation(
+  trip: TripRoom,
+  bookingId: string,
+  actor: Pick<ActorIdentity, "userId" | "name">,
+  now = Date.now()
+): TripRoom {
+  const target = trip.bookings.find((b) => b.id === bookingId);
+  if (!target || target.status === "cancelled") return trip;
+  const nextBookings = trip.bookings.map((b) =>
+    b.id === bookingId ? { ...b, status: "cancelled" as const } : b
+  );
+  const msg: TripMessage = {
+    id: `msg_bkc_${now}`,
+    scope: "room_chat",
+    senderId: "ai_agent",
+    senderName: "Facie AI",
+    senderRole: "Co-organizer",
+    timestampLabel: "Just now",
+    content: `${actor.name} cancelled the reservation “${target.title}” (${target.bookingRef}). Removed from the plan — any ledger entry is untouched.`,
+    cardType: "ledger_update",
+  };
+  return { ...trip, bookings: nextBookings, messages: [...trip.messages, msg] };
+}
+
+/**
+ * Updates an expense's description/amount. RBAC: payer, organizer, or a tagged member.
+ * Recomputes settlements so balances never drift.
+ */
+export function applyExpenseUpdate(
+  trip: TripRoom,
+  expenseId: string,
+  patch: ExpenseEditPatch,
+  actorUserId: string,
+  now = Date.now()
+): TripRoom {
+  const target = trip.expenses.find((e) => e.id === expenseId);
+  if (!target) return trip;
+  const allowed =
+    target.payerId === actorUserId ||
+    trip.organizerId === actorUserId ||
+    target.taggedParticipantIds.includes(actorUserId);
+  if (!allowed) return trip;
+
+  const description =
+    patch.description !== undefined
+      ? redactCardPanStrings(patch.description.trim()).slice(0, 160) || target.description
+      : target.description;
+  let amount = target.amount;
+  if (patch.amount !== undefined && Number.isFinite(patch.amount) && patch.amount > 0 && patch.amount <= 100000) {
+    amount = Math.round(patch.amount * 100) / 100;
+  }
+
+  const nextExpenses = trip.expenses.map((e) =>
+    e.id === expenseId ? { ...e, description, amount } : e
+  );
+  const symbol = getCurrencySymbol(target.currency);
+  const msg: TripMessage = {
+    id: `msg_exu_${now}`,
+    scope: "room_chat",
+    senderId: "ai_agent",
+    senderName: "Facie AI",
+    senderRole: "Co-organizer",
+    timestampLabel: "Just now",
+    content: `Updated “${description}” to ${symbol}${amount.toFixed(2)}. Splits & balances recalculated.`,
+    cardType: "ledger_update",
+  };
+  return {
+    ...trip,
+    expenses: nextExpenses,
+    settlements: recomputeSettlements(trip, nextExpenses),
+    messages: [...trip.messages, msg],
+  };
+}
+
+/**
+ * Deletes an expense from the ledger. RBAC: payer or organizer only (stricter than
+ * update — a row gone is a row gone). Recomputes settlements afterwards.
+ */
+export function applyExpenseDelete(
+  trip: TripRoom,
+  expenseId: string,
+  actorUserId: string,
+  now = Date.now()
+): TripRoom {
+  const target = trip.expenses.find((e) => e.id === expenseId);
+  if (!target) return trip;
+  const allowed = target.payerId === actorUserId || trip.organizerId === actorUserId;
+  if (!allowed) return trip;
+
+  const nextExpenses = trip.expenses.filter((e) => e.id !== expenseId);
+  const symbol = getCurrencySymbol(target.currency);
+  const msg: TripMessage = {
+    id: `msg_exd_${now}`,
+    scope: "room_chat",
+    senderId: "ai_agent",
+    senderName: "Facie AI",
+    senderRole: "Co-organizer",
+    timestampLabel: "Just now",
+    content: `Removed “${target.description}” (${symbol}${target.amount.toFixed(2)}) from the ledger. Splits & balances recalculated.`,
+    cardType: "ledger_update",
+  };
+  return {
+    ...trip,
+    expenses: nextExpenses,
+    settlements: recomputeSettlements(trip, nextExpenses),
+    messages: [...trip.messages, msg],
   };
 }
 

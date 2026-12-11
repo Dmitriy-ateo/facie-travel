@@ -195,6 +195,8 @@ export function RoomRightRail({ trip }: RoomRightRailProps) {
     updateSettlementStatus,
     flagExpenseDispute,
     resolveExpenseDispute,
+    updateExpense,
+    deleteExpense,
   } = useFacieStore();
 
   const [settleModalOpen, setSettleModalOpen] = useState(false);
@@ -289,6 +291,8 @@ export function RoomRightRail({ trip }: RoomRightRailProps) {
         onUpdateSettlement={(id, status) => updateSettlementStatus(trip.slug, id, status)}
         onFlagDispute={(id, note) => flagExpenseDispute(trip.slug, id, note)}
         onResolveDispute={(id) => resolveExpenseDispute(trip.slug, id)}
+        onUpdateExpense={(id, patch) => updateExpense(trip.slug, id, patch)}
+        onDeleteExpense={(id) => deleteExpense(trip.slug, id)}
       />
     </div>
   );

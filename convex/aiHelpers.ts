@@ -78,6 +78,26 @@ export const getAnonymizedRoomContext = internalQueryGeneric({
         upvotes: b.upvoterIds?.length ?? 0,
       }));
 
+    const toIsoDate = (ms?: number) =>
+      ms && Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : undefined;
+    // Room-visible reservation state (ids included so the model can target them in
+    // update_booking / cancel_booking tool calls). No private data.
+    const confirmedBookings = bookings
+      .filter((b) => b.status === "confirmed" || b.status === "locked")
+      .slice(-10)
+      .map((b) => ({
+        id: b._id,
+        category: b.category,
+        title: redactCardPanStrings(b.title),
+        provider: b.provider || "Direct Site",
+        bookingRef: b.bookingRef ? redactCardPanStrings(b.bookingRef) : undefined,
+        status: b.status,
+        checkIn: toIsoDate(b.startAt),
+        checkOut: toIsoDate(b.endAt),
+        totalCost: b.totalCost,
+        currency: b.currency,
+      }));
+
     return {
       tripSlug: trip.inviteSlug,
       title: trip.title,
@@ -103,6 +123,7 @@ export const getAnonymizedRoomContext = internalQueryGeneric({
       dietaryTags,
       vibeTags,
       shortlistedStays,
+      confirmedBookings,
       openPolls: polls
         .filter((p) => p.status === "open")
         .map((p) => ({
@@ -114,6 +135,7 @@ export const getAnonymizedRoomContext = internalQueryGeneric({
         perPersonSpent,
         count: validExpenses.length,
         items: validExpenses.slice(-12).map((e) => ({
+          id: e._id,
           description: redactCardPanStrings(e.description),
           amount: e.amount,
           currency: e.currency,

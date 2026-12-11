@@ -1,10 +1,11 @@
 "use client";
 
-import { Car, CheckCircle2, PlaneTakeoff, Plus, QrCode, Ticket, WifiOff } from "lucide-react";
+import { Car, CheckCircle2, Pencil, PlaneTakeoff, Plus, QrCode, Ticket, Trash2, WifiOff } from "lucide-react";
 import {
   BookingKpiStrip,
   PrimaryStayCard,
 } from "@/components/dashboard/bookings/primary-stay-card";
+import { canEditOrRemoveBooking } from "@/lib/stay-shortlist";
 import { formatCurrencyExact } from "@/lib/trip-card-display";
 import type { TripBooking } from "@/lib/types";
 
@@ -13,8 +14,48 @@ interface ConfirmedReservationsViewProps {
   activeCount: number;
   currency: string;
   coverGradient: string;
+  currentUserId: string;
+  isOrganizer: boolean;
   onOpenQr: (booking: TripBooking) => void;
   onAddReservation: () => void;
+  onEditBooking: (booking: TripBooking) => void;
+  onCancelBooking: (booking: TripBooking) => void;
+}
+
+function BookingActions({
+  booking,
+  currentUserId,
+  isOrganizer,
+  onEdit,
+  onCancel,
+}: {
+  booking: TripBooking;
+  currentUserId: string;
+  isOrganizer: boolean;
+  onEdit: (booking: TripBooking) => void;
+  onCancel: (booking: TripBooking) => void;
+}) {
+  if (!canEditOrRemoveBooking(booking, currentUserId, isOrganizer)) return null;
+  return (
+    <div className="flex items-center gap-2 pt-1">
+      <button
+        type="button"
+        onClick={() => onEdit(booking)}
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-sandstone text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors"
+      >
+        <Pencil className="w-3.5 h-3.5" />
+        Edit
+      </button>
+      <button
+        type="button"
+        onClick={() => onCancel(booking)}
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-error text-xs font-semibold hover:bg-error/10 transition-colors"
+      >
+        <Trash2 className="w-3.5 h-3.5" />
+        Cancel
+      </button>
+    </div>
+  );
 }
 
 export function ConfirmedReservationsView({
@@ -22,8 +63,12 @@ export function ConfirmedReservationsView({
   activeCount,
   currency,
   coverGradient,
+  currentUserId,
+  isOrganizer,
   onOpenQr,
   onAddReservation,
+  onEditBooking,
+  onCancelBooking,
 }: ConfirmedReservationsViewProps) {
   const totalBooked = confirmedBookings.reduce((s, b) => s + b.totalCost, 0);
   const ppBooked = activeCount > 0 ? totalBooked / activeCount : totalBooked;
@@ -70,7 +115,16 @@ export function ConfirmedReservationsView({
       ) : (
         <>
           {stay && (
-            <PrimaryStayCard stay={stay} coverGradient={coverGradient} onOpenQr={onOpenQr} />
+            <div className="flex flex-col gap-2">
+              <PrimaryStayCard stay={stay} coverGradient={coverGradient} onOpenQr={onOpenQr} />
+              <BookingActions
+                booking={stay}
+                currentUserId={currentUserId}
+                isOrganizer={isOrganizer}
+                onEdit={onEditBooking}
+                onCancel={onCancelBooking}
+              />
+            </div>
           )}
 
           {(flight || vehicle) && (
@@ -106,6 +160,13 @@ export function ConfirmedReservationsView({
                   >
                     <QrCode className="w-3.5 h-3.5" /> View {activeCount} Boarding Passes
                   </button>
+                  <BookingActions
+                    booking={flight}
+                    currentUserId={currentUserId}
+                    isOrganizer={isOrganizer}
+                    onEdit={onEditBooking}
+                    onCancel={onCancelBooking}
+                  />
                 </div>
               )}
 
@@ -140,6 +201,13 @@ export function ConfirmedReservationsView({
                   >
                     <QrCode className="w-3.5 h-3.5" /> Rental Agreement &amp; QR
                   </button>
+                  <BookingActions
+                    booking={vehicle}
+                    currentUserId={currentUserId}
+                    isOrganizer={isOrganizer}
+                    onEdit={onEditBooking}
+                    onCancel={onCancelBooking}
+                  />
                 </div>
               )}
             </div>
@@ -200,6 +268,13 @@ export function ConfirmedReservationsView({
                         Show QR Stack
                       </button>
                     </div>
+                    <BookingActions
+                      booking={item}
+                      currentUserId={currentUserId}
+                      isOrganizer={isOrganizer}
+                      onEdit={onEditBooking}
+                      onCancel={onCancelBooking}
+                    />
                   </div>
                 ))}
               </div>
