@@ -51,6 +51,68 @@ function getConvexSiteBase(): string | null {
   return convexUrl.replace(".convex.cloud", ".convex.site").replace(/\/+$/, "");
 }
 
+async function fetchResolution(
+  base: string,
+  slug: string,
+  telemetrySecret: string
+): Promise<SettlementResolutionPayload | null> {
+  try {
+    const res = await fetch(`${base}/settlement?slug=${encodeURIComponent(slug)}`, {
+      method: "GET",
+      headers: { "x-facie-telemetry-secret": telemetrySecret },
+      cache: "no-store",
+      signal: AbortSignal.timeout(2500),
+    });
+    if (res.ok) {
+      return (await res.json()) as SettlementResolutionPayload;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+interface ValidatedResolution {
+  providerKey: PaymentProviderKey;
+  handle: string;
+  amountCents: number;
+  tripTitle: string;
+  creditorName: string;
+}
+
+/** Re-validates the server-resolved payload; returns null (fail closed) when unsafe. */
+function validateResolution(
+  resolution: SettlementResolutionPayload | null
+): ValidatedResolution | null {
+  const providerKey =
+    typeof resolution?.provider === "string" ? resolution.provider.toLowerCase() : "";
+  const handle =
+    typeof resolution?.handle === "string" ? resolution.handle.replace(/^@/, "") : "";
+  const amountCents =
+    typeof resolution?.amountCents === "number" ? resolution.amountCents : NaN;
+  const tripTitle =
+    typeof resolution?.tripTitle === "string" ? resolution.tripTitle.slice(0, 80) : "your trip";
+  const creditorName =
+    typeof resolution?.creditorName === "string" ? resolution.creditorName.slice(0, 60) : "";
+
+  if (
+    !Object.hasOwn(PAYMENT_PROVIDERS, providerKey) ||
+    !SAFE_HANDLE_PATTERN.test(handle) ||
+    !Number.isFinite(amountCents) ||
+    amountCents < 1 ||
+    amountCents > MAX_AMOUNT_CENTS
+  ) {
+    return null;
+  }
+  return {
+    providerKey: providerKey as PaymentProviderKey,
+    handle,
+    amountCents,
+    tripTitle,
+    creditorName,
+  };
+}
+
 /**
  * Non-custodial payment deep-link router (`facie.to/pay/:slug`).
  *
@@ -80,50 +142,20 @@ export async function GET(
     return NextResponse.json({ error: "A valid settlement is required." }, { status: 400 });
   }
 
-  let resolution: SettlementResolutionPayload | null = null;
-  try {
-    const res = await fetch(`${base}/settlement?slug=${encodeURIComponent(slug)}`, {
-      method: "GET",
-      headers: { "x-facie-telemetry-secret": telemetrySecret },
-      cache: "no-store",
-      signal: AbortSignal.timeout(2500),
-    });
-    if (res.ok) {
-      resolution = (await res.json()) as SettlementResolutionPayload;
-    }
-  } catch {
-    resolution = null;
-  }
-
-  const providerKey =
-    typeof resolution?.provider === "string" ? resolution.provider.toLowerCase() : "";
-  const handle =
-    typeof resolution?.handle === "string" ? resolution.handle.replace(/^@/, "") : "";
-  const amountCents =
-    typeof resolution?.amountCents === "number" ? resolution.amountCents : NaN;
-  const tripTitle =
-    typeof resolution?.tripTitle === "string" ? resolution.tripTitle.slice(0, 80) : "your trip";
-  const creditorName =
-    typeof resolution?.creditorName === "string" ? resolution.creditorName.slice(0, 60) : "";
-
-  if (
-    !Object.hasOwn(PAYMENT_PROVIDERS, providerKey) ||
-    !SAFE_HANDLE_PATTERN.test(handle) ||
-    !Number.isFinite(amountCents) ||
-    amountCents < 1 ||
-    amountCents > MAX_AMOUNT_CENTS
-  ) {
+  const resolution = await fetchResolution(base, slug, telemetrySecret);
+  const validated = validateResolution(resolution);
+  if (!validated) {
     return NextResponse.json(
       { error: "This settlement could not be resolved safely. Please retry or ask the creditor." },
       { status: 503 }
     );
   }
 
-  const target = PAYMENT_PROVIDERS[providerKey as PaymentProviderKey]({
-    handle,
-    amount: (amountCents / 100).toFixed(2),
-    tripTitle,
-    creditorName,
+  const target = PAYMENT_PROVIDERS[validated.providerKey]({
+    handle: validated.handle,
+    amount: (validated.amountCents / 100).toFixed(2),
+    tripTitle: validated.tripTitle,
+    creditorName: validated.creditorName,
   });
 
   const response = NextResponse.redirect(target, { status: 302 });

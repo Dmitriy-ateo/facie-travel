@@ -379,7 +379,8 @@ function itemToolSecondPass(params: {
     .catch(() => params.fallbackReply);
 }
 
-async function executeItemToolPass(params: {
+type ItemToolOutcome = { reply: string; cardType?: string; cardPayload?: Record<string, unknown> };
+type ItemToolParams = {
   context: AnonymizedRoomContext;
   call: GatewayToolCall;
   firstContent: string;
@@ -387,161 +388,158 @@ async function executeItemToolPass(params: {
   gatewayUrl: string;
   apiKey: string;
   model: string;
-}): Promise<{ reply: string; cardType?: string; cardPayload?: Record<string, unknown> }> {
-  const name = params.call.function?.name ?? "";
-  const parsed = safeParseArgs(params.call.function?.arguments);
+};
 
-  if (name === "update_booking" || name === "cancel_booking") {
-    const wantedId = strField(parsed, "bookingId", 64);
-    const wantedRef = strField(parsed, "bookingRef", 48);
-    const booking = params.context.confirmedBookings.find(
-      (b) => b.id === wantedId || (wantedRef !== undefined && b.bookingRef === wantedRef)
-    );
-    if (!booking) {
-      const toolResult = {
+async function itemToolReply(
+  params: ItemToolParams,
+  toolResult: Record<string, unknown>,
+  fallbackReply: string
+): Promise<string> {
+  return itemToolSecondPass({
+    gatewayUrl: params.gatewayUrl,
+    apiKey: params.apiKey,
+    model: params.model,
+    baseMessages: params.baseMessages,
+    firstContent: params.firstContent,
+    call: params.call,
+    toolResult,
+    fallbackReply,
+  });
+}
+
+function proposeReasonOnly(parsed: Record<string, unknown>): Record<string, unknown> {
+  const proposed: Record<string, unknown> = {};
+  const reason = strField(parsed, "reason", 200);
+  if (reason) proposed.reason = reason;
+  return proposed;
+}
+
+function proposeBookingUpdate(parsed: Record<string, unknown>): Record<string, unknown> {
+  const proposed: Record<string, unknown> = {};
+  const title = strField(parsed, "title", 140);
+  const provider = strField(parsed, "provider", 80);
+  const ref = strField(parsed, "bookingRef", 48);
+  const cost = numField(parsed, "totalCost", 0, 500000);
+  const start = isoField(parsed, "startDateIso");
+  const end = isoField(parsed, "endDateIso");
+  const location = strField(parsed, "locationLabel", 160);
+  if (title) proposed.title = title;
+  if (provider) proposed.provider = provider;
+  if (ref) proposed.bookingRef = ref;
+  if (cost !== undefined) proposed.totalCost = cost;
+  if (start) proposed.startDateIso = start;
+  if (end) proposed.endDateIso = end;
+  if (location) proposed.locationLabel = location;
+  return proposed;
+}
+
+function proposeExpenseUpdate(parsed: Record<string, unknown>): Record<string, unknown> {
+  const proposed: Record<string, unknown> = {};
+  const description = strField(parsed, "description", 160);
+  const amount = numField(parsed, "amount", 0.01, 100000);
+  if (description) proposed.description = description;
+  if (amount !== undefined) proposed.amount = amount;
+  return proposed;
+}
+
+const PENDING_CONFIRMATION_NOTE =
+  "A confirmation card was added to the chat; the user must tap Apply. Describe what you prepared in 1-2 sentences.";
+
+async function executeBookingToolPass(
+  params: ItemToolParams,
+  name: string,
+  parsed: Record<string, unknown>
+): Promise<ItemToolOutcome> {
+  const wantedId = strField(parsed, "bookingId", 64);
+  const wantedRef = strField(parsed, "bookingRef", 48);
+  const booking = params.context.confirmedBookings.find(
+    (b) => b.id === wantedId || (wantedRef !== undefined && b.bookingRef === wantedRef)
+  );
+  if (!booking) {
+    const reply = await itemToolReply(
+      params,
+      {
         ok: false,
         error: `No reservation matches id "${wantedId ?? ""}"${wantedRef ? ` or reference "${wantedRef}"` : ""}. Look at confirmedBookings in ROOM CONTEXT and retry with the exact id.`,
-      };
-      const reply = await itemToolSecondPass({
-        gatewayUrl: params.gatewayUrl,
-        apiKey: params.apiKey,
-        model: params.model,
-        baseMessages: params.baseMessages,
-        firstContent: params.firstContent,
-        call: params.call,
-        toolResult,
-        fallbackReply:
-          "I couldn't match that to a specific reservation — could you confirm which one you mean?",
-      });
-      return { reply };
-    }
+      },
+      "I couldn't match that to a specific reservation — could you confirm which one you mean?"
+    );
+    return { reply };
+  }
 
-    const proposed: Record<string, unknown> = {};
-    if (name === "cancel_booking") {
-      const reason = strField(parsed, "reason", 200);
-      if (reason) proposed.reason = reason;
-    } else {
-      const title = strField(parsed, "title", 140);
-      const provider = strField(parsed, "provider", 80);
-      const ref = strField(parsed, "bookingRef", 48);
-      const cost = numField(parsed, "totalCost", 0, 500000);
-      const start = isoField(parsed, "startDateIso");
-      const end = isoField(parsed, "endDateIso");
-      const location = strField(parsed, "locationLabel", 160);
-      if (title) proposed.title = title;
-      if (provider) proposed.provider = provider;
-      if (ref) proposed.bookingRef = ref;
-      if (cost !== undefined) proposed.totalCost = cost;
-      if (start) proposed.startDateIso = start;
-      if (end) proposed.endDateIso = end;
-      if (location) proposed.locationLabel = location;
-    }
+  const proposed = name === "cancel_booking" ? proposeReasonOnly(parsed) : proposeBookingUpdate(parsed);
 
-    if (Object.keys(proposed).length === 0 && name === "update_booking") {
-      const toolResult = {
+  if (Object.keys(proposed).length === 0 && name === "update_booking") {
+    const reply = await itemToolReply(
+      params,
+      {
         ok: false,
         error: "No valid fields to change were provided. Use title, provider, bookingRef, totalCost, startDateIso, endDateIso, or locationLabel.",
-      };
-      const reply = await itemToolSecondPass({
-        gatewayUrl: params.gatewayUrl,
-        apiKey: params.apiKey,
-        model: params.model,
-        baseMessages: params.baseMessages,
-        firstContent: params.firstContent,
-        call: params.call,
-        toolResult,
-        fallbackReply:
-          "I'm not sure which part of that reservation you'd like changed — could you tell me the exact new value?",
-      });
-      return { reply };
-    }
-
-    const cardPayload = {
-      action: name === "cancel_booking" ? "cancel" : "update",
-      bookingId: booking.id,
-      bookingTitle: booking.title,
-      current: {
-        checkInLabel: booking.checkIn ?? booking.checkOut ?? "",
-        checkOutLabel: booking.checkOut ?? undefined,
-        totalCost: booking.totalCost,
-        currency: booking.currency,
-        title: booking.title,
-        provider: booking.provider,
-        bookingRef: booking.bookingRef ?? undefined,
-        locationLabel: undefined as string | undefined,
       },
-      proposed,
-    };
-    const toolResult = {
+      "I'm not sure which part of that reservation you'd like changed — could you tell me the exact new value?"
+    );
+    return { reply };
+  }
+
+  const cardPayload = {
+    action: name === "cancel_booking" ? "cancel" : "update",
+    bookingId: booking.id,
+    bookingTitle: booking.title,
+    current: {
+      checkInLabel: booking.checkIn ?? booking.checkOut ?? "",
+      checkOutLabel: booking.checkOut ?? undefined,
+      totalCost: booking.totalCost,
+      currency: booking.currency,
+      title: booking.title,
+      provider: booking.provider,
+      bookingRef: booking.bookingRef ?? undefined,
+      locationLabel: undefined as string | undefined,
+    },
+    proposed,
+  };
+  const reply = await itemToolReply(
+    params,
+    {
       ok: true,
       action: cardPayload.action,
       bookingId: booking.id,
       bookingTitle: booking.title,
       status: "pending_user_confirmation",
       proposed,
-      note: "A confirmation card was added to the chat; the user must tap Apply. Describe what you prepared in 1-2 sentences.",
-    };
-    const reply = await itemToolSecondPass({
-      gatewayUrl: params.gatewayUrl,
-      apiKey: params.apiKey,
-      model: params.model,
-      baseMessages: params.baseMessages,
-      firstContent: params.firstContent,
-      call: params.call,
-      toolResult,
-      fallbackReply: `I've prepared a ${name === "cancel_booking" ? "cancellation" : "correction"} for “${booking.title}” — please confirm it on the card below.`,
-    });
-    return { reply, cardType: "booking_action", cardPayload };
-  }
+      note: PENDING_CONFIRMATION_NOTE,
+    },
+    `I've prepared a ${name === "cancel_booking" ? "cancellation" : "correction"} for “${booking.title}” — please confirm it on the card below.`
+  );
+  return { reply, cardType: "booking_action", cardPayload };
+}
 
-  // update_expense / delete_expense
+async function executeExpenseToolPass(
+  params: ItemToolParams,
+  name: string,
+  parsed: Record<string, unknown>
+): Promise<ItemToolOutcome> {
   const wantedId = strField(parsed, "expenseId", 64);
   const expense = params.context.expensesSummary.items.find((e) => e.id === wantedId);
   if (!expense) {
-    const toolResult = {
-      ok: false,
-      error: `No expense matches id "${wantedId ?? ""}". Look at expensesSummary.items in ROOM CONTEXT and retry with the exact id.`,
-    };
-    const reply = await itemToolSecondPass({
-      gatewayUrl: params.gatewayUrl,
-      apiKey: params.apiKey,
-      model: params.model,
-      baseMessages: params.baseMessages,
-      firstContent: params.firstContent,
-      call: params.call,
-      toolResult,
-      fallbackReply: "I couldn't match that to a specific expense — could you confirm which one you mean?",
-    });
+    const reply = await itemToolReply(
+      params,
+      {
+        ok: false,
+        error: `No expense matches id "${wantedId ?? ""}". Look at expensesSummary.items in ROOM CONTEXT and retry with the exact id.`,
+      },
+      "I couldn't match that to a specific expense — could you confirm which one you mean?"
+    );
     return { reply };
   }
 
-  const proposed: Record<string, unknown> = {};
-  if (name === "delete_expense") {
-    const reason = strField(parsed, "reason", 200);
-    if (reason) proposed.reason = reason;
-  } else {
-    const description = strField(parsed, "description", 160);
-    const amount = numField(parsed, "amount", 0.01, 100000);
-    if (description) proposed.description = description;
-    if (amount !== undefined) proposed.amount = amount;
-  }
+  const proposed = name === "delete_expense" ? proposeReasonOnly(parsed) : proposeExpenseUpdate(parsed);
 
   if (Object.keys(proposed).length === 0 && name === "update_expense") {
-    const toolResult = {
-      ok: false,
-      error: "No valid fields to change were provided. Use description or amount.",
-    };
-    const reply = await itemToolSecondPass({
-      gatewayUrl: params.gatewayUrl,
-      apiKey: params.apiKey,
-      model: params.model,
-      baseMessages: params.baseMessages,
-      firstContent: params.firstContent,
-      call: params.call,
-      toolResult,
-      fallbackReply:
-        "I'm not sure which part of that expense you'd like changed — could you tell me the exact new value?",
-    });
+    const reply = await itemToolReply(
+      params,
+      { ok: false, error: "No valid fields to change were provided. Use description or amount." },
+      "I'm not sure which part of that expense you'd like changed — could you tell me the exact new value?"
+    );
     return { reply };
   }
 
@@ -555,26 +553,39 @@ async function executeItemToolPass(params: {
     },
     proposed,
   };
-  const toolResult = {
-    ok: true,
-    action: cardPayload.action,
-    expenseId: expense.id,
-    status: "pending_user_confirmation",
-    proposed,
-    note: "A confirmation card was added to the chat; the user must tap Apply. Describe what you prepared in 1-2 sentences.",
-  };
-  const reply = await itemToolSecondPass({
-    gatewayUrl: params.gatewayUrl,
-    apiKey: params.apiKey,
-    model: params.model,
-    baseMessages: params.baseMessages,
-    firstContent: params.firstContent,
-    call: params.call,
-    toolResult,
-    fallbackReply:
-      `I've prepared a ${name === "delete_expense" ? "deletion" : "correction"} for “${expense.description}” — please confirm it on the card below.`,
-  });
+  const reply = await itemToolReply(
+    params,
+    {
+      ok: true,
+      action: cardPayload.action,
+      expenseId: expense.id,
+      status: "pending_user_confirmation",
+      proposed,
+      note: PENDING_CONFIRMATION_NOTE,
+    },
+    `I've prepared a ${name === "delete_expense" ? "deletion" : "correction"} for “${expense.description}” — please confirm it on the card below.`
+  );
   return { reply, cardType: "expense_action", cardPayload };
+}
+
+async function executeItemToolPass(params: ItemToolParams): Promise<ItemToolOutcome> {
+  const name = params.call.function?.name ?? "";
+  const parsed = safeParseArgs(params.call.function?.arguments);
+  if (name === "update_booking" || name === "cancel_booking") {
+    return executeBookingToolPass(params, name, parsed);
+  }
+  return executeExpenseToolPass(params, name, parsed);
+}
+
+function pickToolCall(toolCalls: GatewayToolCall[]): {
+  stayCall: GatewayToolCall | undefined;
+  itemCall: GatewayToolCall | undefined;
+} {
+  const stayCall = toolCalls.find((c) => c.function?.name === "search_stays");
+  const itemCall = stayCall
+    ? undefined
+    : toolCalls.find((c) => ITEM_TOOL_NAMES.has(c.function?.name ?? ""));
+  return { stayCall, itemCall };
 }
 
 async function postGatewayCompletion(
@@ -710,10 +721,7 @@ export const askCoOrganizer = actionGeneric({
     const firstMsg = firstPass.choices?.[0]?.message;
     const toolCalls = firstMsg?.tool_calls ?? [];
     // One tool per turn: stays first (rich card flow), else the first item-editing call.
-    const stayCall = toolCalls.find((c) => c.function?.name === "search_stays");
-    const itemCall = stayCall
-      ? undefined
-      : toolCalls.find((c) => ITEM_TOOL_NAMES.has(c.function?.name ?? ""));
+    const { stayCall, itemCall } = pickToolCall(toolCalls);
 
     let finalReply = firstMsg?.content?.trim() ? stripFaciePrefix(firstMsg.content.trim()) : "";
     let cardType: string | undefined;

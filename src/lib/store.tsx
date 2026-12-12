@@ -9,7 +9,10 @@ import {
   useMemo,
   useRef,
   useState,
+  type Dispatch,
+  type MutableRefObject,
   type ReactNode,
+  type SetStateAction,
 } from "react";
 import type { GdprExportData } from "@convex/gdprHelpers";
 import { useFacieAuth } from "./auth-state";
@@ -811,6 +814,70 @@ function buildLocalGdprExport(trips: TripRoom[], currentUser: UserProfile): Gdpr
   };
 }
 
+function useTripLifecycleActions(
+  setTrips: Dispatch<SetStateAction<TripRoom[]>>,
+  findTrip: (slug: string) => TripRoom | undefined,
+  updateTrip: (slug: string, updater: (trip: TripRoom) => TripRoom) => void,
+  convexRef: MutableRefObject<ConvexReactClient | null>,
+  trips: TripRoom[],
+  currentUser: UserProfile
+) {
+  const deleteTrip = useCallback(
+    (slug: string) => {
+      const target = findTrip(slug);
+      setTrips((prev) => {
+        const next = prev.filter((t) => !matchesTripKey(t, slug));
+        if (!HAS_CONVEX) saveToStorage(STORAGE_KEY, next);
+        return next;
+      });
+      syncDeleteTripToConvex(convexRef.current, target);
+    },
+    [findTrip, setTrips, convexRef]
+  );
+
+  const archiveTrip = useCallback(
+    (slug: string) => {
+      const target = findTrip(slug);
+      updateTrip(slug, (trip) => ({ ...trip, status: "archived" }));
+      syncArchiveTripToConvex(convexRef.current, target);
+    },
+    [findTrip, updateTrip, convexRef]
+  );
+
+  const restoreTrip = useCallback(
+    (slug: string, targetStatus: "planning" | "settled" = "settled") => {
+      const target = findTrip(slug);
+      updateTrip(slug, (trip) => ({ ...trip, status: targetStatus }));
+      syncRestoreTripToConvex(convexRef.current, target, targetStatus);
+    },
+    [findTrip, updateTrip, convexRef]
+  );
+
+  const exportMyData = useCallback(async (): Promise<GdprExportData> => {
+    const remote = await exportMyDataFromConvex(convexRef.current);
+    if (remote) return remote;
+    return buildLocalGdprExport(trips, currentUser);
+  }, [trips, currentUser, convexRef]);
+
+  const deleteMyAccount = useCallback(
+    async (confirmText: string) => {
+      const remote = await deleteMyAccountViaConvex(convexRef.current, confirmText);
+      try {
+        window.localStorage.removeItem(STORAGE_KEY);
+        window.localStorage.removeItem(USER_PREFS_KEY);
+      } catch {
+        // ignore storage errors
+      }
+      if (remote) return remote;
+      setTrips([]);
+      return { deleted: true, deletedSoloTrips: 0, anonymizedSharedTrips: 0 };
+    },
+    [setTrips, convexRef]
+  );
+
+  return { deleteTrip, archiveTrip, restoreTrip, exportMyData, deleteMyAccount };
+}
+
 export function FacieStoreProvider({ children }: { children: ReactNode }) {
   const {
     isAuthenticated,
@@ -958,58 +1025,8 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const deleteTrip = useCallback(
-    (slug: string) => {
-      const target = findTrip(slug);
-      setTrips((prev) => {
-        const next = prev.filter((t) => !matchesTripKey(t, slug));
-        if (!HAS_CONVEX) saveToStorage(STORAGE_KEY, next);
-        return next;
-      });
-      syncDeleteTripToConvex(convexRef.current, target);
-    },
-    [findTrip]
-  );
-
-  const archiveTrip = useCallback(
-    (slug: string) => {
-      const target = findTrip(slug);
-      updateTrip(slug, (trip) => ({ ...trip, status: "archived" }));
-      syncArchiveTripToConvex(convexRef.current, target);
-    },
-    [findTrip, updateTrip]
-  );
-
-  const restoreTrip = useCallback(
-    (slug: string, targetStatus: "planning" | "settled" = "settled") => {
-      const target = findTrip(slug);
-      updateTrip(slug, (trip) => ({ ...trip, status: targetStatus }));
-      syncRestoreTripToConvex(convexRef.current, target, targetStatus);
-    },
-    [findTrip, updateTrip]
-  );
-
-  const exportMyData = useCallback(async (): Promise<GdprExportData> => {
-    const remote = await exportMyDataFromConvex(convexRef.current);
-    if (remote) return remote;
-    return buildLocalGdprExport(trips, currentUser);
-  }, [trips, currentUser]);
-
-  const deleteMyAccount = useCallback(
-    async (confirmText: string) => {
-      const remote = await deleteMyAccountViaConvex(convexRef.current, confirmText);
-      try {
-        window.localStorage.removeItem(STORAGE_KEY);
-        window.localStorage.removeItem(USER_PREFS_KEY);
-      } catch {
-        // ignore storage errors
-      }
-      if (remote) return remote;
-      setTrips([]);
-      return { deleted: true, deletedSoloTrips: 0, anonymizedSharedTrips: 0 };
-    },
-    []
-  );
+  const { deleteTrip, archiveTrip, restoreTrip, exportMyData, deleteMyAccount } =
+    useTripLifecycleActions(setTrips, findTrip, updateTrip, convexRef, trips, currentUser);
 
   const actor = useMemo(
     () => ({ userId: currentUser.userId, name: currentUser.name }),

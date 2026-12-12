@@ -260,6 +260,75 @@ export const getMe = appQuery({
   },
 });
 
+function assertValidPaymentHandle(cleanHandle: string) {
+  if (cleanHandle !== "" && !SAFE_PAYMENT_HANDLE_PATTERN.test(cleanHandle)) {
+    throw new Error(
+      "Payment handle must be 2-64 characters (letters, digits, dot, dash, underscore)."
+    );
+  }
+}
+
+async function upsertPaymentPreferences(
+  ctx: AppMutationCtx,
+  userId: GenericId<"users">,
+  args: {
+    paymentProvider?: "revolut" | "wise" | "venmo" | "paypal";
+    paymentHandle?: string;
+    currency?: string;
+  }
+) {
+  const cleanHandle = redactCardPanStrings(args.paymentHandle?.trim() || "").replace(/^@/, "");
+  const touched = [args.paymentHandle, args.paymentProvider, args.currency];
+  if (touched.every((x) => x === undefined)) return;
+  assertValidPaymentHandle(cleanHandle);
+  const existing = await ctx.db
+    .query("user_profiles")
+    .withIndex("by_user", (q) => q.eq("userId", String(userId)))
+    .first();
+  const nextProvider = args.paymentProvider ?? existing?.paymentProvider ?? "revolut";
+  const nextHandle = cleanHandle || existing?.paymentHandle || "";
+  const nextCurrency =
+    args.currency?.trim().toUpperCase().slice(0, 3) || existing?.currency || "EUR";
+  const patch = {
+    paymentProvider: nextProvider,
+    paymentHandle: nextHandle,
+    currency: /^[A-Z]{3}$/.test(nextCurrency) ? nextCurrency : "EUR",
+    updatedAt: Date.now(),
+  };
+  if (existing) {
+    await ctx.db.patch(existing._id, patch);
+  } else {
+    await ctx.db.insert("user_profiles", { userId: String(userId), ...patch });
+  }
+}
+
+async function propagateDisplayName(ctx: AppMutationCtx, userIdStr: string, clean: string) {
+  const prefixStart = `${userIdStr}|`;
+  const prefixEnd = `${userIdStr}}`;
+  const [exactRows, legacyRows] = await Promise.all([
+    ctx.db
+      .query("trip_participants")
+      .withIndex("by_user", (q) => q.eq("userId", userIdStr))
+      .collect(),
+    ctx.db
+      .query("trip_participants")
+      .withIndex("by_user", (q) => q.gte("userId", prefixStart).lt("userId", prefixEnd))
+      .collect(),
+  ]);
+  const uniqueTripIds = Array.from(new Set([...exactRows, ...legacyRows].map((m) => m.tripId)));
+  await Promise.all([
+    ...[...exactRows, ...legacyRows]
+      .filter((m) => m.name !== clean)
+      .map((m) => ctx.db.patch(m._id, { name: clean })),
+    ...uniqueTripIds.map(async (tripId) => {
+      const trip = await ctx.db.get(tripId);
+      if (trip && isSameUser(trip.organizerId, userIdStr) && trip.organizerName !== clean) {
+        await ctx.db.patch(trip._id, { organizerName: clean });
+      }
+    }),
+  ]);
+}
+
 /**
  * Updates the authenticated user's display name and payment preferences. The name is
  * strictly scrubbed for card PANs (60-char cap); the payment handle is PAN-scrubbed,
@@ -283,66 +352,9 @@ export const updateMyProfile = appMutation({
     const clean = redactCardPanStrings(args.name.trim()).slice(0, 60);
     await ctx.db.patch(userId, { name: clean || undefined });
 
-    const cleanHandle = redactCardPanStrings(args.paymentHandle?.trim() || "").replace(
-      /^@/,
-      ""
-    );
-    if (args.paymentHandle !== undefined || args.paymentProvider !== undefined || args.currency !== undefined) {
-      if (
-        cleanHandle !== "" &&
-        !SAFE_PAYMENT_HANDLE_PATTERN.test(cleanHandle)
-      ) {
-        throw new Error(
-          "Payment handle must be 2-64 characters (letters, digits, dot, dash, underscore)."
-        );
-      }
-      const existing = await ctx.db
-        .query("user_profiles")
-        .withIndex("by_user", (q) => q.eq("userId", String(userId)))
-        .first();
-      const nextProvider = args.paymentProvider ?? existing?.paymentProvider ?? "revolut";
-      const nextHandle = cleanHandle || existing?.paymentHandle || "";
-      const nextCurrency = (args.currency?.trim().toUpperCase().slice(0, 3) ||
-        existing?.currency ||
-        "EUR");
-      const patch = {
-        paymentProvider: nextProvider,
-        paymentHandle: nextHandle,
-        currency: /^[A-Z]{3}$/.test(nextCurrency) ? nextCurrency : "EUR",
-        updatedAt: Date.now(),
-      };
-      if (existing) {
-        await ctx.db.patch(existing._id, patch);
-      } else {
-        await ctx.db.insert("user_profiles", { userId: String(userId), ...patch });
-      }
-    }
+    await upsertPaymentPreferences(ctx, userId, args);
     if (clean) {
-      const userIdStr = String(userId);
-      const prefixStart = `${userIdStr}|`;
-      const prefixEnd = `${userIdStr}}`;
-      const [exactRows, legacyRows] = await Promise.all([
-        ctx.db
-          .query("trip_participants")
-          .withIndex("by_user", (q) => q.eq("userId", userIdStr))
-          .collect(),
-        ctx.db
-          .query("trip_participants")
-          .withIndex("by_user", (q) => q.gte("userId", prefixStart).lt("userId", prefixEnd))
-          .collect(),
-      ]);
-      const uniqueTripIds = Array.from(new Set([...exactRows, ...legacyRows].map((m) => m.tripId)));
-      await Promise.all([
-        ...[...exactRows, ...legacyRows]
-          .filter((m) => m.name !== clean)
-          .map((m) => ctx.db.patch(m._id, { name: clean })),
-        ...uniqueTripIds.map(async (tripId) => {
-          const trip = await ctx.db.get(tripId);
-          if (trip && isSameUser(trip.organizerId, userIdStr) && trip.organizerName !== clean) {
-            await ctx.db.patch(trip._id, { organizerName: clean });
-          }
-        }),
-      ]);
+      await propagateDisplayName(ctx, String(userId), clean);
     }
     const finalProfile = await ctx.db
       .query("user_profiles")

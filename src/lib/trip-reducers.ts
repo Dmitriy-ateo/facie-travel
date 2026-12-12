@@ -341,6 +341,46 @@ function isValidIsoDate(value: unknown): value is string {
   return typeof value === "string" && ISO_DATE_RE.test(value) && Number.isFinite(Date.parse(`${value}T00:00:00Z`));
 }
 
+function trimmedOr(value: string | undefined, max: number, fallback: string, redact = false): string {
+  if (value === undefined) return fallback;
+  const trimmed = value.trim();
+  return (redact ? redactCardPanStrings(trimmed) : trimmed).slice(0, max) || fallback;
+}
+
+function resolveBookingText(patch: BookingEditPatch, target: TripBooking) {
+  return {
+    title: trimmedOr(patch.title, 140, target.title, true),
+    provider: trimmedOr(patch.provider, 80, target.provider),
+    bookingRef: trimmedOr(patch.bookingRef, 48, target.bookingRef, true),
+    locationLabel: trimmedOr(patch.locationLabel, 160, target.locationLabel),
+  };
+}
+
+function resolveBookingCost(patch: BookingEditPatch, target: TripBooking): number {
+  if (patch.totalCost !== undefined && Number.isFinite(patch.totalCost) && patch.totalCost >= 0) {
+    return Math.round(patch.totalCost * 100) / 100;
+  }
+  return target.totalCost;
+}
+
+function resolveBookingDates(patch: BookingEditPatch, target: TripBooking) {
+  const startDateIso = isValidIsoDate(patch.startDateIso) ? patch.startDateIso : target.startDateIso;
+  const endDateIso = isValidIsoDate(patch.endDateIso) ? patch.endDateIso : target.endDateIso;
+  const checkInLabel =
+    patch.startDateIso !== undefined
+      ? formatShortIsoLabel(startDateIso, target.checkInLabel)
+      : target.checkInLabel;
+  let checkOutLabel = target.checkOutLabel;
+  if (patch.endDateIso !== undefined) {
+    checkOutLabel = endDateIso ? formatShortIsoLabel(endDateIso, "") : undefined;
+  }
+  let freeCancellationUntilIso = target.freeCancellationUntilIso;
+  if (patch.freeCancellationUntilIso !== undefined && isValidIsoDate(patch.freeCancellationUntilIso)) {
+    freeCancellationUntilIso = patch.freeCancellationUntilIso;
+  }
+  return { startDateIso, endDateIso, checkInLabel, checkOutLabel, freeCancellationUntilIso };
+}
+
 /**
  * Applies a partial edit to a reservation (any status). Cost changes follow the linked
  * ledger row (when one exists and is still `logged`) so settlements recompute in lockstep.
@@ -356,43 +396,10 @@ export function applyBookingUpdate(
   if (!target || target.status === "cancelled") return trip;
 
   const groupSize = computePlannedGroupSize(trip);
-  const title =
-    patch.title !== undefined
-      ? redactCardPanStrings(patch.title.trim()).slice(0, 140) || target.title
-      : target.title;
-  const provider =
-    patch.provider !== undefined
-      ? patch.provider.trim().slice(0, 80) || target.provider
-      : target.provider;
-  const bookingRef =
-    patch.bookingRef !== undefined
-      ? redactCardPanStrings(patch.bookingRef.trim()).slice(0, 48) || target.bookingRef
-      : target.bookingRef;
-  const locationLabel =
-    patch.locationLabel !== undefined
-      ? patch.locationLabel.trim().slice(0, 160) || target.locationLabel
-      : target.locationLabel;
-
-  let totalCost = target.totalCost;
-  if (patch.totalCost !== undefined && Number.isFinite(patch.totalCost) && patch.totalCost >= 0) {
-    totalCost = Math.round(patch.totalCost * 100) / 100;
-  }
-
-  const startDateIso = isValidIsoDate(patch.startDateIso) ? patch.startDateIso : target.startDateIso;
-  const endDateIso = isValidIsoDate(patch.endDateIso) ? patch.endDateIso : target.endDateIso;
-  const checkInLabel = patch.startDateIso !== undefined
-    ? formatShortIsoLabel(startDateIso, target.checkInLabel)
-    : target.checkInLabel;
-  const checkOutLabel = patch.endDateIso !== undefined
-    ? endDateIso
-      ? formatShortIsoLabel(endDateIso, "")
-      : undefined
-    : target.checkOutLabel;
-  const freeCancellationUntilIso = patch.freeCancellationUntilIso !== undefined
-    ? isValidIsoDate(patch.freeCancellationUntilIso)
-      ? patch.freeCancellationUntilIso
-      : target.freeCancellationUntilIso
-    : target.freeCancellationUntilIso;
+  const { title, provider, bookingRef, locationLabel } = resolveBookingText(patch, target);
+  const totalCost = resolveBookingCost(patch, target);
+  const { startDateIso, endDateIso, checkInLabel, checkOutLabel, freeCancellationUntilIso } =
+    resolveBookingDates(patch, target);
 
   const updated: TripBooking = {
     ...target,

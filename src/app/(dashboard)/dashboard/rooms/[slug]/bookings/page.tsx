@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import {
   Bookmark,
@@ -16,10 +16,15 @@ import {
   Users,
 } from "lucide-react";
 import { AddBookingModal, VoucherQrModal } from "@/components/dashboard/bookings/booking-modals";
-import { ModalDialog } from "@/components/ui/modal-dialog";
+import {
+  buildBookingEditPatch,
+  BookingsFooter,
+  CancelBookingModal,
+  isTripOrganizer,
+  useBookingsDerived,
+} from "./bookings-page-parts";
 import { formatCompactCurrency } from "@/components/dashboard/bookings/booking-ui-tokens";
 import { ConfirmedReservationsView } from "@/components/dashboard/bookings/confirmed-reservations-view";
-import { ExtraServicesStrip } from "@/components/dashboard/bookings/extra-services-strip";
 import {
   ShortlistCompareTable,
   ShortlistHighlightsStrip,
@@ -36,7 +41,6 @@ import {
   computePlannedGroupSize,
   computeShortlistLeaders,
   deriveDefaultStaySearchParams,
-  sortAndFilterShortlist,
   type ShortlistFilterMode,
   type ShortlistSortMode,
 } from "@/lib/stay-shortlist";
@@ -493,7 +497,6 @@ export default function RoomBookingsPage() {
     cancelBooking,
   } = useFacieStore();
   const trip = getTripBySlug(slug);
-
   const [activeTab, setActiveTab] = useState<"shortlist" | "confirmed">("shortlist");
   const [finderOverride, setFinderOverride] = useState<{ slug: string; open: boolean } | null>(null);
   const [viewMode, setViewMode] = useState<"cards" | "compare">("cards");
@@ -508,22 +511,12 @@ export default function RoomBookingsPage() {
   const [cancellingBooking, setCancellingBooking] = useState<TripBooking | null>(null);
   const [qrBooking, setQrBooking] = useState<TripBooking | null>(null);
 
-  const lockedWindow =
-    trip?.candidateWindows.find((w) => w.locked) ?? trip?.candidateWindows[0];
-
-  const shortlistRaw = useMemo(
-    () => (trip?.bookings ?? []).filter((b) => b.status === "proposed"),
-    [trip?.bookings]
+  const lockedWindow = trip?.candidateWindows.find((w) => w.locked) ?? trip?.candidateWindows[0];
+  const { shortlistRaw, confirmedBookings, visibleShortlist, leaders } = useBookingsDerived(
+    trip?.bookings,
+    sortMode,
+    filterMode
   );
-  const confirmedBookings = useMemo(
-    () => (trip?.bookings ?? []).filter((b) => b.status === "confirmed" || b.status === "locked"),
-    [trip?.bookings]
-  );
-  const visibleShortlist = useMemo(
-    () => sortAndFilterShortlist(shortlistRaw, sortMode, filterMode),
-    [shortlistRaw, sortMode, filterMode]
-  );
-  const leaders = useMemo(() => computeShortlistLeaders(shortlistRaw), [shortlistRaw]);
 
   const handleStaySearch = useCallback(
     (p: Parameters<typeof searchStays>[1]) => searchStays(trip?.slug || slug, p),
@@ -535,14 +528,11 @@ export default function RoomBookingsPage() {
   const activeCount = Math.max(1, trip.participants.filter((p) => !p.leftAt).length);
   const plannedGroupSize = computePlannedGroupSize(trip);
   const floorCap = trip.budgetRule.floorCapComputed || trip.budgetRule.targetRangeMax;
-  const isOrganizer =
-    trip.organizerId === currentUser.userId ||
-    trip.participants.some((p) => p.userId === currentUser.userId && p.role === "organizer");
+  const isOrganizer = isTripOrganizer(trip, currentUser.userId);
   const searchDefaults = deriveDefaultStaySearchParams(trip);
   const hasShortlist = shortlistRaw.length > 0;
   const finderOpen =
     finderOverride && finderOverride.slug === trip.slug ? finderOverride.open : !hasShortlist;
-
   const openNewStayModal = (initialUrl?: string) => {
     setEditingStay(null);
     setPrefillUrl(initialUrl);
@@ -650,11 +640,7 @@ export default function RoomBookingsPage() {
         />
       )}
 
-      <ExtraServicesStrip destination={searchDefaults.destination} />
-
-      <p className="text-[11px] text-on-surface-variant/85 text-center pt-1">
-        Partner links may earn Facie a small commission at no extra cost to you.
-      </p>
+      <BookingsFooter destination={searchDefaults.destination} />
 
       <StayOptionEditorModal
         open={editorOpen}
@@ -705,15 +691,7 @@ export default function RoomBookingsPage() {
         booking={editingReservation}
         onAdd={(booking) => {
           if (editingReservation) {
-            updateBooking(trip.slug, booking.id, {
-              title: booking.title,
-              provider: booking.provider,
-              bookingRef: booking.bookingRef,
-              totalCost: booking.totalCost,
-              startDateIso: booking.startDateIso,
-              endDateIso: booking.endDateIso,
-              locationLabel: booking.locationLabel,
-            });
+            updateBooking(trip.slug, booking.id, buildBookingEditPatch(booking));
           } else {
             addCustomBooking(trip.slug, booking, true);
           }
@@ -722,39 +700,11 @@ export default function RoomBookingsPage() {
         }}
       />
 
-      <ModalDialog
-        open={Boolean(cancellingBooking)}
+      <CancelBookingModal
+        booking={cancellingBooking}
         onClose={() => setCancellingBooking(null)}
-        title="Cancel this reservation?"
-        subtitle="It's removed from the plan for the crew. Any shared-ledger entry for it stays untouched."
-      >
-        {cancellingBooking && (
-          <p className="text-xs text-on-surface-variant">
-            “{cancellingBooking.title}” ({cancellingBooking.bookingRef}) ·{" "}
-            {cancellingBooking.checkInLabel}
-            {cancellingBooking.checkOutLabel ? ` – ${cancellingBooking.checkOutLabel}` : ""}
-          </p>
-        )}
-        <div className="flex justify-end gap-2 pt-3 border-t border-border-stone">
-          <button
-            type="button"
-            onClick={() => setCancellingBooking(null)}
-            className="px-4 py-2 rounded-lg bg-surface-container text-on-surface text-xs font-semibold"
-          >
-            Keep It
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (cancellingBooking) cancelBooking(trip.slug, cancellingBooking.id);
-              setCancellingBooking(null);
-            }}
-            className="px-4 py-2 rounded-lg bg-error text-white text-xs font-semibold hover:opacity-90"
-          >
-            Cancel Reservation
-          </button>
-        </div>
-      </ModalDialog>
+        onConfirm={(bookingId) => cancelBooking(trip.slug, bookingId)}
+      />
 
       <VoucherQrModal
         booking={qrBooking}

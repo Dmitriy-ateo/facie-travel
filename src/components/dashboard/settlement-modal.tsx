@@ -19,46 +19,17 @@ interface SettlementModalProps {
   onDeleteExpense: (expenseId: string) => void;
 }
 
-export function SettlementModal({
-  open,
-  onClose,
-  transfers,
-  expenses,
+function SettlementTransferRow({
+  tr,
   currentUserId,
-  organizerId,
+  isOrganizer,
   onUpdateSettlement,
-  onFlagDispute,
-  onResolveDispute,
-  onUpdateExpense,
-  onDeleteExpense,
-}: SettlementModalProps) {
-  const [disputeNote, setDisputeNote] = useState("");
-  const [disputingExpenseId, setDisputingExpenseId] = useState<string | null>(null);
-  const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
-  const [editDescription, setEditDescription] = useState("");
-  const [editAmount, setEditAmount] = useState("");
-  const [deletingExpenseId, setDeletingExpenseId] = useState<string | null>(null);
-  const isOrganizer = currentUserId === organizerId;
-
-  return (
-    <ModalDialog
-      open={open}
-      onClose={onClose}
-      title="Group Ledger & Two-Phase Settlement"
-      subtitle="Non-custodial: Facie computes minimal transfers and redirects to your payment app."
-    >
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-2.5">
-          <h3 className="font-display text-sm font-semibold text-on-surface">
-            Minimum Transfers to Settle ({transfers.length})
-          </h3>
-          {transfers.length === 0 ? (
-            <div className="p-4 rounded-xl bg-secondary-container/30 text-on-secondary-container text-xs font-semibold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4" />
-              All balances are settled!
-            </div>
-          ) : (
-            transfers.map((tr) => {
+}: {
+  tr: SettlementTransfer;
+  currentUserId: string;
+  isOrganizer: boolean;
+  onUpdateSettlement: SettlementModalProps["onUpdateSettlement"];
+}) {
               const canMarkPaid = tr.fromUserId === currentUserId || isOrganizer;
               const canConfirm = tr.toUserId === currentUserId || isOrganizer;
               // The pay link is resolved SERVER-SIDE from the settlement registry slug
@@ -142,7 +113,56 @@ export function SettlementModal({
                   </div>
                 </div>
               );
-            })
+}
+
+export function SettlementModal({
+  open,
+  onClose,
+  transfers,
+  expenses,
+  currentUserId,
+  organizerId,
+  onUpdateSettlement,
+  onFlagDispute,
+  onResolveDispute,
+  onUpdateExpense,
+  onDeleteExpense,
+}: SettlementModalProps) {
+  const [disputeNote, setDisputeNote] = useState("");
+  const [disputingExpenseId, setDisputingExpenseId] = useState<string | null>(null);
+  const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
+  const [editDescription, setEditDescription] = useState("");
+  const [editAmount, setEditAmount] = useState("");
+  const [deletingExpenseId, setDeletingExpenseId] = useState<string | null>(null);
+  const isOrganizer = currentUserId === organizerId;
+
+  return (
+    <ModalDialog
+      open={open}
+      onClose={onClose}
+      title="Group Ledger & Two-Phase Settlement"
+      subtitle="Non-custodial: Facie computes minimal transfers and redirects to your payment app."
+    >
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-2.5">
+          <h3 className="font-display text-sm font-semibold text-on-surface">
+            Minimum Transfers to Settle ({transfers.length})
+          </h3>
+          {transfers.length === 0 ? (
+            <div className="p-4 rounded-xl bg-secondary-container/30 text-on-secondary-container text-xs font-semibold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4" />
+              All balances are settled!
+            </div>
+          ) : (
+            transfers.map((tr) => (
+              <SettlementTransferRow
+                key={tr.id}
+                tr={tr}
+                currentUserId={currentUserId}
+                isOrganizer={isOrganizer}
+                onUpdateSettlement={onUpdateSettlement}
+              />
+            ))
           )}
         </div>
 
@@ -156,11 +176,8 @@ export function SettlementModal({
               exp.payerId === currentUserId ||
               isOrganizer;
             const canResolve = exp.payerId === currentUserId || isOrganizer;
-            const canEditExpense =
-              exp.payerId === currentUserId ||
-              isOrganizer ||
-              exp.taggedParticipantIds.includes(currentUserId);
             const canDeleteExpense = exp.payerId === currentUserId || isOrganizer;
+            const canEditExpense = canDeleteExpense || exp.taggedParticipantIds.includes(currentUserId);
 
             return (
               <div

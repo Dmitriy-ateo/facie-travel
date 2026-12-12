@@ -32,7 +32,7 @@ export interface SettlementView {
   confirmedAmountCents?: number;
   currency: string;
   status: "pending" | "pending_confirmation" | "confirmed_received";
-  slug: string;
+  slug?: string;
 }
 
 type TripParticipantRow = {
@@ -105,7 +105,7 @@ function viewForPair(
     // A persisted `superseded` row whose pair reappeared is shown as freshly `pending`
     // (syncSettlements flips the DB row back to `pending` on the next sync).
     status: persisted && persisted.status !== "superseded" ? persisted.status : "pending",
-    slug: persisted?.slug ?? generateSettlementSlug(),
+    slug: persisted?.slug,
   };
 }
 
@@ -209,9 +209,13 @@ export const syncSettlements = appMutation({
       }
 
       const patch: Record<string, unknown> = {
-        amountCents: pair.amountCents,
         updatedAt: now,
       };
+      // A transfer already marked paid keeps its quoted amount so the creditor confirms
+      // exactly what the debtor was shown/paid.
+      if (existing.status !== "pending_confirmation") {
+        patch.amountCents = pair.amountCents;
+      }
       if (existing.status === "superseded") {
         patch.status = "pending";
         patch.confirmedAmountCents = undefined;

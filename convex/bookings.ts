@@ -122,6 +122,33 @@ function buildInitialNotes(
   return cleanNote ? [{ id: `note_${now}`, userId, userName, text: cleanNote, createdAt: now }] : [];
 }
 
+function parseOptionalDateMs(iso: string | undefined): number | undefined {
+  return iso ? parseDateMs(iso, 0) || undefined : undefined;
+}
+
+function resolveBookingDates(
+  candidateWindows: Array<{ start: string; end: string; locked: boolean }>,
+  startDateIso: string | undefined,
+  endDateIso: string | undefined,
+  now: number
+): { startAt: number; endAt: number | undefined } {
+  // Missing dates fall back to the trip's locked candidate window (the group's agreed
+  // dates) before the legacy +14d guess — a silent wrong date must not survive re-hydration.
+  const lockedWindow = candidateWindows.find((w) => w.locked) ?? candidateWindows[0];
+  const windowStartMs = parseDateMs(lockedWindow?.start, NaN);
+  const windowEndMs = parseDateMs(lockedWindow?.end, NaN);
+  const hasWindowStart = Number.isFinite(windowStartMs);
+  const hasWindowEnd = Number.isFinite(windowEndMs);
+  const startAt = parseDateMs(startDateIso, hasWindowStart ? windowStartMs : now + 86400000 * 14);
+  let endAt: number | undefined;
+  if (endDateIso) {
+    endAt = parseDateMs(endDateIso, hasWindowEnd ? windowEndMs : startAt + 86400000 * 4);
+  } else if (hasWindowEnd && !startDateIso) {
+    endAt = windowEndMs;
+  }
+  return { startAt, endAt };
+}
+
 function resolveBookingPayload(params: {
   tripId: import("convex/values").GenericId<"trips">;
   tripDefaultLocation: string;
@@ -161,15 +188,12 @@ function resolveBookingPayload(params: {
   const status = args.status ?? "proposed";
   const isConfirmed = status === "confirmed";
   const currency = args.currency.trim().toUpperCase().slice(0, 6) || params.tripCurrency;
-  // Missing dates fall back to the trip's locked candidate window (the group's agreed
-  // dates) before the legacy +14d guess — a silent wrong date must not survive re-hydration.
-  const lockedWindow =
-    params.candidateWindows.find((w) => w.locked) ?? params.candidateWindows[0];
-  const windowStartMs = parseDateMs(lockedWindow?.start, NaN);
-  const windowEndMs = parseDateMs(lockedWindow?.end, NaN);
-  const hasWindowStart = Number.isFinite(windowStartMs);
-  const hasWindowEnd = Number.isFinite(windowEndMs);
-  const startAt = parseDateMs(args.startDateIso, hasWindowStart ? windowStartMs : now + 86400000 * 14);
+  const { startAt, endAt } = resolveBookingDates(
+    params.candidateWindows,
+    args.startDateIso,
+    args.endDateIso,
+    now
+  );
   const cleanRef = args.bookingRef
     ? redactCardPanStrings(args.bookingRef.trim()).slice(0, 48)
     : undefined;
@@ -182,18 +206,12 @@ function resolveBookingPayload(params: {
     bookingRef: cleanRef,
     status,
     startAt,
-    endAt: args.endDateIso
-      ? parseDateMs(args.endDateIso, hasWindowEnd ? windowEndMs : startAt + 86400000 * 4)
-      : hasWindowEnd && !args.startDateIso
-        ? windowEndMs
-        : undefined,
+    endAt,
     locationLabel: redactCardPanStrings(args.locationLabel?.trim() || params.tripDefaultLocation).slice(0, 120),
     totalCost: Math.round(args.totalCost * 100) / 100,
     currency,
     paidByUserId: isConfirmed ? params.userId : undefined,
-    freeCancellationUntil: args.freeCancellationUntilIso
-      ? parseDateMs(args.freeCancellationUntilIso, 0) || undefined
-      : undefined,
+    freeCancellationUntil: parseOptionalDateMs(args.freeCancellationUntilIso),
     affiliateDealId: params.dealId,
     qrCodeData: isConfirmed
       ? `FACIE-VOUCHER:${cleanRef || "CUSTOM"}:${cleanTitle.toUpperCase().slice(0, 16)}`
@@ -727,6 +745,70 @@ function assertBookingEditor(
   }
 }
 
+type BookingUpdateArgs = {
+  title?: string;
+  provider?: string;
+  bookingRef?: string;
+  totalCost?: number;
+  startDateIso?: string;
+  endDateIso?: string;
+  locationLabel?: string;
+  freeCancellationUntilIso?: string;
+};
+
+function buildBookingTextPatch(args: BookingUpdateArgs): Record<string, unknown> {
+  const patch: Record<string, unknown> = {};
+  if (args.title !== undefined) {
+    const clean = redactCardPanStrings(args.title.trim()).slice(0, 140);
+    if (!clean) throw new ConvexError("Title cannot be empty.");
+    patch.title = clean;
+  }
+  const optionalText: Array<[string | undefined, string, number]> = [
+    [args.provider, "provider", 64],
+    [args.bookingRef, "bookingRef", 48],
+    [args.locationLabel, "locationLabel", 160],
+  ];
+  for (const [raw, key, max] of optionalText) {
+    if (raw === undefined) continue;
+    const clean = redactCardPanStrings(raw.trim()).slice(0, max);
+    if (clean) patch[key] = clean;
+  }
+  return patch;
+}
+
+function buildBookingUpdatePatch(
+  args: BookingUpdateArgs,
+  booking: { totalCost: number; startAt: number; endAt?: number; bookingRef?: string; title: string }
+): { patch: Record<string, unknown>; costChanged: boolean } {
+  const patch = buildBookingTextPatch(args);
+  let costChanged = false;
+  if (args.totalCost !== undefined) {
+    if (!Number.isFinite(args.totalCost) || args.totalCost < 0 || args.totalCost > 500000) {
+      throw new ConvexError("Total cost must be a valid non-negative number.");
+    }
+    const rounded = Math.round(args.totalCost * 100) / 100;
+    patch.totalCost = rounded;
+    costChanged = rounded !== booking.totalCost;
+  }
+  if (args.startDateIso !== undefined) {
+    patch.startAt = parseDateMs(args.startDateIso, booking.startAt);
+  }
+  if (args.endDateIso !== undefined) {
+    patch.endAt = args.endDateIso
+      ? parseDateMs(args.endDateIso, booking.endAt ?? booking.startAt)
+      : undefined;
+  }
+  if (args.freeCancellationUntilIso !== undefined) {
+    patch.freeCancellationUntil = parseOptionalDateMs(args.freeCancellationUntilIso);
+  }
+  if ((patch.title || patch.bookingRef) && booking.bookingRef) {
+    patch.qrCodeData = `FACIE-VOUCHER:${(patch.bookingRef as string | undefined) || booking.bookingRef}:${String(
+      (patch.title as string | undefined) || booking.title
+    ).toUpperCase().slice(0, 16)}`;
+  }
+  return { patch, costChanged };
+}
+
 /**
  * Updates a reservation of any status (dates, cost, ref, …). Cost changes also patch the
  * linked ledger row and refresh the settlement registry so balances never drift.
@@ -762,51 +844,7 @@ export const updateBooking = appMutation({
     }
     assertBookingEditor(ctx, trip, booking, userId, membership);
 
-    const patch: Record<string, unknown> = {};
-    if (args.title !== undefined) {
-      const clean = redactCardPanStrings(args.title.trim()).slice(0, 140);
-      if (!clean) throw new ConvexError("Title cannot be empty.");
-      patch.title = clean;
-    }
-    if (args.provider !== undefined) {
-      const clean = redactCardPanStrings(args.provider.trim()).slice(0, 64);
-      if (clean) patch.provider = clean;
-    }
-    if (args.bookingRef !== undefined) {
-      const clean = redactCardPanStrings(args.bookingRef.trim()).slice(0, 48);
-      if (clean) patch.bookingRef = clean;
-    }
-    if (args.locationLabel !== undefined) {
-      const clean = redactCardPanStrings(args.locationLabel.trim()).slice(0, 160);
-      if (clean) patch.locationLabel = clean;
-    }
-    let costChanged = false;
-    if (args.totalCost !== undefined) {
-      if (!Number.isFinite(args.totalCost) || args.totalCost < 0 || args.totalCost > 500000) {
-        throw new ConvexError("Total cost must be a valid non-negative number.");
-      }
-      const rounded = Math.round(args.totalCost * 100) / 100;
-      patch.totalCost = rounded;
-      costChanged = rounded !== booking.totalCost;
-    }
-    if (args.startDateIso !== undefined) {
-      patch.startAt = parseDateMs(args.startDateIso, booking.startAt);
-    }
-    if (args.endDateIso !== undefined) {
-      patch.endAt = args.endDateIso
-        ? parseDateMs(args.endDateIso, booking.endAt ?? booking.startAt)
-        : undefined;
-    }
-    if (args.freeCancellationUntilIso !== undefined) {
-      patch.freeCancellationUntil = args.freeCancellationUntilIso
-        ? parseDateMs(args.freeCancellationUntilIso, 0) || undefined
-        : undefined;
-    }
-    if ((patch.title || patch.bookingRef) && booking.bookingRef) {
-      patch.qrCodeData = `FACIE-VOUCHER:${(patch.bookingRef as string | undefined) || booking.bookingRef}:${String(
-        (patch.title as string | undefined) || booking.title
-      ).toUpperCase().slice(0, 16)}`;
-    }
+    const { patch, costChanged } = buildBookingUpdatePatch(args, booking);
     if (Object.keys(patch).length === 0) {
       throw new ConvexError("Nothing to update.");
     }

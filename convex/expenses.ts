@@ -1,16 +1,37 @@
 import { makeFunctionReference } from "convex/server";
-import { ConvexError, v } from "convex/values";
+import { ConvexError, v, type GenericId } from "convex/values";
 import {
   appMutation,
   assertRoomAccess,
   isSameUser,
   normalizeUserId,
   redactCardPanStrings,
+  type AppMutationCtx,
 } from "./auth";
 
 const syncSettlementsRef = makeFunctionReference<"mutation", { tripId: string }, void>(
   "settlements:syncSettlements"
 );
+
+/**
+ * Money-safety guard: once any transfer is awaiting confirmation or already confirmed,
+ * the ledger is frozen for edits/deletes. Otherwise the pair amount would change under a
+ * payer who already sent funds and the creditor would confirm a different amount.
+ */
+async function assertLedgerNotLockedBySettlement(
+  ctx: AppMutationCtx,
+  tripId: GenericId<"trips">
+): Promise<void> {
+  const rows = await ctx.db
+    .query("settlements")
+    .withIndex("by_trip", (q) => q.eq("tripId", tripId))
+    .collect();
+  if (rows.some((r) => r.status === "pending_confirmation" || r.status === "confirmed_received")) {
+    throw new ConvexError(
+      "A settlement is already marked paid or confirmed, so existing expenses can no longer be edited or deleted. Log a new expense for any correction."
+    );
+  }
+}
 
 /**
  * Logs a validated group expense with mandatory PAN redaction and active member verification.
@@ -122,6 +143,7 @@ export const updateExpense = appMutation({
       );
     }
 
+    await assertLedgerNotLockedBySettlement(ctx, args.tripId);
     const patch: Record<string, unknown> = {};
     if (args.description !== undefined) {
       const clean = redactCardPanStrings(args.description.trim()).slice(0, 160);
@@ -148,7 +170,7 @@ export const updateExpense = appMutation({
       senderId: "ai_agent",
       senderName: "Facie AI",
       senderRole: "Co-organizer",
-      content: `Updated “${newDescription}” to ${expense.currency} ${newAmount.toFixed(2)}. Splits & balances recalculated.`,
+      content: `${membership.name} updated “${newDescription}” to ${expense.currency} ${newAmount.toFixed(2)}. Splits & balances recalculated.`,
       cardType: "ledger_update",
       createdAt: Date.now(),
     });
@@ -185,6 +207,7 @@ export const deleteExpense = appMutation({
       throw new ConvexError("Only the payer or the organizer can delete this expense.");
     }
 
+    await assertLedgerNotLockedBySettlement(ctx, args.tripId);
     const { description, amount, currency } = expense;
     await ctx.db.delete(args.expenseId);
     await ctx.runMutation(syncSettlementsRef, { tripId: args.tripId });
@@ -194,7 +217,7 @@ export const deleteExpense = appMutation({
       senderId: "ai_agent",
       senderName: "Facie AI",
       senderRole: "Co-organizer",
-      content: `Removed “${description}” (${currency} ${amount.toFixed(2)}) from the ledger. Splits & balances recalculated.`,
+      content: `${membership.name} removed “${description}” (${currency} ${amount.toFixed(2)}) from the ledger. Splits & balances recalculated.`,
       cardType: "ledger_update",
       createdAt: Date.now(),
     });
