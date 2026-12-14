@@ -62,7 +62,11 @@ export function ConfirmedReservationsView({
           currency={currency}
           stay={stay}
           onAddCancelDeadline={
-            stay && !stay.freeCancellationUntil && isOrganizer
+            stay &&
+            !stay.freeCancellationUntil &&
+            (isOrganizer ||
+              stay.paidByUserId === currentUserId ||
+              stay.proposedByUserId === currentUserId)
               ? () => onEditBooking(stay)
               : undefined
           }

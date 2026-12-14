@@ -155,10 +155,13 @@ function StayExpenseSyncBar({
   isExpenseLogged?: boolean;
   onLogExpense?: () => void;
 }) {
+  const [logging, setLogging] = useState(false);
   if (totalCost <= 0 || (!isExpenseLogged && !onLogExpense)) return null;
+  const synced = Boolean(isExpenseLogged || logging);
+
   return (
     <div className="flex items-center justify-between gap-2 flex-wrap px-3.5 py-2 rounded-xl bg-surface-container-low/70 text-xs">
-      {isExpenseLogged ? (
+      {synced ? (
         <span className="inline-flex items-center gap-1.5 font-semibold text-secondary">
           <Check className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Synced to Shared Expenses ({formatCurrencyExact(perPersonCost, currency)}/pp)</span>
@@ -172,8 +175,13 @@ function StayExpenseSyncBar({
           {onLogExpense && (
             <button
               type="button"
-              onClick={onLogExpense}
-              className="font-semibold text-primary hover:underline cursor-pointer"
+              disabled={logging}
+              onClick={() => {
+                if (logging) return;
+                setLogging(true);
+                onLogExpense();
+              }}
+              className="font-semibold text-primary hover:underline cursor-pointer disabled:opacity-55"
             >
               Log {formatCurrencyExact(totalCost, currency)} expense
             </button>

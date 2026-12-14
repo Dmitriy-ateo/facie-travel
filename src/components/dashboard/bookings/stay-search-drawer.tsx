@@ -222,6 +222,15 @@ function LiveStayResultsList({
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
   const [hoveredCandidateId, setHoveredCandidateId] = useState<string | null>(null);
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const scrollTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current !== null) {
+        window.clearTimeout(scrollTimerRef.current);
+      }
+    };
+  }, []);
 
   const floorCap = trip.budgetRule.floorCapComputed || trip.budgetRule.targetRangeMax;
   const anchors = useMemo(
@@ -260,7 +269,11 @@ function LiveStayResultsList({
     const idx = visible.findIndex((entry) => entry.candidate.id === candidateId);
     if (idx >= INITIAL_VISIBLE_STAYS && !showAll) {
       setShowAll(true);
-      window.setTimeout(() => {
+      if (scrollTimerRef.current !== null) {
+        window.clearTimeout(scrollTimerRef.current);
+      }
+      scrollTimerRef.current = window.setTimeout(() => {
+        scrollTimerRef.current = null;
         cardRefs.current.get(candidateId)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }, 60);
       return;
@@ -731,6 +744,8 @@ function isCandidateSaved(c: StayCandidate, existingBookings: TripBooking[]): bo
 interface StaySearchStudioProps {
   trip: TripRoom;
   existingBookings: TripBooking[];
+  initialResult?: StaySearchResult | null;
+  onResultChange?: (result: StaySearchResult) => void;
   onSearch: (params: {
     destination?: string;
     checkIn?: string;
@@ -747,6 +762,8 @@ interface StaySearchStudioProps {
 export function StaySearchStudio({
   trip,
   existingBookings,
+  initialResult = null,
+  onResultChange,
   onSearch,
   onSaveCandidate,
   onOpenPasteLink,
@@ -762,13 +779,15 @@ export function StaySearchStudio({
   const [editFormOpen, setEditFormOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<StaySearchResult | null>(null);
+  const [result, setResult] = useState<StaySearchResult | null>(initialResult);
   const onSearchRef = useRef(onSearch);
-  const autoFetchedSlugRef = useRef<string | null>(null);
+  const onResultChangeRef = useRef(onResultChange);
+  const autoFetchedSlugRef = useRef<string | null>(initialResult ? trip.slug : null);
 
   useEffect(() => {
     onSearchRef.current = onSearch;
-  }, [onSearch]);
+    onResultChangeRef.current = onResultChange;
+  }, [onSearch, onResultChange]);
 
   useEffect(() => {
     if (autoFetchedSlugRef.current === trip.slug) return;
@@ -785,7 +804,10 @@ export function StaySearchStudio({
         propertyType: "any",
       })
       .then((res) => {
-        if (!cancelled && res.result) setResult(res.result);
+        if (!cancelled && res.result) {
+          setResult(res.result);
+          onResultChangeRef.current?.(res.result);
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -855,6 +877,7 @@ export function StaySearchStudio({
       if (res.error) setError(res.error);
       if (res.result) {
         setResult(res.result);
+        onResultChangeRef.current?.(res.result);
         setEditFormOpen(false);
       }
     } finally {

@@ -37,6 +37,7 @@ import {
 import { ShortlistStayCard } from "@/components/dashboard/bookings/shortlist-stay-card";
 import { StaySearchStudio } from "@/components/dashboard/bookings/stay-search-drawer";
 import { detectPartnerFromUrl } from "@/lib/affiliate/deeplinks";
+import type { StaySearchResult } from "@/lib/affiliate/types";
 import {
   canEditOrRemoveOption,
   computePlannedGroupSize,
@@ -499,13 +500,21 @@ function isPrimaryStayLoggedInExpenses(
   expenses: Array<{ status?: string; amount: number; description: string }>
 ): boolean {
   if (!stay || stay.totalCost <= 0) return false;
-  const lowerTitle = stay.title.toLowerCase();
+  const lowerTitle = stay.title.trim().toLowerCase();
+  if (lowerTitle.length < 3) return false;
   return expenses.some(
     (e) =>
       e.status !== "disputed" &&
-      (Math.abs(e.amount - stay.totalCost) < 0.01 ||
-        e.description.toLowerCase().includes(lowerTitle))
+      e.description.toLowerCase().includes(lowerTitle) &&
+      Math.abs(e.amount - stay.totalCost) < 0.01
   );
+}
+
+function resolveCachedSearch(
+  cached: { slug: string; result: StaySearchResult } | null,
+  slug: string
+): StaySearchResult | null {
+  return cached && cached.slug === slug ? cached.result : null;
 }
 
 function resolveDefaultBookingsTab(confirmedCount: number, shortlistCount: number): BookingsTab {
@@ -543,10 +552,12 @@ function ExploreBookedBanner({
 function buildStayExpenseDraft(
   stay: TripBooking,
   tripCurrency: string,
-  payerId: string,
-  payerName: string,
+  fallbackPayerId: string,
+  fallbackPayerName: string,
   activeIds: string[]
 ) {
+  const payerId = stay.paidByUserId || fallbackPayerId;
+  const payerName = stay.paidByName || fallbackPayerName;
   const dateSuffix = stay.checkOutLabel
     ? `${stay.checkInLabel}–${stay.checkOutLabel}`
     : stay.checkInLabel;
@@ -564,6 +575,8 @@ function buildStayExpenseDraft(
 function ExploreTabSection({
   trip,
   confirmedPrimaryStay,
+  cachedResult,
+  onResultChange,
   onViewBooking,
   onSearch,
   onSaveCandidate,
@@ -571,6 +584,8 @@ function ExploreTabSection({
 }: {
   trip: NonNullable<ReturnType<ReturnType<typeof useFacieStore>["getTripBySlug"]>>;
   confirmedPrimaryStay?: TripBooking;
+  cachedResult: StaySearchResult | null;
+  onResultChange: (res: StaySearchResult) => void;
   onViewBooking: () => void;
   onSearch: Parameters<typeof StaySearchStudio>[0]["onSearch"];
   onSaveCandidate: Parameters<typeof StaySearchStudio>[0]["onSaveCandidate"];
@@ -585,6 +600,8 @@ function ExploreTabSection({
         key={trip.slug}
         trip={trip}
         existingBookings={trip.bookings}
+        initialResult={cachedResult}
+        onResultChange={onResultChange}
         onSearch={onSearch}
         onSaveCandidate={onSaveCandidate}
         onOpenPasteLink={onOpenPasteLink}
@@ -614,6 +631,7 @@ export default function RoomBookingsPage() {
   } = useFacieStore();
   const trip = getTripBySlug(slug);
   const [tabOverride, setTabOverride] = useState<{ slug: string; tab: BookingsTab } | null>(null);
+  const [cachedSearch, setCachedSearch] = useState<{ slug: string; result: StaySearchResult } | null>(null);
   const [viewMode, setViewMode] = useState<"cards" | "compare">("cards");
   const [sortMode, setSortMode] = useState<ShortlistSortMode>("votes");
   const [filterMode, setFilterMode] = useState<ShortlistFilterMode>("all");
@@ -681,6 +699,8 @@ export default function RoomBookingsPage() {
         <ExploreTabSection
           trip={trip}
           confirmedPrimaryStay={confirmedPrimaryStay}
+          cachedResult={resolveCachedSearch(cachedSearch, trip.slug)}
+          onResultChange={(res) => setCachedSearch({ slug: trip.slug, result: res })}
           onViewBooking={() => setActiveTab("confirmed")}
           onSearch={handleStaySearch}
           onSaveCandidate={(input) => saveStayOption(trip.slug, input)}
