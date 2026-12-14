@@ -19,9 +19,12 @@ Collaborative vertical timeline planner organizing the entire trip day by day (*
 
 ---
 
-## Current Production State (Schedule Slice 1 + Vertical Timeline — Shipped)
+## Current Production State (Schedule Slice 1 + Editorial Polish — Shipped)
 
-- `ScheduleOverviewTimeline` renders vertical `D1..DN` milestone nodes, deduplicated location tags (`hasDistinctDayLocation`), confirmed booking anchors, chronological previews, and inline Ideas (`day: 0`).
+- **Clean Editorial Header & Day Switcher:** Compact header row with trip date/stop summary, primary **`+ Add Stop`** CTA, and an **`Export ▾`** menu (`Sync Calendar (.ics)` + `Print / Save PDF`). Day switcher pills highlight populated days cleanly without redundant `0` count badges.
+- **Vertical Timeline & Inline Idea Picker:** `ScheduleOverviewTimeline` renders compact single-row empty days with inline **`Pick idea ▾`** assignment directly from Unscheduled Ideas, clean populated day cards with integrated hotel/transport anchors, and automatic normalization of legacy `"Destination"` placeholder titles.
+- **Scannable Title-First Cards:** `ScheduleActivityCard` leads with the stop title, drops redundant `Anytime` / `Proposed` pills on unscheduled ideas, resolves real creator names (never `"Your friend"`), and streamlines controls to `👍 Vote`, `Schedule ▾` (or `Day N ▾`), and a compact `⋯` overflow menu.
+- **Sticky Right Rail & Unclipped Chat:** Desktop right rail sticks cleanly to the viewport (`xl:sticky xl:top-28`), formats equal per-person shares accurately, and auto-scrolls `RoomChatPanel` to the latest message so AI confirmation cards and composer remain visible.
 - `DayHourlyTimeline` (`buildDayHourlyTimeline`) groups stops chronologically across destination local hours (`min(8, earliest)..max(22, latest)`), with `Morning / Afternoon / Evening` dividers, one-click empty hour booking, and flexible Anytime stops below.
 - Strict RBAC enforced in both `convex/schedule.ts` and `src/lib/schedule-planner.ts` using canonical `users._id`.
 

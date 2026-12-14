@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -10,6 +11,7 @@ import {
   ExternalLink,
   Lock,
   MapPin,
+  MoreHorizontal,
   Pencil,
   ThumbsUp,
   Ticket,
@@ -24,14 +26,21 @@ import {
   canLockScheduleItem,
   canRemoveScheduleItem,
   canUpdateScheduleItem,
+  resolveActivityCreatorName,
 } from "@/lib/schedule-planner";
-import type { ItineraryActivity, ItineraryDay, ScheduleCategory } from "@/lib/types";
+import type {
+  ItineraryActivity,
+  ItineraryDay,
+  ScheduleCategory,
+  TripParticipant,
+} from "@/lib/types";
 
 interface ScheduleActivityCardProps {
   dayNumber: number;
   activity: ItineraryActivity;
   days: ItineraryDay[];
   currency: string;
+  participants?: TripParticipant[];
   currentUserId: string;
   isOrganizer: boolean;
   canMoveUp: boolean;
@@ -61,6 +70,138 @@ const CATEGORY_LABELS: Record<ScheduleCategory, string> = {
   stay: "Stay",
   downtime: "Free Time",
 };
+
+function ActivityOverflowMenu({
+  isIdeasBacklog,
+  isLocked,
+  canEdit,
+  canLock,
+  canRemove,
+  canMoveUp,
+  canMoveDown,
+  onEdit,
+  onToggleLock,
+  onReorder,
+  onRemove,
+}: {
+  isIdeasBacklog: boolean;
+  isLocked: boolean;
+  canEdit: boolean;
+  canLock: boolean;
+  canRemove: boolean;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  onEdit: () => void;
+  onToggleLock: () => void;
+  onReorder: (direction: "up" | "down") => void;
+  onRemove: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [open]);
+
+  const showReorder = !isIdeasBacklog && canEdit && (canMoveUp || canMoveDown);
+  const showLock = !isIdeasBacklog && canLock;
+  if (!canEdit && !showLock && !canRemove) return null;
+
+  return (
+    <div ref={menuRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label="More stop actions"
+        aria-expanded={open}
+        className="p-1.5 rounded-lg bg-surface-container-lowest ring-1 ring-border-stone/70 text-on-surface-variant hover:text-on-surface hover:bg-surface-sandstone/70 transition-colors"
+      >
+        <MoreHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-full mt-1.5 w-40 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/80 shadow-lg p-1 z-30 flex flex-col gap-0.5 text-xs">
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onEdit();
+              }}
+              className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-surface-sandstone/70 font-medium text-on-surface flex items-center gap-2"
+            >
+              <Pencil className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
+              Edit details
+            </button>
+          )}
+          {showReorder && canMoveUp && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onReorder("up");
+              }}
+              className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-surface-sandstone/70 font-medium text-on-surface flex items-center gap-2"
+            >
+              <ArrowUp className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
+              Move up
+            </button>
+          )}
+          {showReorder && canMoveDown && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onReorder("down");
+              }}
+              className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-surface-sandstone/70 font-medium text-on-surface flex items-center gap-2"
+            >
+              <ArrowDown className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
+              Move down
+            </button>
+          )}
+          {showLock && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onToggleLock();
+              }}
+              className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-surface-sandstone/70 font-medium text-on-surface flex items-center gap-2"
+            >
+              {isLocked ? (
+                <Unlock className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
+              ) : (
+                <Lock className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
+              )}
+              {isLocked ? "Unlock stop" : "Lock stop"}
+            </button>
+          )}
+          {canRemove && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onRemove();
+              }}
+              className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-error/10 font-medium text-error flex items-center gap-2"
+            >
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              Remove
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function ScheduleActivityActions({
   dayNumber,
@@ -97,8 +238,10 @@ function ScheduleActivityActions({
   onToggleLock: () => void;
   onRemove: () => void;
 }) {
+  const isIdeasBacklog = dayNumber === 0;
+
   return (
-    <div className="flex items-center gap-1.5 flex-wrap shrink-0 sm:justify-end">
+    <div className="flex items-center gap-1.5 shrink-0 sm:justify-end">
       <button
         type="button"
         onClick={onToggleVote}
@@ -115,79 +258,41 @@ function ScheduleActivityActions({
       </button>
 
       {canEdit && (
-        <>
-          <div className="inline-flex items-center rounded-lg bg-surface-container-lowest ring-1 ring-border-stone/70 overflow-hidden">
-            <button
-              type="button"
-              disabled={!canMoveUp}
-              onClick={() => onReorder("up")}
-              aria-label="Move stop up"
-              className="p-1.5 text-on-surface-variant hover:text-on-surface disabled:opacity-35"
-            >
-              <ArrowUp className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              disabled={!canMoveDown}
-              onClick={() => onReorder("down")}
-              aria-label="Move stop down"
-              className="p-1.5 text-on-surface-variant hover:text-on-surface disabled:opacity-35 border-l border-border-stone/60"
-            >
-              <ArrowDown className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <select
-            aria-label="Move stop to day"
-            value={dayNumber}
-            onChange={(e) => {
-              const target = Number(e.target.value);
-              if (target !== dayNumber) onMoveDay(target);
-            }}
-            className="px-2 py-1.5 rounded-lg bg-surface-container-lowest ring-1 ring-border-stone/70 text-[11px] font-semibold text-on-surface-variant"
-          >
-            <option value={0}>Ideas</option>
-            {days.map((d) => (
-              <option key={d.day} value={d.day}>
-                Day {d.day}
-              </option>
-            ))}
-          </select>
-
-          <button
-            type="button"
-            onClick={onEdit}
-            aria-label="Edit stop"
-            className="p-1.5 rounded-lg bg-surface-container-lowest ring-1 ring-border-stone/70 text-on-surface-variant hover:text-primary"
-          >
-            <Pencil className="w-3.5 h-3.5" />
-          </button>
-        </>
-      )}
-
-      {canLock && (
-        <button
-          type="button"
-          onClick={onToggleLock}
-          aria-label={isLocked ? "Unlock stop" : "Lock stop"}
-          title={isLocked ? "Unlock stop" : "Lock stop"}
-          className="p-1.5 rounded-lg bg-surface-container-lowest ring-1 ring-border-stone/70 text-on-surface-variant hover:text-secondary"
+        <select
+          aria-label={isIdeasBacklog ? "Schedule idea onto a day" : "Move stop to another day"}
+          value={dayNumber}
+          onChange={(e) => {
+            const target = Number(e.target.value);
+            if (target !== dayNumber) onMoveDay(target);
+          }}
+          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+            isIdeasBacklog
+              ? "bg-primary/10 text-primary hover:bg-primary/15"
+              : "bg-surface-container-lowest ring-1 ring-border-stone/70 text-on-surface-variant hover:text-on-surface"
+          }`}
         >
-          {isLocked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-        </button>
+          <option value={0}>{isIdeasBacklog ? "Schedule…" : "Move to Ideas"}</option>
+          {days.map((d) => (
+            <option key={d.day} value={d.day}>
+              Day {d.day} · {d.dateLabel}
+            </option>
+          ))}
+        </select>
       )}
 
-      {canRemove && (
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label="Remove stop"
-          title="Remove stop (Organizer only)"
-          className="p-1.5 rounded-lg bg-surface-container-lowest ring-1 ring-border-stone/70 text-on-surface-variant hover:text-error"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-        </button>
-      )}
+      <ActivityOverflowMenu
+        isIdeasBacklog={isIdeasBacklog}
+        isLocked={isLocked}
+        canEdit={canEdit}
+        canLock={canLock}
+        canRemove={canRemove}
+        canMoveUp={canMoveUp}
+        canMoveDown={canMoveDown}
+        onEdit={onEdit}
+        onToggleLock={onToggleLock}
+        onReorder={onReorder}
+        onRemove={onRemove}
+      />
     </div>
   );
 }
@@ -197,6 +302,7 @@ export function ScheduleActivityCard({
   activity,
   days,
   currency,
+  participants = [],
   currentUserId,
   isOrganizer,
   canMoveUp,
@@ -208,10 +314,12 @@ export function ScheduleActivityCard({
   onToggleVote,
   onToggleLock,
 }: ScheduleActivityCardProps) {
+  const isIdeasBacklog = dayNumber === 0;
   const category: ScheduleCategory = activity.category ?? "sightseeing";
   const CategoryIcon = CATEGORY_ICONS[category] ?? Compass;
   const upvoters = activity.upvoterIds ?? [];
   const isLocked = activity.status === "locked";
+  const creatorLabel = resolveActivityCreatorName(activity, participants, currentUserId);
 
   const safeHref = activity.bookingDealId
     ? `/api/go/${encodeURIComponent(activity.bookingDealId)}?src=schedule`
@@ -222,61 +330,55 @@ export function ScheduleActivityCard({
       className={`rounded-2xl p-3.5 transition-all ring-1 ${
         isLocked
           ? "bg-secondary-container/20 ring-secondary/35"
-          : "bg-surface-container-low/65 ring-border-stone/65 hover:ring-primary/35"
+          : "bg-surface-container-lowest ring-border-stone/60 hover:ring-primary/35"
       }`}
     >
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/60 flex items-center justify-center shrink-0 mt-0.5 text-primary">
+          <div className="w-9 h-9 rounded-xl bg-surface-sandstone/70 flex items-center justify-center shrink-0 mt-0.5 text-primary">
             <CategoryIcon className="w-4 h-4" aria-hidden="true" />
           </div>
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-container-lowest ring-1 ring-border-stone/60 text-[11px] font-semibold text-on-surface">
-                <Clock className="w-3 h-3 text-primary" aria-hidden="true" />
-                {activity.time}
-              </span>
-              <span className="text-[11px] font-medium text-on-surface-variant">
-                {CATEGORY_LABELS[category]}
-              </span>
-              <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                  isLocked
-                    ? "bg-secondary-container text-on-secondary-container"
-                    : "bg-surface-sandstone text-on-surface-variant"
-                }`}
-              >
-                {isLocked ? "Locked" : "Proposed"}
-              </span>
-              {activity.estimatedCostPerPerson !== undefined && (
-                <span className="text-[11px] font-semibold text-on-surface tabular-nums">
-                  ~{activity.estimatedCostPerPerson} {currency}/pp
+              <h4 className="font-display text-sm font-bold text-on-surface leading-snug break-words">
+                {activity.title}
+              </h4>
+              {isLocked && !isIdeasBacklog && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-semibold shrink-0">
+                  <Lock className="w-2.5 h-2.5" aria-hidden="true" />
+                  Locked
                 </span>
               )}
             </div>
 
-            <h4 className="font-display text-sm font-bold text-on-surface mt-1.5 break-words">
-              {activity.title}
-            </h4>
-
             {activity.description && (
-              <p className="text-xs text-on-surface-variant mt-1 leading-relaxed break-words">
+              <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed break-words">
                 {activity.description}
               </p>
             )}
 
-            <div className="flex items-center gap-3 flex-wrap mt-2 text-[11px] text-on-surface-variant">
+            <div className="flex items-center gap-x-2.5 gap-y-1 flex-wrap mt-1.5 text-[11px] text-on-surface-variant">
+              {!isIdeasBacklog && activity.time && (
+                <span className="inline-flex items-center gap-1 font-mono font-semibold text-on-surface tabular-nums">
+                  <Clock className="w-3 h-3 text-primary" aria-hidden="true" />
+                  {activity.time}
+                </span>
+              )}
+              <span>{CATEGORY_LABELS[category]}</span>
+              {activity.estimatedCostPerPerson !== undefined && (
+                <span className="font-semibold text-on-surface tabular-nums">
+                  ~{activity.estimatedCostPerPerson} {currency}/pp
+                </span>
+              )}
               {activity.location && (
                 <span className="inline-flex items-center gap-1 min-w-0">
                   <MapPin className="w-3 h-3 text-tertiary shrink-0" aria-hidden="true" />
                   <span className="truncate">{activity.location}</span>
                 </span>
               )}
-              {activity.createdByName && (
-                <span className="text-[10px] text-on-surface-variant/85">
-                  Added by {activity.createdByName}
-                </span>
+              {creatorLabel && (
+                <span className="text-on-surface-variant/80">by {creatorLabel}</span>
               )}
               {safeHref && (
                 <a
@@ -285,7 +387,7 @@ export function ScheduleActivityCard({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-primary font-semibold hover:underline"
                 >
-                  Tickets / Details
+                  Tickets
                   <ExternalLink className="w-3 h-3" aria-hidden="true" />
                 </a>
               )}

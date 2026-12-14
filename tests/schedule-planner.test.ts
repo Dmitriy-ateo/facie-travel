@@ -18,6 +18,8 @@ import {
   extractTripAnchorsForDay,
   hasDistinctDayLocation,
   parseLocalTimeMinutes,
+  resolveActivityCreatorName,
+  resolveTripDestinationLabel,
   resolveTripTimezone,
   scaffoldTripDays,
   sortActivitiesByLocalTime,
@@ -463,5 +465,66 @@ describe("Schedule Planner — Hourly Day Timeline", () => {
         locationTag: "Vienna",
       })
     ).toBe(true);
+  });
+
+  it("normalizes legacy Destination placeholders and resolves real creator names", () => {
+    const trip = makeBlankTrip();
+    trip.locationSummary = "Voting Open";
+    trip.regionLabel = "Budapest";
+    trip.destinationCandidates = [];
+    trip.itinerary = [
+      {
+        day: 1,
+        dateLabel: "Sat, Dec 26",
+        isoDate: "2026-12-26",
+        title: "Arrival & Destination",
+        status: "voting",
+        statusBadge: "Open",
+        locationTag: "Destination",
+        activities: [],
+      },
+      {
+        day: 2,
+        dateLabel: "Sun, Dec 27",
+        isoDate: "2026-12-27",
+        title: "Day 2 in Destination",
+        status: "voting",
+        statusBadge: "Open",
+        locationTag: "Destination",
+        activities: [],
+      },
+    ];
+
+    expect(resolveTripDestinationLabel(trip)).toBe("Budapest");
+    const { days } = scaffoldTripDays(trip);
+    expect(days[0]?.title).toBe("Arrival in Budapest");
+    expect(days[1]?.title).toBe("Day 2 · Budapest");
+    expect(days[0]?.locationTag).toBe("Budapest");
+
+    const participants = [
+      { userId: "u1", name: "Dmytro" },
+      { userId: "u2", name: "Your friend" },
+    ];
+    expect(
+      resolveActivityCreatorName(
+        { createdByUserId: "u1", createdByName: "Your friend" },
+        participants,
+        "u1"
+      )
+    ).toBe("You");
+    expect(
+      resolveActivityCreatorName(
+        { createdByUserId: "u1", createdByName: "Your friend" },
+        participants,
+        "u2"
+      )
+    ).toBe("Dmytro");
+    expect(
+      resolveActivityCreatorName(
+        { createdByUserId: "u2", createdByName: "Your friend" },
+        participants,
+        "u1"
+      )
+    ).toBeUndefined();
   });
 });

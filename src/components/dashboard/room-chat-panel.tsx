@@ -201,7 +201,7 @@ export function RoomChatPanel({
     const el = feedRef.current;
     if (!hasMountedRef.current) {
       hasMountedRef.current = true;
-      if (layout === "inbox" && el) {
+      if (el) {
         el.scrollTop = el.scrollHeight;
       }
       return;
@@ -282,7 +282,7 @@ export function RoomChatPanel({
       className={`bg-surface-container-lowest flex flex-col overflow-hidden ${
         isInbox
           ? "h-full"
-          : "rounded-2xl shadow-xs ring-1 ring-border-stone/50 h-[580px]"
+          : "rounded-2xl shadow-xs ring-1 ring-border-stone/50 flex-1 min-h-[340px] max-h-[540px]"
       }`}
     >
       <div className="px-4 py-3 bg-surface-sandstone/40 border-b border-border-stone/50 flex items-center justify-between gap-2 shrink-0">

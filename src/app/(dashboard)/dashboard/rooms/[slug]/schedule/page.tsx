@@ -5,6 +5,8 @@ import { useParams } from "next/navigation";
 import {
   CalendarCheck2,
   CalendarDays,
+  ChevronDown,
+  Download,
   ExternalLink,
   FileDown,
   Lightbulb,
@@ -19,6 +21,7 @@ import { ScheduleOverviewTimeline } from "@/components/dashboard/schedule/schedu
 import { downloadTripIcs } from "@/lib/client-download";
 import {
   extractTripAnchorsForDay,
+  resolveTripDestinationLabel,
   resolveTripTimezone,
   scaffoldTripDays,
   type DayAnchorItem,
@@ -27,12 +30,76 @@ import {
 import { useFacieStore } from "@/lib/store";
 import type { ItineraryActivity, ItineraryDay, TripRoom } from "@/lib/types";
 
+function ScheduleExportMenu({
+  disabled,
+  onDownloadIcs,
+}: {
+  disabled: boolean;
+  onDownloadIcs: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [open]);
+
+  return (
+    <div ref={menuRef} className="relative">
+      <button
+        type="button"
+        disabled={disabled}
+        title={disabled ? "Add at least one scheduled stop to export" : "Export schedule"}
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-sandstone/70 text-xs font-semibold ring-1 ring-border-stone/70 disabled:opacity-45 transition-colors"
+      >
+        <Download className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
+        <span>Export</span>
+        <ChevronDown className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-full mt-1.5 w-48 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/80 shadow-lg p-1.5 z-30 flex flex-col gap-0.5">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onDownloadIcs();
+            }}
+            className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-surface-sandstone/70 text-xs font-semibold text-on-surface flex items-center gap-2 transition-colors"
+          >
+            <CalendarCheck2 className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+            Sync Calendar (.ics)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              window.print();
+            }}
+            className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-surface-sandstone/70 text-xs font-semibold text-on-surface flex items-center gap-2 transition-colors"
+          >
+            <FileDown className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
+            Print / Save PDF
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ScheduleHeader({
   trip,
   dayCount,
   activeTravelers,
   totalScheduledStops,
-  isOrganizer,
   onAddStop,
   onDownloadIcs,
 }: {
@@ -40,79 +107,41 @@ function ScheduleHeader({
   dayCount: number;
   activeTravelers: number;
   totalScheduledStops: number;
-  isOrganizer: boolean;
   onAddStop: () => void;
   onDownloadIcs: () => void;
 }) {
   return (
-    <section className="w-full bg-surface-sandstone rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <section className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div className="flex flex-col gap-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-semibold">
-            {trip.status === "booked" ? "Confirmed Trip" : "Collaborative Plan"}
-          </span>
-          <span className="text-[11px] font-medium text-on-surface-variant">
-            {isOrganizer
-              ? "Organizer: full schedule edit & lock controls"
-              : "Member: propose stops, vote & edit your own picks"}
-          </span>
-        </div>
-        <h1 className="font-display text-xl sm:text-2xl font-bold text-on-surface tracking-tight truncate">
-          {trip.title}
+        <h1 className="font-display text-xl sm:text-2xl font-bold text-on-surface tracking-tight">
+          Schedule
         </h1>
         <p className="text-xs text-on-surface-variant flex items-center gap-2 flex-wrap">
           <span className="inline-flex items-center gap-1">
             <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
-            {trip.dateRangeLabel} · {dayCount} {dayCount === 1 ? "Day" : "Days"}
+            {trip.dateRangeLabel} · {dayCount} {dayCount === 1 ? "day" : "days"}
           </span>
           <span>·</span>
           <span className="inline-flex items-center gap-1">
             <Users className="w-3.5 h-3.5" aria-hidden="true" />
-            {activeTravelers} {activeTravelers === 1 ? "Traveler" : "Travelers"}
+            {activeTravelers} {activeTravelers === 1 ? "traveler" : "travelers"}
           </span>
           <span>·</span>
           <span className="font-semibold text-on-surface">
-            {totalScheduledStops} {totalScheduledStops === 1 ? "Stop" : "Stops"} Planned
+            {totalScheduledStops} {totalScheduledStops === 1 ? "stop" : "stops"} planned
           </span>
         </p>
       </div>
 
-      <div className="flex items-center gap-2 flex-wrap shrink-0">
+      <div className="flex items-center gap-2 shrink-0">
+        <ScheduleExportMenu disabled={totalScheduledStops === 0} onDownloadIcs={onDownloadIcs} />
         <button
           type="button"
           onClick={onAddStop}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-white hover:bg-on-primary-fixed-variant text-xs font-semibold shadow-xs"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-white hover:bg-on-primary-fixed-variant text-xs font-semibold shadow-xs transition-colors"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           Add Stop
-        </button>
-        <button
-          type="button"
-          disabled={totalScheduledStops === 0}
-          title={
-            totalScheduledStops === 0
-              ? "Add at least one scheduled stop to export"
-              : "Download .ics for Apple or Google Calendar"
-          }
-          onClick={onDownloadIcs}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container-high text-xs font-semibold ring-1 ring-border-stone/70 disabled:opacity-45"
-        >
-          <CalendarCheck2 className="w-4 h-4 text-primary" aria-hidden="true" />
-          Sync Cal (.ics)
-        </button>
-        <button
-          type="button"
-          disabled={totalScheduledStops === 0}
-          title={
-            totalScheduledStops === 0
-              ? "Add at least one scheduled stop to export"
-              : "Open print-ready itinerary"
-          }
-          onClick={() => window.print()}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container-high text-xs font-semibold ring-1 ring-border-stone/70 disabled:opacity-45"
-        >
-          <FileDown className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
-          Export PDF
         </button>
       </div>
     </section>
@@ -160,13 +189,17 @@ function ScheduleDayNav({
           <span>
             D{d.day} · {d.dateLabel}
           </span>
-          <span
-            className={`px-1.5 rounded-full text-[10px] ${
-              selectedDay === d.day ? "bg-white/20 text-white" : "bg-surface-sandstone text-on-surface"
-            }`}
-          >
-            {d.activities.length}
-          </span>
+          {d.activities.length > 0 && (
+            <span
+              className={`px-1.5 rounded-full text-[10px] tabular-nums ${
+                selectedDay === d.day
+                  ? "bg-white/20 text-white"
+                  : "bg-primary/12 text-primary font-bold"
+              }`}
+            >
+              {d.activities.length}
+            </span>
+          )}
         </button>
       ))}
       <button
@@ -179,7 +212,7 @@ function ScheduleDayNav({
         }`}
       >
         <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />
-        Ideas ({ideasCount})
+        Ideas{ideasCount > 0 ? ` (${ideasCount})` : ""}
       </button>
     </nav>
   );
@@ -324,8 +357,7 @@ export default function RoomSchedulePage() {
   const activeTravelers = Math.max(1, trip.participants.filter((p) => !p.leftAt).length);
   const totalScheduledStops = days.reduce((sum, d) => sum + d.activities.length, 0);
   const timezoneLabel = resolveTripTimezone(trip);
-  const defaultLoc =
-    trip.locationSummary && trip.locationSummary !== "Voting Open" ? trip.locationSummary : "";
+  const defaultLoc = resolveTripDestinationLabel(trip);
 
   const showToast = (msg: string) => {
     if (toastTimerRef.current !== null) {
@@ -355,6 +387,7 @@ export default function RoomSchedulePage() {
   const dayCardActions = {
     currency: trip.currency,
     timezoneLabel,
+    participants: trip.participants,
     currentUserId: currentUser.userId,
     isOrganizer,
     onAddStop: (dNum: number, timeStr?: string) => openAddModal(dNum, timeStr ?? "09:00"),
@@ -388,7 +421,6 @@ export default function RoomSchedulePage() {
         dayCount={days.length}
         activeTravelers={activeTravelers}
         totalScheduledStops={totalScheduledStops}
-        isOrganizer={isOrganizer}
         onAddStop={() =>
           openAddModal(
             selectedDay === "all" ? 1 : selectedDay,
@@ -421,8 +453,13 @@ export default function RoomSchedulePage() {
           <ScheduleOverviewTimeline
             days={days}
             anchorsByDay={anchorsByDay}
+            ideas={ideasDay.activities}
             onSelectDay={(d) => setSelectedDay(d)}
             onAddStop={(d) => openAddModal(d, "09:00")}
+            onQuickAssignIdea={(activityId, toDay) => {
+              moveScheduleActivity(trip.slug, { fromDay: 0, toDay, activityId });
+              showToast(`Scheduled onto Day ${toDay}.`);
+            }}
           />
           <ScheduleDayCard day={ideasDay} allDays={days} anchors={[]} {...dayCardActions} />
         </div>

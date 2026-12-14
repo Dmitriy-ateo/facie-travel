@@ -175,6 +175,48 @@ function resolveTripStartIso(
   return firstExistingDay?.isoDate;
 }
 
+const GENERIC_PLACEHOLDERS = new Set(["voting open", "destination", "flexible", "custom", "tbd"]);
+
+function isMeaningfulLabel(raw: string | undefined): raw is string {
+  const clean = raw?.trim();
+  return Boolean(clean && !GENERIC_PLACEHOLDERS.has(clean.toLowerCase()));
+}
+
+export function resolveTripDestinationLabel(
+  trip: Pick<TripRoom, "locationSummary"> &
+    Partial<Pick<TripRoom, "destinationCandidates" | "regionLabel">>
+): string {
+  if (isMeaningfulLabel(trip.locationSummary)) return trip.locationSummary.trim();
+  const topCandidate = [...(trip.destinationCandidates ?? [])].sort((a, b) => b.votes - a.votes)[0];
+  if (isMeaningfulLabel(topCandidate?.name)) return topCandidate.name.trim();
+  if (isMeaningfulLabel(trip.regionLabel)) return trip.regionLabel.trim();
+  return "";
+}
+
+export function resolveActivityCreatorName(
+  activity: Pick<ItineraryActivity, "createdByUserId" | "createdByName">,
+  participants: Array<Pick<TripRoom["participants"][number], "userId" | "name">>,
+  currentUserId: string
+): string | undefined {
+  if (activity.createdByUserId && activity.createdByUserId === currentUserId) {
+    return "You";
+  }
+  if (activity.createdByUserId) {
+    const member = participants.find((p) => p.userId === activity.createdByUserId);
+    const memberName = member?.name?.trim();
+    if (memberName && memberName !== "Your friend") return memberName;
+  }
+  const stored = activity.createdByName?.trim();
+  if (stored && stored !== "Your friend") return stored;
+  return undefined;
+}
+
+function isLegacyPlaceholderTitle(title: string | undefined): boolean {
+  if (!title) return true;
+  const clean = title.trim();
+  return /^Arrival & Destination$/i.test(clean) || /^Day \d+ in Destination$/i.test(clean);
+}
+
 function buildEmptyDay(
   dayNumber: number,
   startIso: string | undefined,
@@ -194,11 +236,18 @@ function buildEmptyDay(
   }
   const isoDate = startIso ? addDaysToIso(startIso, dayNumber - 1) : "";
   const dateLabel = isoDate ? formatDayDateLabel(isoDate) : `Day ${dayNumber}`;
+  const title = defaultLocation
+    ? dayNumber === 1
+      ? `Arrival in ${defaultLocation}`
+      : `Day ${dayNumber} · ${defaultLocation}`
+    : dayNumber === 1
+      ? "Arrival Day"
+      : `Day ${dayNumber}`;
   return {
     day: dayNumber,
     dateLabel,
     isoDate,
-    title: dayNumber === 1 ? `Arrival & ${defaultLocation}` : `Day ${dayNumber} in ${defaultLocation}`,
+    title,
     status: "voting",
     statusBadge: "Open Planning",
     locationTag: defaultLocation,
@@ -211,13 +260,11 @@ function buildEmptyDay(
  * merged with persisted `trip.itinerary`, plus separates `day: 0` into `ideasDay`.
  */
 export function scaffoldTripDays(
-  trip: Pick<TripRoom, "candidateWindows" | "nightsCount" | "locationSummary" | "itinerary">
+  trip: Pick<TripRoom, "candidateWindows" | "nightsCount" | "locationSummary" | "itinerary"> &
+    Partial<Pick<TripRoom, "destinationCandidates" | "regionLabel">>
 ): { days: ItineraryDay[]; ideasDay: ItineraryDay } {
   const startIso = resolveTripStartIso(trip);
-  const defaultLoc =
-    trip.locationSummary && trip.locationSummary !== "Voting Open"
-      ? trip.locationSummary
-      : "Destination";
+  const defaultLoc = resolveTripDestinationLabel(trip);
 
   const persisted = trip.itinerary || [];
   const existingByDay = new Map<number, ItineraryDay>();
@@ -238,12 +285,14 @@ export function scaffoldTripDays(
     const base = buildEmptyDay(dayNum, startIso, defaultLoc);
     const saved = existingByDay.get(dayNum);
     if (saved) {
+      const cleanLoc = isMeaningfulLabel(saved.locationTag) ? saved.locationTag.trim() : base.locationTag;
       days.push({
         ...base,
         ...saved,
+        title: isLegacyPlaceholderTitle(saved.title) ? base.title : saved.title,
         isoDate: saved.isoDate || base.isoDate,
         dateLabel: saved.dateLabel || base.dateLabel,
-        locationTag: saved.locationTag || base.locationTag,
+        locationTag: cleanLoc,
       });
     } else {
       days.push(base);

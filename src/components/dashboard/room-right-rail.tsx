@@ -51,7 +51,7 @@ function LedgerSummaryCard({
   const hiddenCount = Math.max(0, balances.length - visibleBalances.length);
 
   return (
-    <div className="bg-surface-container-lowest p-4 rounded-2xl shadow-xs ring-1 ring-border-stone/50 flex flex-col gap-3">
+    <div className="bg-surface-container-lowest p-4 rounded-2xl shadow-xs ring-1 ring-border-stone/50 flex flex-col gap-3 shrink-0">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-xl bg-surface-sandstone flex items-center justify-center text-primary">
@@ -79,8 +79,8 @@ function LedgerSummaryCard({
           <span className="font-display text-xl font-bold text-on-surface tabular-nums mt-0.5">
             {formatCurrencyAmount(totalCommitted, currency)}
           </span>
-          <span className="text-[10px] text-on-surface-variant mt-0.5">
-            {formatCurrencyAmount(activeCount > 0 ? totalCommitted / activeCount : 0, currency)}
+          <span className="text-[10px] text-on-surface-variant mt-0.5 tabular-nums">
+            {formatCurrencyExact(activeCount > 0 ? totalCommitted / activeCount : 0, currency)}
             /pp equal share
           </span>
         </div>
@@ -244,7 +244,7 @@ export function RoomRightRail({ trip }: RoomRightRailProps) {
   const isOrganizer = trip.organizerId === effectiveUserId;
 
   return (
-    <div className="flex flex-col gap-5 lg:sticky lg:top-32">
+    <div className="flex flex-col gap-4 xl:max-h-[calc(100dvh-7.75rem)]">
       <LedgerSummaryCard
         currency={trip.currency}
         activeCount={activeParticipants.length}

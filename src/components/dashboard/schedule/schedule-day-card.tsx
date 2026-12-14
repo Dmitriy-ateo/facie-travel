@@ -24,7 +24,7 @@ import {
   type DayAnchorItem,
   type HourlyTimelineBucket,
 } from "@/lib/schedule-planner";
-import type { ItineraryActivity, ItineraryDay } from "@/lib/types";
+import type { ItineraryActivity, ItineraryDay, TripParticipant } from "@/lib/types";
 import { ScheduleActivityCard } from "./schedule-activity-card";
 
 interface ScheduleDayCardProps {
@@ -33,6 +33,7 @@ interface ScheduleDayCardProps {
   anchors: DayAnchorItem[];
   currency: string;
   timezoneLabel?: string;
+  participants?: TripParticipant[];
   currentUserId: string;
   isOrganizer: boolean;
   onBackToAllDays?: () => void;
@@ -92,7 +93,7 @@ function DayCardHeader({
   };
 
   return (
-    <header className="px-4 sm:px-5 py-3.5 bg-surface-sandstone/45 border-b border-border-stone/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <header className="px-4 sm:px-5 py-3.5 bg-surface-container-lowest border-b border-border-stone/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div className="flex items-start sm:items-center gap-3 min-w-0">
         {onBackToAllDays && (
           <button
@@ -397,6 +398,7 @@ export function ScheduleDayCard({
   anchors,
   currency,
   timezoneLabel,
+  participants = [],
   currentUserId,
   isOrganizer,
   onBackToAllDays,
@@ -419,6 +421,7 @@ export function ScheduleDayCard({
       activity={act}
       days={allDays}
       currency={currency}
+      participants={participants}
       currentUserId={currentUserId}
       isOrganizer={isOrganizer}
       canMoveUp={canMoveUp}
