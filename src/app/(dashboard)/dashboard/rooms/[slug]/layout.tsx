@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Bot, MessageCircle, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { RoomHeader, type RoomTabItem } from "@/components/dashboard/room-header";
 import { RoomRightRail } from "@/components/dashboard/room-right-rail";
 import { useFacieStore } from "@/lib/store";
 
 export default function TripRoomLayout({ children }: { children: ReactNode }) {
+  const tNav = useTranslations("nav");
   const params = useParams<{ slug: string }>();
   const pathname = usePathname();
   const slug = params?.slug || "";
@@ -26,19 +28,17 @@ export default function TripRoomLayout({ children }: { children: ReactNode }) {
     return (
       <main className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-4">
         <h1 className="font-display text-2xl font-bold text-on-surface">
-          {isTripsLoading ? "Loading trip room..." : "Trip room not found"}
+          {isTripsLoading ? tNav("loadingRoom") : tNav("roomNotFound")}
         </h1>
         <p className="text-sm text-on-surface-variant max-w-md">
-          {isTripsLoading
-            ? "Syncing your trip workspace from Convex."
-            : "This trip may have been deleted or you may not have access to it."}
+          {isTripsLoading ? tNav("syncingRoom") : tNav("roomNotFoundBody")}
         </p>
         {!isTripsLoading && (
           <Link
             href="/dashboard"
             className="px-4 py-2 rounded-lg bg-primary-container text-white text-sm font-semibold hover:bg-primary transition-colors"
           >
-            Back to My Trips
+            {tNav("backToMyTrips")}
           </Link>
         )}
       </main>
@@ -49,11 +49,11 @@ export default function TripRoomLayout({ children }: { children: ReactNode }) {
   const rawBasePath = `/dashboard/rooms/${slug}`;
 
   const tabs: RoomTabItem[] = [
-    { href: basePath, label: "Overview", key: "overview" },
-    { href: `${basePath}/participants`, label: "Participants", key: "participants" },
-    { href: `${basePath}/transport`, label: "Transport", key: "transport" },
-    { href: `${basePath}/schedule`, label: "Schedule", key: "schedule" },
-    { href: `${basePath}/bookings`, label: "Bookings", key: "bookings" },
+    { href: basePath, label: tNav("overview"), key: "overview" },
+    { href: `${basePath}/participants`, label: tNav("participants"), key: "participants" },
+    { href: `${basePath}/transport`, label: tNav("transport"), key: "transport" },
+    { href: `${basePath}/schedule`, label: tNav("schedule"), key: "schedule" },
+    { href: `${basePath}/bookings`, label: tNav("bookings"), key: "bookings" },
   ];
 
   const activeTab =
@@ -92,7 +92,7 @@ export default function TripRoomLayout({ children }: { children: ReactNode }) {
         className="xl:hidden fixed bottom-20 right-4 z-40 px-4 py-2.5 rounded-full bg-primary text-white shadow-lg flex items-center gap-2 text-xs font-semibold"
       >
         <Bot className="w-4 h-4" />
-        <span>Co-Organizer</span>
+        <span>{tNav("coOrganizer")}</span>
         {openPollCount > 0 && (
           <span className="px-1.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-bold">
             {openPollCount} poll
@@ -111,7 +111,7 @@ export default function TripRoomLayout({ children }: { children: ReactNode }) {
             <div className="flex items-center justify-between mb-3">
               <span className="font-display text-sm font-bold flex items-center gap-1.5">
                 <MessageCircle className="w-4 h-4 text-primary" />
-                Facie Co-Organizer &amp; Ledger
+                {tNav("coOrganizerLedger")}
               </span>
               <button
                 type="button"

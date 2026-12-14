@@ -1,6 +1,6 @@
 # Localization & Internationalization (`i18n`) Plan
 
-**Status:** Slice 1 Shipped (`en` + `uk` foundation live) · Slices 2–4 Planned  
+**Status:** Slices 1 & 2 Shipped (`en` + `uk` foundation, public flows, auth, dashboard & settings live) · Slices 3–4 Planned  
 **Back to Index:** [step_by_step_implementation_plan.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/step_by_step_implementation_plan.md)
 
 ---
@@ -65,7 +65,7 @@ Namespaces mirror the app structure (keeping keys discoverable and diffs small):
 - Add a clean **Language Switcher** (`EN / UA`, backed by BCP-47 `en` / `uk`) in `/dashboard/settings`, the dashboard sidebar/profile menu, and the public header (`/`, `/join/[slug]`, `/login`).
 - Add `tests/i18n-parity.test.ts` to Vitest asserting 100% key parity and matching ICU `{placeholders}` between `messages/en.json` and `messages/uk.json`.
 
-### Slice 2 — Public Flows, Auth & Dashboard Shell
+### Slice 2 — Public Flows, Auth & Dashboard Shell (Done · 2026-12-14)
 - Localize `/` (organizer conversational onboarding & inline widgets), `/join/[slug]` (invitee alignment flow), `/login`, `/dashboard` (My Trips), `/dashboard/settings`, `/dashboard/contacts`, and `<CookieConsentManager />`.
 - Centralize locale-aware date/currency formatting helpers in `src/lib/i18n/format.ts` (`Intl.DateTimeFormat`, `Intl.NumberFormat`, and `date-fns` `enUS`/`uk` locales).
 

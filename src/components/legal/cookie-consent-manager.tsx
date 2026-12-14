@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Cookie, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   OPEN_COOKIE_SETTINGS_EVENT,
   readCookieConsent,
@@ -23,6 +24,7 @@ export function CookieConsentManager({
   scriptSrc,
   verificationComplete,
 }: CookieConsentManagerProps) {
+  const t = useTranslations("cookies");
   const [hydrated, setHydrated] = useState(false);
   const [consent, setConsent] = useState<CookieConsentRecord | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -70,7 +72,7 @@ export function CookieConsentManager({
       <div aria-hidden="true" className="h-28 sm:h-16 shrink-0" />
       <aside
         role="dialog"
-        aria-label="Cookie & privacy preferences"
+        aria-label={t("ariaLabel")}
         className="fixed bottom-0 inset-x-0 z-40 border-t border-border-stone/75 bg-surface-container-lowest/95 backdrop-blur-xl shadow-lg px-4 py-2.5"
       >
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -79,13 +81,12 @@ export function CookieConsentManager({
               <Cookie className="w-4 h-4" />
             </div>
             <p className="text-xs text-on-surface-variant leading-snug">
-              Facie uses essential storage for sign-in &amp; offline vouchers. With your permission,
-              we enable partner scripts (Travelpayouts) for travel deals.{" "}
+              {t("body")}{" "}
               <Link
                 href="/privacy#cookies-local-storage"
                 className="text-primary font-semibold hover:underline"
               >
-                Learn more
+                {t("learnMore")}
               </Link>
             </p>
           </div>
@@ -96,20 +97,20 @@ export function CookieConsentManager({
               onClick={() => choose("essential")}
               className="flex-1 sm:flex-initial px-3.5 py-1.5 rounded-xl ring-1 ring-border-stone bg-surface-sandstone/75 text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors whitespace-nowrap"
             >
-              Essential only
+              {t("essentialOnly")}
             </button>
             <button
               type="button"
               onClick={() => choose("all")}
               className="flex-1 sm:flex-initial px-3.5 py-1.5 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant transition-colors shadow-2xs whitespace-nowrap"
             >
-              Accept all
+              {t("acceptAll")}
             </button>
             {consent !== null && (
               <button
                 type="button"
                 onClick={() => setPanelOpen(false)}
-                aria-label="Close cookie preferences"
+                aria-label={t("closeAria")}
                 className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-sandstone/70 transition-colors"
               >
                 <X className="w-3.5 h-3.5" />

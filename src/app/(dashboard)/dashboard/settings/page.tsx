@@ -12,6 +12,7 @@ import {
   User,
   Wallet,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { GdprAccountControls } from "@/components/dashboard/gdpr-account-controls";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { useFacieAuth } from "@/lib/auth-state";
@@ -42,6 +43,8 @@ function ProfileHeroBanner({
   onSignOut: () => void;
   signingOut: boolean;
 }) {
+  const t = useTranslations("settings");
+  const tAuth = useTranslations("auth");
   const hasCustomName = previewName !== "Your friend";
   return (
     <section className="rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/70 shadow-xs p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -52,16 +55,16 @@ function ProfileHeroBanner({
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="font-display text-lg sm:text-xl font-bold text-on-surface truncate">
-              {hasCustomName ? previewName : "Set your display name"}
+              {hasCustomName ? previewName : t("setDisplayName")}
             </h2>
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-container/70 text-on-secondary-container text-[11px] font-semibold">
               <BadgeCheck className="w-3.5 h-3.5" />
-              Verified
+              {t("verified")}
             </span>
           </div>
           <p className="text-sm text-on-surface-variant truncate mt-0.5 flex items-center gap-1.5">
             <Mail className="w-3.5 h-3.5 text-on-surface-variant/75 shrink-0" />
-            <span className="truncate">{email || "Loading verified email..."}</span>
+            <span className="truncate">{email || t("loadingEmail")}</span>
           </p>
         </div>
       </div>
@@ -73,13 +76,14 @@ function ProfileHeroBanner({
         className="self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl ring-1 ring-border-stone bg-surface-container-low/60 text-xs font-semibold text-on-surface-variant hover:text-error hover:ring-error/40 hover:bg-error/5 transition-colors disabled:opacity-50 shrink-0"
       >
         <LogOut className="w-3.5 h-3.5" />
-        <span>{signingOut ? "Signing out..." : "Sign out"}</span>
+        <span>{signingOut ? tAuth("signingOut") : tAuth("signOut")}</span>
       </button>
     </section>
   );
 }
 
 function NotificationsCard() {
+  const t = useTranslations("settings");
   return (
     <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-xs ring-1 ring-border-stone/70 flex items-center justify-between gap-4">
       <div className="flex items-center gap-3">
@@ -88,21 +92,22 @@ function NotificationsCard() {
         </div>
         <div>
           <div className="font-display text-sm font-bold text-on-surface">
-            Trip &amp; Settlement Alerts
+            {t("notificationsTitle")}
           </div>
           <p className="text-xs text-on-surface-variant mt-0.5">
-            Get notified on group vote deadlines, price drops, and two-phase settlement updates.
+            {t("notificationsBody")}
           </p>
         </div>
       </div>
       <span className="px-3 py-1 rounded-full bg-secondary-container/70 text-on-secondary-container text-xs font-semibold shrink-0">
-        Ready
+        {t("notificationsReady")}
       </span>
     </section>
   );
 }
 
 export default function SettingsPage() {
+  const t = useTranslations("settings");
   const { currentUser, updateUserPreferences } = useFacieStore();
   const { userEmail, signOut } = useFacieAuth();
   const [displayName, setDisplayName] = useState(
@@ -161,11 +166,9 @@ export default function SettingsPage() {
     <main className="w-full px-4 sm:px-8 py-6 sm:py-8 max-w-3xl mx-auto flex flex-col gap-6">
       <div>
         <h1 className="font-display text-3xl font-bold text-on-surface tracking-tight">
-          Profile &amp; Settings
+          {t("title")}
         </h1>
-        <p className="text-sm text-on-surface-variant mt-1">
-          Personalize how friends see you on trip invites and configure your payment preferences.
-        </p>
+        <p className="text-sm text-on-surface-variant mt-1">{t("subtitle")}</p>
       </div>
 
       <ProfileHeroBanner
@@ -180,7 +183,7 @@ export default function SettingsPage() {
         <section className="bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-xs ring-1 ring-border-stone/70 flex flex-col gap-4">
           <div className="flex items-center gap-2 font-display text-base font-bold text-on-surface">
             <User className="w-4 h-4 text-secondary" />
-            <span>Organizer Profile</span>
+            <span>{t("organizerProfile")}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -189,35 +192,31 @@ export default function SettingsPage() {
                 htmlFor="display-name-input"
                 className="text-xs font-semibold text-on-surface block mb-1.5"
               >
-                Your Display Name
+                {t("displayNameLabel")}
               </label>
               <input
                 id="display-name-input"
                 type="text"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="e.g. Dmitriy or Alex"
+                placeholder={t("displayNamePlaceholder")}
                 maxLength={60}
                 className="w-full px-3.5 py-2.5 rounded-xl ring-1 ring-border-stone/80 bg-surface-container-low/40 text-sm text-on-surface placeholder:text-on-surface-variant/55 focus:outline-none focus:ring-2 focus:ring-secondary/60 transition-all"
               />
-              <p className="text-[11px] text-on-surface-variant mt-1.5">
-                Leave blank to appear as &ldquo;Your friend&rdquo; on invites.
-              </p>
+              <p className="text-[11px] text-on-surface-variant mt-1.5">{t("displayNameHint")}</p>
             </div>
 
             <div>
               <span className="text-xs font-semibold text-on-surface block mb-1.5">
-                Account Email
+                {t("accountEmail")}
               </span>
               <div className="w-full px-3.5 py-2.5 rounded-xl ring-1 ring-border-stone/50 bg-surface-container-low/60 text-sm text-on-surface flex items-center justify-between gap-2">
                 <span className="truncate font-medium">
-                  {resolvedEmail || "Loading verified email..."}
+                  {resolvedEmail || t("loadingEmail")}
                 </span>
                 <Lock className="w-3.5 h-3.5 text-secondary shrink-0" />
               </div>
-              <p className="text-[11px] text-on-surface-variant mt-1.5">
-                Verified via 6-digit email code. Never shared publicly.
-              </p>
+              <p className="text-[11px] text-on-surface-variant mt-1.5">{t("accountEmailHint")}</p>
             </div>
           </div>
 
@@ -225,9 +224,9 @@ export default function SettingsPage() {
           <div className="rounded-xl bg-surface-sandstone/55 ring-1 ring-border-stone/50 px-4 py-3 flex items-center gap-2.5 text-xs">
             <Sparkles className="w-4 h-4 text-primary shrink-0" />
             <span className="text-on-surface-variant">
-              Invite preview:{" "}
+              {t("invitePreview")}{" "}
               <strong className="text-on-surface font-semibold">
-                &ldquo;{formatHostFirstName(displayName)} invited you to Autumn Escape&rdquo;
+                {t("invitePreviewSample", { host: formatHostFirstName(displayName) })}
               </strong>
             </span>
           </div>
@@ -238,16 +237,16 @@ export default function SettingsPage() {
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2 font-display text-base font-bold text-on-surface">
               <Wallet className="w-4 h-4 text-primary" />
-              <span>Payments &amp; Currency</span>
+              <span>{t("paymentsTitle")}</span>
             </div>
             <span className="px-2.5 py-0.5 rounded-full bg-surface-container-low text-[11px] font-semibold text-on-surface-variant">
-              Non-custodial
+              {t("nonCustodial")}
             </span>
           </div>
 
           <div>
             <span className="text-xs font-semibold text-on-surface block mb-2">
-              Default Trip Currency
+              {t("defaultCurrency")}
             </span>
             <div className="grid grid-cols-3 gap-2.5" role="group" aria-label="Default Trip Currency">
               {CURRENCY_OPTIONS.map((opt) => {
@@ -282,19 +281,17 @@ export default function SettingsPage() {
               htmlFor="payment-handle-input"
               className="text-xs font-semibold text-on-surface block mb-1.5"
             >
-              Peer-to-Peer Payment Handle (for facie.to/pay)
+              {t("paymentHandleLabel")}
             </label>
             <input
               id="payment-handle-input"
               type="text"
               value={handle}
               onChange={(e) => setHandle(e.target.value)}
-              placeholder="e.g. @dmitriy or revolut.me/dmitriy"
+              placeholder={t("paymentHandlePlaceholder")}
               className="w-full px-3.5 py-2.5 rounded-xl ring-1 ring-border-stone/80 bg-surface-container-low/40 text-sm text-on-surface placeholder:text-on-surface-variant/55 focus:outline-none focus:ring-2 focus:ring-secondary/60 transition-all"
             />
-            <p className="text-[11px] text-on-surface-variant mt-1.5">
-              Works with Revolut, Wise, or Venmo. Friends pay you directly — Facie never holds funds.
-            </p>
+            <p className="text-[11px] text-on-surface-variant mt-1.5">{t("paymentHandleHint")}</p>
           </div>
         </section>
 
@@ -302,7 +299,7 @@ export default function SettingsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
           <span className="text-xs text-secondary font-semibold flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5 shrink-0" />
-            <span>Hosted in EU · Private budgets stay strictly Self + AI only</span>
+            <span>{t("euPrivacyNote")}</span>
           </span>
           <button
             type="submit"
@@ -316,7 +313,9 @@ export default function SettingsPage() {
             }`}
           >
             {saved && <Check className="w-4 h-4" />}
-            <span>{saved ? "Changes saved" : isDirty ? "Save changes" : "All changes saved"}</span>
+            <span>
+              {saved ? t("changesSaved") : isDirty ? t("saveChanges") : t("allChangesSaved")}
+            </span>
           </button>
         </div>
       </form>

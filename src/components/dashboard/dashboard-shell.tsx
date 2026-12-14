@@ -441,7 +441,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             }`}
           >
             <User className="w-5 h-5" />
-            <span>Profile</span>
+            <span>{tNav("profile")}</span>
           </Link>
         </nav>
       </div>

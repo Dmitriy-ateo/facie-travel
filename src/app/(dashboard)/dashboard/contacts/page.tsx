@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { Users } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useFacieStore } from "@/lib/store";
 
 export default function ContactsPage() {
+  const t = useTranslations("contacts");
   const { trips } = useFacieStore();
   const uniquePeople = Array.from(
     new Map(
@@ -16,16 +18,14 @@ export default function ContactsPage() {
     <main className="w-full px-4 sm:px-8 py-6 max-w-5xl mx-auto flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-3xl font-bold text-on-surface">Travel Crew</h1>
-          <p className="text-sm text-on-surface-variant mt-1">
-            Friends who have traveled with you across Facie rooms. One-tap rebook ready.
-          </p>
+          <h1 className="font-display text-3xl font-bold text-on-surface">{t("title")}</h1>
+          <p className="text-sm text-on-surface-variant mt-1">{t("subtitle")}</p>
         </div>
         <Link
           href="/"
           className="px-4 py-2 rounded-lg bg-primary-container text-white text-xs font-semibold hover:bg-primary"
         >
-          Plan With Crew
+          {t("planWithCrew")}
         </Link>
       </div>
 
@@ -50,7 +50,7 @@ export default function ContactsPage() {
         ))}
         {uniquePeople.length === 0 && (
           <div className="p-6 rounded-xl bg-surface-sandstone text-sm text-on-surface-variant flex items-center gap-2">
-            <Users className="w-4 h-4" /> Invite friends to a room to build your travel crew.
+            <Users className="w-4 h-4" /> {t("empty")}
           </div>
         )}
       </div>

@@ -6,6 +6,11 @@ import {
   isSupportedLocale,
   resolveLocaleFromAcceptLanguage,
 } from "../src/lib/i18n/config";
+import {
+  formatLocaleCurrency,
+  formatLocaleDateRange,
+  formatLocaleIsoDate,
+} from "../src/lib/i18n/format";
 
 function flattenKeys(obj: Record<string, unknown>, prefix = ""): Record<string, string> {
   const result: Record<string, string> = {};
@@ -68,5 +73,23 @@ describe("locale resolution helpers", () => {
     expect(resolveLocaleFromAcceptLanguage("de-DE,fr;q=0.9")).toBe(DEFAULT_LOCALE);
     expect(resolveLocaleFromAcceptLanguage(null)).toBe(DEFAULT_LOCALE);
     expect(resolveLocaleFromAcceptLanguage("")).toBe(DEFAULT_LOCALE);
+  });
+});
+
+describe("locale-aware date & currency formatters", () => {
+  it("formats canonical ISO dates without UTC off-by-one shift", () => {
+    expect(formatLocaleIsoDate("2026-12-27", "en")).toBe("Dec 27");
+    expect(formatLocaleIsoDate("2026-12-27", "uk")).toContain("27");
+    expect(formatLocaleIsoDate("invalid", "en")).toBe("invalid");
+  });
+
+  it("formats same-month and cross-month date ranges cleanly", () => {
+    expect(formatLocaleDateRange("2026-12-27", "2026-12-30", "en")).toBe("Dec 27–30");
+    expect(formatLocaleDateRange("2026-12-29", "2027-01-02", "en")).toBe("Dec 29 – Jan 2");
+  });
+
+  it("formats currency amounts with safe fallbacks", () => {
+    expect(formatLocaleCurrency(651, "EUR", "en")).toContain("651");
+    expect(formatLocaleCurrency(325.5, "EUR", "uk", 2)).toContain("325");
   });
 });

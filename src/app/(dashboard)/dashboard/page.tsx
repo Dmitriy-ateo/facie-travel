@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Archive, Compass, Download, History, PlusCircle, Sparkles, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   ActiveTripCard,
   PastTripCard,
@@ -13,21 +14,6 @@ import { useFacieStore } from "@/lib/store";
 import { buildTripsOverviewSubtitle } from "@/lib/trip-card-display";
 
 type TripTab = "active" | "past" | "archived";
-
-const EMPTY_COPY: Record<TripTab, { title: string; body: string }> = {
-  active: {
-    title: "No active trips yet",
-    body: "Start a new group trip with Facie AI to align dates, pick destinations, and share a 60-second invite link.",
-  },
-  past: {
-    title: "No past trips yet",
-    body: "Finished trips, recaps, and settled expense splits will show up here once a journey wraps up.",
-  },
-  archived: {
-    title: "No archived trips",
-    body: "Archive trips anytime from their menu to keep your main list clean — you can always restore them.",
-  },
-};
 
 function TripsLoadingSkeleton() {
   return (
@@ -62,13 +48,15 @@ function EmptyTripsState({
   hasQuery: boolean;
   onClearQuery: () => void;
 }) {
+  const t = useTranslations("dashboard");
   const Icon = tab === "archived" ? Archive : tab === "past" ? History : Sparkles;
   const copy = hasQuery
-    ? {
-        title: "No matching trips",
-        body: "Try a different destination or friend's name, or clear your filter.",
-      }
-    : EMPTY_COPY[tab];
+    ? { title: t("emptySearchTitle"), body: t("emptySearchBody") }
+    : tab === "active"
+      ? { title: t("emptyActiveTitle"), body: t("emptyActiveBody") }
+      : tab === "past"
+        ? { title: t("emptyPastTitle"), body: t("emptyPastBody") }
+        : { title: t("emptyArchivedTitle"), body: t("emptyArchivedBody") };
 
   return (
     <section className="rounded-2xl border border-dashed border-border-stone/80 bg-surface-container-lowest/80 p-10 sm:p-14 text-center flex flex-col items-center gap-4">
@@ -85,7 +73,7 @@ function EmptyTripsState({
           onClick={onClearQuery}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors text-xs font-semibold"
         >
-          Clear filter
+          {t("clearFilter")}
         </button>
       ) : (
         tab === "active" && (
@@ -94,7 +82,7 @@ function EmptyTripsState({
             className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-white hover:bg-on-primary-fixed-variant transition-colors font-display text-sm font-semibold shadow-xs"
           >
             <PlusCircle className="w-4 h-4" />
-            <span>Plan your first trip</span>
+            <span>{t("planFirstTrip")}</span>
           </Link>
         )
       )}
@@ -103,6 +91,7 @@ function EmptyTripsState({
 }
 
 export default function DashboardHomePage() {
+  const t = useTranslations("dashboard");
   const { trips, currentUser, isTripsLoading, deleteTrip, archiveTrip, restoreTrip } =
     useFacieStore();
   const [tab, setTab] = useState<TripTab>("active");
@@ -154,9 +143,9 @@ export default function DashboardHomePage() {
   };
 
   const tabs: ReadonlyArray<{ id: TripTab; label: string; count: number }> = [
-    { id: "active", label: "Active", count: activeTripsAll.length },
-    { id: "past", label: "Past", count: pastTripsAll.length },
-    { id: "archived", label: "Archived", count: archivedTripsAll.length },
+    { id: "active", label: t("tabActive"), count: activeTripsAll.length },
+    { id: "past", label: t("tabPast"), count: pastTripsAll.length },
+    { id: "archived", label: t("tabArchived"), count: archivedTripsAll.length },
   ];
 
   return (
@@ -166,7 +155,7 @@ export default function DashboardHomePage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-1">
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
-                My Trips
+                {t("title")}
               </h1>
               <p className="text-sm text-on-surface-variant">{overviewSubtitle}</p>
             </div>
@@ -216,7 +205,7 @@ export default function DashboardHomePage() {
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/60 text-xs font-semibold text-on-surface hover:bg-surface-sandstone/60 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5 text-primary" />
-                  <span>Export splits</span>
+                  <span>{t("exportSplits")}</span>
                 </button>
               )}
             </div>
@@ -229,8 +218,8 @@ export default function DashboardHomePage() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filter by destination or friend..."
-                aria-label="Filter trips"
+                placeholder={t("filterPlaceholder")}
+                aria-label={t("filterPlaceholder")}
                 className="w-full pl-9 pr-8 py-2 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/60 text-on-surface placeholder:text-on-surface-variant text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-primary/30"
               />
               {query && (
