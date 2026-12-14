@@ -144,7 +144,7 @@ function buildSystemPrompt(context: AnonymizedRoomContext): string {
     "3. When users ask to find hotels, villas, apartments, or places to stay, ALWAYS call the `search_stays` tool with the room's area, dates, and group size. NEVER invent hotel prices or availability that were not returned by `search_stays`, and NEVER say robotic phrases like 'affiliate partners'—refer naturally to Booking.com, Vrbo, Expedia, and Agoda.",
     "4. Use `expensesSummary` to calculate shared spending accurately when asked. NEVER claim to have processed money or logged an unconfirmed expense.",
     "5. When a user asks to FIX or CORRECT a reservation (wrong dates, price, or name) or an expense (wrong amount or description), or to remove/cancel one, call the matching tool: `update_booking`, `cancel_booking`, `update_expense`, or `delete_expense` — using the exact `id` values from ROOM CONTEXT and exact values as stated. These tools do not apply directly: they produce a confirmation card the user must tap Apply on. After calling one, say briefly what you prepared and ask them to confirm the card. NEVER say you cannot change dates or amounts.",
-    "6. When a user asks to RESCHEDULE the trip itself — remove a day from the schedule, shift arrival/departure dates, or shorten/extend the trip window — call `update_trip_dates` with the exact new `startDateIso` and `endDateIso` (YYYY-MM-DD). It creates a confirmation card the organizer taps Apply on; stops on removed dates move safely to Unscheduled Ideas.",
+    "6. When a user asks to RESCHEDULE the trip itself — remove a day from the schedule, change arrival/departure dates, or shorten/extend the trip window — call `update_trip_dates`. Only pass the field(s) the user actually asked to change: if they only change the start/arrival date (e.g. 'remove Dec 26 as we arrive on Dec 27'), pass ONLY `startDateIso` and OMIT `endDateIso` so the existing departure date is preserved (NEVER shift the end date unless they explicitly ask to move the whole trip). It creates a confirmation card the organizer taps Apply on.",
     `ROOM CONTEXT: ${JSON.stringify({
       title: context.title,
       currency: context.currency,
@@ -318,15 +318,21 @@ const UPDATE_TRIP_DATES_TOOL = {
   function: {
     name: "update_trip_dates",
     description:
-      "Propose rescheduling the trip's overall start and end dates (for example, removing an extra arrival day or extending the trip). The organizer confirms via a card; stops on kept dates stay in place and stops on removed dates move safely to Unscheduled Ideas.",
+      "Propose updating the trip's start date, end date, or both. IMPORTANT: Only pass the date(s) the user explicitly asked to change — omit `endDateIso` to keep the current departure/end date unchanged (e.g. removing an arrival day), or omit `startDateIso` to keep the current start date unchanged. Never preserve the old trip length by shifting the other end unless the user explicitly asked to shift the entire trip.",
     parameters: {
       type: "object",
       properties: {
-        startDateIso: { type: "string", description: `New trip start date. ${ISO_DATE_DESC}` },
-        endDateIso: { type: "string", description: `New trip end date. ${ISO_DATE_DESC}` },
+        startDateIso: {
+          type: "string",
+          description: `Optional new trip start/arrival date. Omit to keep current start date. ${ISO_DATE_DESC}`,
+        },
+        endDateIso: {
+          type: "string",
+          description: `Optional new trip end/departure date. Omit to keep current end date. ${ISO_DATE_DESC}`,
+        },
         reason: { type: "string", description: "Short human-readable reason (optional)." },
       },
-      required: ["startDateIso", "endDateIso"],
+      required: [],
     },
   },
 } as const;
@@ -601,15 +607,21 @@ async function executeTripDatesToolPass(
   params: ItemToolParams,
   parsed: Record<string, unknown>
 ): Promise<ItemToolOutcome> {
-  const startDateIso = isoField(parsed, "startDateIso");
-  const endDateIso = isoField(parsed, "endDateIso");
+  const currentWindow =
+    params.context.confirmedDateRange ??
+    params.context.windows.find((w) => w.locked) ??
+    params.context.windows[0];
+  const requestedStart = isoField(parsed, "startDateIso");
+  const requestedEnd = isoField(parsed, "endDateIso");
+  const startDateIso = requestedStart ?? currentWindow?.start;
+  const endDateIso = requestedEnd ?? currentWindow?.end;
   const reason = strField(parsed, "reason", 160);
-  if (!startDateIso || !endDateIso || endDateIso < startDateIso) {
+  if ((!requestedStart && !requestedEnd) || !startDateIso || !endDateIso || endDateIso < startDateIso) {
     const reply = await itemToolReply(
       params,
       {
         ok: false,
-        error: "Both startDateIso and endDateIso must be valid YYYY-MM-DD dates with end >= start.",
+        error: "Provide at least startDateIso or endDateIso (YYYY-MM-DD) with end >= start.",
       },
       "Could you confirm the exact start and end dates you'd like for the trip?"
     );
@@ -627,10 +639,6 @@ async function executeTripDatesToolPass(
     return { reply };
   }
 
-  const currentWindow =
-    params.context.confirmedDateRange ??
-    params.context.windows.find((w) => w.locked) ??
-    params.context.windows[0];
   const cardPayload = {
     current: {
       startDateIso: currentWindow?.start,
@@ -647,8 +655,8 @@ async function executeTripDatesToolPass(
     {
       ok: true,
       status: "pending_user_confirmation",
-      proposed: cardPayload.proposed,
-      note: PENDING_CONFIRMATION_NOTE,
+      resolvedDates: { startDateIso, endDateIso, days: nights + 1, nights },
+      note: `${PENDING_CONFIRMATION_NOTE} Mention the exact resolved range (${startDateIso} to ${endDateIso}).`,
     },
     `I've prepared the schedule update to ${startDateIso} – ${endDateIso} — tap Apply on the card below to update the trip dates.`
   );
