@@ -6,12 +6,13 @@ import {
   Bookmark,
   Calendar,
   CheckCircle2,
+  ChevronDown,
+  Compass,
   FileDown,
   LayoutGrid,
   Link2,
   Lock,
   Plus,
-  Search,
   Table2,
   Users,
 } from "lucide-react";
@@ -47,6 +48,8 @@ import {
 import { useFacieStore } from "@/lib/store";
 import type { TripBooking } from "@/lib/types";
 
+type BookingsTab = "explore" | "shortlist" | "confirmed";
+
 function BookingsHeader({
   dateRangeLabel,
   nightsCount,
@@ -65,13 +68,20 @@ function BookingsHeader({
   plannedGroupSize: number;
   floorCap: number;
   currency: string;
-  activeTab: "shortlist" | "confirmed";
+  activeTab: BookingsTab;
   shortlistCount: number;
   confirmedCount: number;
-  onTabChange: (tab: "shortlist" | "confirmed") => void;
+  onTabChange: (tab: BookingsTab) => void;
   onOpenAddOption: () => void;
   onOpenAddReservation: () => void;
 }) {
+  const tabClass = (active: boolean) =>
+    `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+      active
+        ? "bg-surface-container-lowest text-on-surface shadow-xs"
+        : "text-on-surface-variant hover:text-on-surface"
+    }`;
+
   return (
     <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
       <div className="flex flex-col gap-1 min-w-0">
@@ -109,15 +119,21 @@ function BookingsHeader({
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === "explore"}
+            onClick={() => onTabChange("explore")}
+            className={tabClass(activeTab === "explore")}
+          >
+            <Compass className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+            <span>Explore</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === "shortlist"}
             onClick={() => onTabChange("shortlist")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              activeTab === "shortlist"
-                ? "bg-surface-container-lowest text-on-surface shadow-xs"
-                : "text-on-surface-variant hover:text-on-surface"
-            }`}
+            className={tabClass(activeTab === "shortlist")}
           >
-            <Bookmark className="w-3.5 h-3.5 text-primary" />
+            <Bookmark className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
             <span>Shortlist</span>
             <span className="px-1.5 rounded-full bg-surface-sandstone text-[10px] font-bold tabular-nums">
               {shortlistCount}
@@ -128,13 +144,9 @@ function BookingsHeader({
             role="tab"
             aria-selected={activeTab === "confirmed"}
             onClick={() => onTabChange("confirmed")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              activeTab === "confirmed"
-                ? "bg-surface-container-lowest text-on-surface shadow-xs"
-                : "text-on-surface-variant hover:text-on-surface"
-            }`}
+            className={tabClass(activeTab === "confirmed")}
           >
-            <CheckCircle2 className="w-3.5 h-3.5 text-secondary" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
             <span>Booked</span>
             <span className="px-1.5 rounded-full bg-surface-sandstone text-[10px] font-bold tabular-nums">
               {confirmedCount}
@@ -142,53 +154,47 @@ function BookingsHeader({
           </button>
         </div>
 
-        {activeTab === "shortlist" ? (
-          <button
-            type="button"
-            onClick={onOpenAddOption}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest text-on-surface text-xs font-semibold ring-1 ring-border-stone/70 hover:bg-surface-sandstone/70 transition-colors"
-          >
-            <Plus className="w-3.5 h-3.5 text-primary" />
-            <span>Add Stay</span>
-          </button>
-        ) : (
+        {activeTab === "confirmed" ? (
           <>
             <button
               type="button"
               onClick={onOpenAddReservation}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant"
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                confirmedCount > 0
+                  ? "bg-surface-container-lowest text-on-surface ring-1 ring-border-stone/70 hover:bg-surface-sandstone/70"
+                  : "bg-primary text-white hover:bg-on-primary-fixed-variant"
+              }`}
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Add Booking</span>
             </button>
             {confirmedCount > 0 && (
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest text-on-surface-variant text-xs font-semibold ring-1 ring-border-stone/60 hover:text-on-surface"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest text-on-surface-variant text-xs font-semibold ring-1 ring-border-stone/60 hover:text-on-surface cursor-pointer"
               >
-                <FileDown className="w-3.5 h-3.5" />
+                <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>PDF</span>
               </button>
             )}
           </>
+        ) : (
+          <button
+            type="button"
+            onClick={onOpenAddOption}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest text-on-surface text-xs font-semibold ring-1 ring-border-stone/70 hover:bg-surface-sandstone/70 transition-colors cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+            <span>Add Stay</span>
+          </button>
         )}
       </div>
     </header>
   );
 }
 
-function DiscoveryActionBar({
-  finderOpen,
-  showFinderToggle,
-  onToggleFinder,
-  onSubmitUrl,
-}: {
-  finderOpen: boolean;
-  showFinderToggle: boolean;
-  onToggleFinder: () => void;
-  onSubmitUrl: (url: string) => void;
-}) {
+function PasteLinkBar({ onSubmitUrl }: { onSubmitUrl: (url: string) => void }) {
   const [urlInput, setUrlInput] = useState("");
   const detected = urlInput.trim() ? detectPartnerFromUrl(urlInput) : null;
 
@@ -200,67 +206,64 @@ function DiscoveryActionBar({
   };
 
   return (
-    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/65 shadow-2xs">
-      <form onSubmit={handleSubmit} className="flex flex-1 items-center gap-2 min-w-0">
-        <div className="relative flex-1 flex items-center min-w-0">
-          <Link2 className="w-4 h-4 text-secondary absolute left-3 pointer-events-none" />
-          <input
-            type="text"
-            value={urlInput}
-            onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="Paste an Airbnb, Booking, Vrbo, or hotel link to add..."
-            aria-label="Paste listing URL to add to shortlist"
-            className="w-full pl-9 pr-20 py-2 rounded-xl bg-surface-container-low/60 text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/25 focus:bg-surface-container-lowest"
-          />
-          {detected && (
-            <span className="absolute right-2 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-bold">
-              {detected.label}
-            </span>
-          )}
-        </div>
-        {urlInput.trim() && (
-          <button
-            type="submit"
-            className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-on-surface text-surface-container-lowest text-xs font-semibold hover:bg-primary transition-colors shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Save link</span>
-          </button>
+    <form
+      onSubmit={handleSubmit}
+      className="flex items-center gap-2 p-2 rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/65 shadow-2xs"
+    >
+      <div className="relative flex-1 flex items-center min-w-0">
+        <Link2 className="w-4 h-4 text-secondary absolute left-3 pointer-events-none" />
+        <input
+          type="text"
+          value={urlInput}
+          onChange={(e) => setUrlInput(e.target.value)}
+          placeholder="Paste an Airbnb, Booking, Vrbo, or hotel link to add to shortlist..."
+          aria-label="Paste listing URL to add to shortlist"
+          className="w-full pl-9 pr-20 py-2 rounded-xl bg-surface-container-low/60 text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/25 focus:bg-surface-container-lowest"
+        />
+        {detected && (
+          <span className="absolute right-2 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-bold">
+            {detected.label}
+          </span>
         )}
-      </form>
-
-      {showFinderToggle && (
+      </div>
+      {urlInput.trim() && (
         <button
-          type="button"
-          onClick={onToggleFinder}
-          aria-expanded={finderOpen}
-          className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors shrink-0 ${
-            finderOpen
-              ? "bg-surface-sandstone text-on-surface hover:bg-surface-container-high"
-              : "bg-primary text-white hover:bg-on-primary-fixed-variant shadow-2xs"
-          }`}
+          type="submit"
+          className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-on-surface text-surface-container-lowest text-xs font-semibold hover:bg-primary transition-colors shrink-0"
         >
-          <Search className="w-3.5 h-3.5" />
-          <span>{finderOpen ? "Hide Stay Finder" : "Find More Stays"}</span>
+          <Plus className="w-3.5 h-3.5" />
+          <span>Save link</span>
         </button>
       )}
-    </div>
+    </form>
   );
 }
 
-function ShortlistMiniGuide() {
+function ShortlistMiniGuide({ onExplore }: { onExplore: () => void }) {
   const steps = [
-    { num: "1", title: "Browse or ask @facie", desc: "Search above or open any partner with dates prefilled." },
-    { num: "2", title: "Save top picks", desc: "Save results or paste any Airbnb, Booking, or Vrbo link." },
-    { num: "3", title: "Vote & lock winner", desc: "Compare per-person cost, leave notes, and confirm." },
+    { num: "1", title: "Explore or ask @facie", desc: "Browse live stays on the map or open any partner with dates prefilled." },
+    { num: "2", title: "Save top picks", desc: "Tap Shortlist on any stay or paste an Airbnb, Booking, or Vrbo link above." },
+    { num: "3", title: "Vote & confirm", desc: "Compare per-person cost side-by-side, leave notes, and lock the winner." },
   ];
   return (
-    <div className="rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/55 p-5 flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-display text-sm font-bold text-on-surface">
-          Your group shortlist is ready
-        </h2>
-        <span className="text-[11px] text-on-surface-variant">0 saved yet</span>
+    <div className="rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/55 p-5 flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <h2 className="font-display text-sm font-bold text-on-surface">
+            Your group shortlist is empty
+          </h2>
+          <p className="text-xs text-on-surface-variant mt-0.5">
+            Save a few candidates so everyone can vote and compare per-person costs.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onExplore}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant transition-colors shadow-2xs cursor-pointer"
+        >
+          <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Explore stays</span>
+        </button>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         {steps.map((s) => (
@@ -338,17 +341,23 @@ function ShortlistToolbar({
       </div>
 
       <div className="flex items-center gap-2">
-        <select
-          aria-label="Sort shortlisted stays"
-          value={sortMode}
-          onChange={(e) => onSortChange(e.target.value as ShortlistSortMode)}
-          className="px-2.5 py-1.5 rounded-lg border border-border-stone bg-surface-container-lowest text-xs font-medium text-on-surface"
-        >
-          <option value="votes">Top Voted</option>
-          <option value="price_asc">Lowest /pp</option>
-          <option value="rating">Highest Rated</option>
-          <option value="recent">Newest</option>
-        </select>
+        <div className="relative">
+          <select
+            aria-label="Sort shortlisted stays"
+            value={sortMode}
+            onChange={(e) => onSortChange(e.target.value as ShortlistSortMode)}
+            className="appearance-none pl-2.5 pr-7 py-1.5 rounded-lg border border-border-stone bg-surface-container-lowest text-xs font-medium text-on-surface cursor-pointer"
+          >
+            <option value="votes">Top Voted</option>
+            <option value="price_asc">Lowest /pp</option>
+            <option value="rating">Highest Rated</option>
+            <option value="recent">Newest</option>
+          </select>
+          <ChevronDown
+            className="w-3.5 h-3.5 text-on-surface-variant pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"
+            aria-hidden="true"
+          />
+        </div>
 
         {totalCount >= 2 && (
           <div
@@ -399,6 +408,7 @@ function ShortlistItemsView({
   floorCap,
   currentUserId,
   isOrganizer,
+  onExplore,
   onResetFilter,
   onVote,
   onAddNote,
@@ -414,6 +424,7 @@ function ShortlistItemsView({
   floorCap: number;
   currentUserId: string;
   isOrganizer: boolean;
+  onExplore: () => void;
   onResetFilter: () => void;
   onVote: (stayId: string, vote: "up" | "down" | "clear") => void;
   onAddNote: (stayId: string, text: string) => void;
@@ -422,7 +433,7 @@ function ShortlistItemsView({
   onRemove: (stayId: string) => void;
   onConfirm: (stay: TripBooking) => void;
 }) {
-  if (shortlistCount === 0) return <ShortlistMiniGuide />;
+  if (shortlistCount === 0) return <ShortlistMiniGuide onExplore={onExplore} />;
   if (visibleShortlist.length === 0) {
     return (
       <div className="rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/60 p-6 text-center flex flex-col items-center gap-2.5">
@@ -483,6 +494,105 @@ function ShortlistItemsView({
   );
 }
 
+function isPrimaryStayLoggedInExpenses(
+  stay: TripBooking | undefined,
+  expenses: Array<{ status?: string; amount: number; description: string }>
+): boolean {
+  if (!stay || stay.totalCost <= 0) return false;
+  const lowerTitle = stay.title.toLowerCase();
+  return expenses.some(
+    (e) =>
+      e.status !== "disputed" &&
+      (Math.abs(e.amount - stay.totalCost) < 0.01 ||
+        e.description.toLowerCase().includes(lowerTitle))
+  );
+}
+
+function resolveDefaultBookingsTab(confirmedCount: number, shortlistCount: number): BookingsTab {
+  if (confirmedCount > 0) return "confirmed";
+  if (shortlistCount > 0) return "shortlist";
+  return "explore";
+}
+
+function ExploreBookedBanner({
+  stayTitle,
+  onViewBooking,
+}: {
+  stayTitle: string;
+  onViewBooking: () => void;
+}) {
+  return (
+    <div className="rounded-xl bg-secondary-container/35 ring-1 ring-secondary/25 px-3.5 py-2.5 flex items-center justify-between gap-2 flex-wrap text-xs">
+      <span className="inline-flex items-center gap-2 text-on-surface">
+        <CheckCircle2 className="w-4 h-4 text-secondary shrink-0" aria-hidden="true" />
+        <span>
+          Primary stay booked: <strong>{stayTitle}</strong> — browsing alternatives or extra rooms.
+        </span>
+      </span>
+      <button
+        type="button"
+        onClick={onViewBooking}
+        className="font-semibold text-secondary hover:underline shrink-0 cursor-pointer"
+      >
+        View booking →
+      </button>
+    </div>
+  );
+}
+
+function buildStayExpenseDraft(
+  stay: TripBooking,
+  tripCurrency: string,
+  payerId: string,
+  payerName: string,
+  activeIds: string[]
+) {
+  const dateSuffix = stay.checkOutLabel
+    ? `${stay.checkInLabel}–${stay.checkOutLabel}`
+    : stay.checkInLabel;
+  return {
+    payerId,
+    payerName,
+    amount: stay.totalCost,
+    currency: stay.currency || tripCurrency,
+    description: `${stay.title} (${dateSuffix})`,
+    splitType: "equal" as const,
+    taggedParticipantIds: activeIds.length > 0 ? activeIds : [payerId],
+  };
+}
+
+function ExploreTabSection({
+  trip,
+  confirmedPrimaryStay,
+  onViewBooking,
+  onSearch,
+  onSaveCandidate,
+  onOpenPasteLink,
+}: {
+  trip: NonNullable<ReturnType<ReturnType<typeof useFacieStore>["getTripBySlug"]>>;
+  confirmedPrimaryStay?: TripBooking;
+  onViewBooking: () => void;
+  onSearch: Parameters<typeof StaySearchStudio>[0]["onSearch"];
+  onSaveCandidate: Parameters<typeof StaySearchStudio>[0]["onSaveCandidate"];
+  onOpenPasteLink: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-3.5">
+      {confirmedPrimaryStay && (
+        <ExploreBookedBanner stayTitle={confirmedPrimaryStay.title} onViewBooking={onViewBooking} />
+      )}
+      <StaySearchStudio
+        key={trip.slug}
+        trip={trip}
+        existingBookings={trip.bookings}
+        onSearch={onSearch}
+        onSaveCandidate={onSaveCandidate}
+        onOpenPasteLink={onOpenPasteLink}
+      />
+    </div>
+  );
+}
+
 export default function RoomBookingsPage() {
   const params = useParams<{ slug: string }>();
   const slug = params?.slug || "";
@@ -500,10 +610,10 @@ export default function RoomBookingsPage() {
     addCustomBooking,
     updateBooking,
     cancelBooking,
+    logExpense,
   } = useFacieStore();
   const trip = getTripBySlug(slug);
-  const [activeTab, setActiveTab] = useState<"shortlist" | "confirmed">("shortlist");
-  const [finderOverride, setFinderOverride] = useState<{ slug: string; open: boolean } | null>(null);
+  const [tabOverride, setTabOverride] = useState<{ slug: string; tab: BookingsTab } | null>(null);
   const [viewMode, setViewMode] = useState<"cards" | "compare">("cards");
   const [sortMode, setSortMode] = useState<ShortlistSortMode>("votes");
   const [filterMode, setFilterMode] = useState<ShortlistFilterMode>("all");
@@ -530,14 +640,21 @@ export default function RoomBookingsPage() {
 
   if (!trip) return null;
 
-  const activeCount = Math.max(1, trip.participants.filter((p) => !p.leftAt).length);
+  const activeParticipants = trip.participants.filter((p) => !p.leftAt);
+  const activeCount = Math.max(1, activeParticipants.length);
   const plannedGroupSize = computePlannedGroupSize(trip);
   const floorCap = trip.budgetRule.floorCapComputed || trip.budgetRule.targetRangeMax;
   const isOrganizer = isTripOrganizer(trip, currentUser.userId);
   const searchDefaults = deriveDefaultStaySearchParams(trip);
-  const hasShortlist = shortlistRaw.length > 0;
-  const finderOpen =
-    finderOverride && finderOverride.slug === trip.slug ? finderOverride.open : !hasShortlist;
+  const confirmedPrimaryStay = confirmedBookings.find((b) => b.category === "accommodation");
+  const defaultTab = resolveDefaultBookingsTab(confirmedBookings.length, shortlistRaw.length);
+  const activeTab: BookingsTab =
+    tabOverride && tabOverride.slug === trip.slug ? tabOverride.tab : defaultTab;
+  const setActiveTab = (tab: BookingsTab) => setTabOverride({ slug: trip.slug, tab });
+  const isPrimaryStayExpenseLogged = isPrimaryStayLoggedInExpenses(
+    confirmedPrimaryStay,
+    trip.expenses
+  );
   const openNewStayModal = (initialUrl?: string) => {
     setEditingStay(null);
     setPrefillUrl(initialUrl);
@@ -560,30 +677,20 @@ export default function RoomBookingsPage() {
         onOpenAddReservation={() => setAddReservationOpen(true)}
       />
 
-      {activeTab === "shortlist" ? (
-        <div className="flex flex-col gap-3.5">
-          <DiscoveryActionBar
-            finderOpen={finderOpen}
-            showFinderToggle={hasShortlist}
-            onToggleFinder={() => setFinderOverride({ slug: trip.slug, open: !finderOpen })}
-            onSubmitUrl={(url) => openNewStayModal(url || undefined)}
-          />
+      {activeTab === "explore" && (
+        <ExploreTabSection
+          trip={trip}
+          confirmedPrimaryStay={confirmedPrimaryStay}
+          onViewBooking={() => setActiveTab("confirmed")}
+          onSearch={handleStaySearch}
+          onSaveCandidate={(input) => saveStayOption(trip.slug, input)}
+          onOpenPasteLink={() => openNewStayModal()}
+        />
+      )}
 
-          {finderOpen && (
-            <StaySearchStudio
-              key={trip.slug}
-              trip={trip}
-              existingBookings={trip.bookings}
-              onSearch={handleStaySearch}
-              onSaveCandidate={(input) => {
-                setFinderOverride({ slug: trip.slug, open: true });
-                saveStayOption(trip.slug, input);
-              }}
-              onClose={
-                hasShortlist ? () => setFinderOverride({ slug: trip.slug, open: false }) : undefined
-              }
-            />
-          )}
+      {activeTab === "shortlist" && (
+        <div className="flex flex-col gap-3.5">
+          <PasteLinkBar onSubmitUrl={(url) => openNewStayModal(url || undefined)} />
 
           <ShortlistToolbar
             totalCount={shortlistRaw.length}
@@ -611,6 +718,7 @@ export default function RoomBookingsPage() {
             floorCap={floorCap}
             currentUserId={currentUser.userId}
             isOrganizer={isOrganizer}
+            onExplore={() => setActiveTab("explore")}
             onResetFilter={() => setFilterMode("all")}
             onVote={(stayId, vote) => voteStayOption(trip.slug, stayId, vote)}
             onAddNote={(stayId, text) => addStayNote(trip.slug, stayId, text)}
@@ -624,7 +732,9 @@ export default function RoomBookingsPage() {
             onConfirm={setConfirmingStay}
           />
         </div>
-      ) : (
+      )}
+
+      {activeTab === "confirmed" && (
         <ConfirmedReservationsView
           confirmedBookings={confirmedBookings}
           activeCount={activeCount}
@@ -632,6 +742,19 @@ export default function RoomBookingsPage() {
           coverGradient={trip.coverGradient}
           currentUserId={currentUser.userId}
           isOrganizer={isOrganizer}
+          isPrimaryStayExpenseLogged={isPrimaryStayExpenseLogged}
+          onLogStayExpense={(stay) =>
+            logExpense(
+              trip.slug,
+              buildStayExpenseDraft(
+                stay,
+                trip.currency,
+                currentUser.userId,
+                currentUser.name,
+                activeParticipants.map((p) => p.userId)
+              )
+            )
+          }
           onOpenQr={setQrBooking}
           onAddReservation={() => {
             setEditingReservation(null);
@@ -657,15 +780,8 @@ export default function RoomBookingsPage() {
         defaultGuests={plannedGroupSize}
         defaultNights={trip.nightsCount}
         currency={trip.currency}
-        onClose={() => {
-          setEditorOpen(false);
-          setEditingStay(null);
-          setPrefillUrl(undefined);
-        }}
-        onCreate={(input) => {
-          saveStayOption(trip.slug, input);
-          setActiveTab("shortlist");
-        }}
+        onClose={() => { setEditorOpen(false); setEditingStay(null); setPrefillUrl(undefined); }}
+        onCreate={(input) => { saveStayOption(trip.slug, input); setActiveTab("shortlist"); }}
         onUpdate={(bookingId, patch) => updateStayOption(trip.slug, bookingId, patch)}
       />
 
@@ -673,18 +789,12 @@ export default function RoomBookingsPage() {
         stay={confirmingStay}
         participantCount={plannedGroupSize}
         onClose={() => setConfirmingStay(null)}
-        onConfirm={(bookingId, input) => {
-          confirmStayBooking(trip.slug, bookingId, input);
-          setActiveTab("confirmed");
-        }}
+        onConfirm={(bookingId, input) => { confirmStayBooking(trip.slug, bookingId, input); setActiveTab("confirmed"); }}
       />
 
       <AddBookingModal
         open={addReservationOpen}
-        onClose={() => {
-          setAddReservationOpen(false);
-          setEditingReservation(null);
-        }}
+        onClose={() => { setAddReservationOpen(false); setEditingReservation(null); }}
         defaultDateLabel={trip.dateRangeLabel}
         defaultLocation={trip.locationSummary}
         currency={trip.currency}
@@ -695,27 +805,16 @@ export default function RoomBookingsPage() {
         defaultCheckOut={lockedWindow?.end}
         booking={editingReservation}
         onAdd={(booking) => {
-          if (editingReservation) {
-            updateBooking(trip.slug, booking.id, buildBookingEditPatch(booking));
-          } else {
-            addCustomBooking(trip.slug, booking, true);
-          }
+          if (editingReservation) updateBooking(trip.slug, booking.id, buildBookingEditPatch(booking));
+          else addCustomBooking(trip.slug, booking, true);
           setEditingReservation(null);
           setActiveTab("confirmed");
         }}
       />
 
-      <CancelBookingModal
-        booking={cancellingBooking}
-        onClose={() => setCancellingBooking(null)}
-        onConfirm={(bookingId) => cancelBooking(trip.slug, bookingId)}
-      />
+      <CancelBookingModal booking={cancellingBooking} onClose={() => setCancellingBooking(null)} onConfirm={(bookingId) => cancelBooking(trip.slug, bookingId)} />
 
-      <VoucherQrModal
-        booking={qrBooking}
-        participantCount={activeCount}
-        onClose={() => setQrBooking(null)}
-      />
+      <VoucherQrModal booking={qrBooking} participantCount={activeCount} onClose={() => setQrBooking(null)} />
     </div>
   );
 }

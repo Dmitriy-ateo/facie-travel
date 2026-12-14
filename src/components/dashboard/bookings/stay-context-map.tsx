@@ -273,7 +273,7 @@ export function StayContextMap({
         )}
       </div>
 
-      <div ref={containerRef} className="h-[340px] w-full bg-[#f4f1ea] lg:h-[460px]" />
+      <div ref={containerRef} className="h-[260px] sm:h-[310px] w-full bg-[#f4f1ea]" />
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#ebe6dc] bg-[#f8f6f1] px-3 py-2 text-[11px] text-[#5c6a66]">
         <span className="inline-flex items-center gap-1">

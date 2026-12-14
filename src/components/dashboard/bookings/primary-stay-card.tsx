@@ -22,12 +22,14 @@ export function BookingKpiStrip({
   bookingsCount,
   currency = "EUR",
   stay,
+  onAddCancelDeadline,
 }: {
   totalBooked: number;
   ppBooked: number;
   bookingsCount: number;
   currency?: string;
   stay?: TripBooking;
+  onAddCancelDeadline?: () => void;
 }) {
   const hasCancelDate = Boolean(stay?.freeCancellationUntil);
   const daysLeft = stay?.freeCancellationDaysLeft;
@@ -83,6 +85,14 @@ export function BookingKpiStrip({
               </span>
             ) : null}
           </span>
+        ) : onAddCancelDeadline ? (
+          <button
+            type="button"
+            onClick={onAddCancelDeadline}
+            className="font-semibold text-primary hover:underline cursor-pointer"
+          >
+            + Add refund deadline
+          </button>
         ) : (
           <span className="text-on-surface-variant">No refund deadline set</span>
         )}
@@ -132,10 +142,54 @@ function StayPolicyBar({
   );
 }
 
+function StayExpenseSyncBar({
+  totalCost,
+  perPersonCost,
+  currency,
+  isExpenseLogged,
+  onLogExpense,
+}: {
+  totalCost: number;
+  perPersonCost: number;
+  currency: string;
+  isExpenseLogged?: boolean;
+  onLogExpense?: () => void;
+}) {
+  if (totalCost <= 0 || (!isExpenseLogged && !onLogExpense)) return null;
+  return (
+    <div className="flex items-center justify-between gap-2 flex-wrap px-3.5 py-2 rounded-xl bg-surface-container-low/70 text-xs">
+      {isExpenseLogged ? (
+        <span className="inline-flex items-center gap-1.5 font-semibold text-secondary">
+          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Synced to Shared Expenses ({formatCurrencyExact(perPersonCost, currency)}/pp)</span>
+        </span>
+      ) : (
+        <>
+          <span className="inline-flex items-center gap-1.5 text-on-surface-variant">
+            <Wallet className="w-3.5 h-3.5 text-tertiary" aria-hidden="true" />
+            <span>Not yet split in Shared Expenses</span>
+          </span>
+          {onLogExpense && (
+            <button
+              type="button"
+              onClick={onLogExpense}
+              className="font-semibold text-primary hover:underline cursor-pointer"
+            >
+              Log {formatCurrencyExact(totalCost, currency)} expense
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 interface PrimaryStayCardProps {
   stay: TripBooking;
   coverGradient: string;
   onOpenQr: (booking: TripBooking) => void;
+  isExpenseLogged?: boolean;
+  onLogExpense?: () => void;
   actions?: ReactNode;
 }
 
@@ -143,6 +197,8 @@ export function PrimaryStayCard({
   stay,
   coverGradient,
   onOpenQr,
+  isExpenseLogged,
+  onLogExpense,
   actions,
 }: PrimaryStayCardProps) {
   const [copiedGps, setCopiedGps] = useState(false);
@@ -256,6 +312,14 @@ export function PrimaryStayCard({
         <StayPolicyBar
           freeCancellationUntil={stay.freeCancellationUntil}
           affiliateDealId={stay.affiliateDealId}
+        />
+
+        <StayExpenseSyncBar
+          totalCost={stay.totalCost}
+          perPersonCost={stay.perPersonCost}
+          currency={stayCurrency}
+          isExpenseLogged={isExpenseLogged}
+          onLogExpense={onLogExpense}
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-border-stone/45">

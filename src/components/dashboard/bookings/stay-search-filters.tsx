@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpDown, Columns2, List, Map as MapIcon, RotateCcw } from "lucide-react";
+import { ChevronDown, Map as MapIcon, RotateCcw } from "lucide-react";
 import {
   DEFAULT_STAY_FILTERS,
   type StayFilterState,
@@ -14,8 +14,8 @@ interface StaySearchFiltersProps {
   onFiltersChange: (next: StayFilterState) => void;
   totalCount: number;
   visibleCount: number;
-  viewMode: "list" | "map";
-  onViewModeChange: (mode: "list" | "map") => void;
+  showMap: boolean;
+  onToggleMap: () => void;
   hasMapData: boolean;
   hasDistanceData: boolean;
 }
@@ -27,103 +27,51 @@ export function StaySearchFilters({
   onFiltersChange,
   totalCount,
   visibleCount,
-  viewMode,
-  onViewModeChange,
+  showMap,
+  onToggleMap,
   hasMapData,
   hasDistanceData,
 }: StaySearchFiltersProps) {
-  const sortOptions: Array<{ id: StaySortMode; label: string; hidden?: boolean }> = [
-    { id: "fit", label: "Best Fit" },
-    { id: "price", label: "Lowest Price" },
-    { id: "rating", label: "Top Rated" },
-    { id: "distance", label: "Closest", hidden: !hasDistanceData },
-  ];
-
   const hasActiveFilters =
     filters.fitsCapOnly ||
     filters.freeCancelOnly ||
     filters.breakfastOnly ||
     filters.minRating !== null;
 
+  const chipClass = (active: boolean) =>
+    `rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+      active
+        ? "bg-secondary-container text-on-secondary-container ring-1 ring-secondary/40"
+        : "bg-surface-container-lowest text-on-surface-variant ring-1 ring-border-stone/70 hover:text-on-surface hover:bg-surface-sandstone/50"
+    }`;
+
   return (
-    <div className="space-y-2.5 rounded-2xl border border-[#e8e3d9] bg-[#f8f6f1] px-3.5 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#6e7b77]">
-            <ArrowUpDown className="h-3 w-3" />
-            Sort
-          </span>
-          {sortOptions
-            .filter((opt) => !opt.hidden)
-            .map((opt) => {
-              const active = sortMode === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => onSortChange(opt.id)}
-                  className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
-                    active
-                      ? "bg-[#1f302c] text-[#fdfcf9] shadow-xs"
-                      : "border border-[#e2dcd1] bg-white text-[#4f5d59] hover:border-[#3e8a7e]"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-[#5c6a66]">
-            Showing <strong className="text-[#1f302c]">{visibleCount}</strong> of {totalCount}
-          </span>
-          {hasMapData && (
-            <div className="inline-flex rounded-full border border-[#dfd8cc] bg-white p-0.5">
-              <button
-                type="button"
-                onClick={() => onViewModeChange("list")}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition ${
-                  viewMode === "list"
-                    ? "bg-[#1f302c] text-[#fdfcf9]"
-                    : "text-[#5c6a66] hover:text-[#1f302c]"
-                }`}
-              >
-                <List className="h-3 w-3" />
-                <span>List</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onViewModeChange("map")}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition ${
-                  viewMode === "map"
-                    ? "bg-[#1f302c] text-[#fdfcf9]"
-                    : "text-[#5c6a66] hover:text-[#1f302c]"
-                }`}
-              >
-                <Columns2 className="hidden h-3 w-3 lg:inline" />
-                <MapIcon className="h-3 w-3 lg:hidden" />
-                <span className="hidden lg:inline">Split Map</span>
-                <span className="lg:hidden">Map</span>
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-sandstone/45 ring-1 ring-border-stone/50 px-3 py-2">
       <div className="flex flex-wrap items-center gap-1.5">
+        <div className="relative">
+          <select
+            aria-label="Sort stays"
+            value={sortMode}
+            onChange={(e) => onSortChange(e.target.value as StaySortMode)}
+            className="appearance-none pl-2.5 pr-7 py-1 rounded-full bg-on-surface text-surface-container-lowest text-[11px] font-semibold cursor-pointer focus:outline-none"
+          >
+            <option value="fit">Sort: Best fit</option>
+            <option value="price">Sort: Lowest price</option>
+            <option value="rating">Sort: Top rated</option>
+            {hasDistanceData && <option value="distance">Sort: Closest</option>}
+          </select>
+          <ChevronDown
+            className="w-3 h-3 text-surface-container-lowest/80 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"
+            aria-hidden="true"
+          />
+        </div>
+
         <button
           type="button"
-          onClick={() =>
-            onFiltersChange({ ...filters, fitsCapOnly: !filters.fitsCapOnly })
-          }
-          className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
-            filters.fitsCapOnly
-              ? "border border-[#184f44] bg-[#edf6f4] text-[#184f44]"
-              : "border border-[#e2dcd1] bg-white text-[#4f5d59] hover:border-[#3e8a7e]"
-          }`}
+          onClick={() => onFiltersChange({ ...filters, fitsCapOnly: !filters.fitsCapOnly })}
+          className={chipClass(filters.fitsCapOnly)}
         >
-          Within group cap
+          Within cap
         </button>
 
         <button
@@ -131,13 +79,9 @@ export function StaySearchFilters({
           onClick={() =>
             onFiltersChange({ ...filters, freeCancelOnly: !filters.freeCancelOnly })
           }
-          className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
-            filters.freeCancelOnly
-              ? "border border-[#184f44] bg-[#edf6f4] text-[#184f44]"
-              : "border border-[#e2dcd1] bg-white text-[#4f5d59] hover:border-[#3e8a7e]"
-          }`}
+          className={chipClass(filters.freeCancelOnly)}
         >
-          Free cancellation
+          Free cancel
         </button>
 
         <button
@@ -145,13 +89,9 @@ export function StaySearchFilters({
           onClick={() =>
             onFiltersChange({ ...filters, breakfastOnly: !filters.breakfastOnly })
           }
-          className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
-            filters.breakfastOnly
-              ? "border border-[#184f44] bg-[#edf6f4] text-[#184f44]"
-              : "border border-[#e2dcd1] bg-white text-[#4f5d59] hover:border-[#3e8a7e]"
-          }`}
+          className={chipClass(filters.breakfastOnly)}
         >
-          Breakfast included
+          Breakfast
         </button>
 
         <button
@@ -162,11 +102,7 @@ export function StaySearchFilters({
               minRating: filters.minRating === 8.5 ? null : 8.5,
             })
           }
-          className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
-            filters.minRating === 8.5
-              ? "border border-[#184f44] bg-[#edf6f4] text-[#184f44]"
-              : "border border-[#e2dcd1] bg-white text-[#4f5d59] hover:border-[#3e8a7e]"
-          }`}
+          className={chipClass(filters.minRating === 8.5)}
         >
           8.5+ rated
         </button>
@@ -175,10 +111,33 @@ export function StaySearchFilters({
           <button
             type="button"
             onClick={() => onFiltersChange(DEFAULT_STAY_FILTERS)}
-            className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-[#9c3b1e] hover:bg-[#f4ece6]"
+            className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10 transition-colors"
           >
-            <RotateCcw className="h-3 w-3" />
+            <RotateCcw className="h-3 w-3" aria-hidden="true" />
             Reset
+          </button>
+        )}
+      </div>
+
+      <div className="flex items-center gap-2 ml-auto">
+        <span className="text-[11px] text-on-surface-variant tabular-nums">
+          <strong className="text-on-surface">{visibleCount}</strong>
+          {visibleCount !== totalCount ? ` / ${totalCount}` : ""} stays
+        </span>
+
+        {hasMapData && (
+          <button
+            type="button"
+            onClick={onToggleMap}
+            aria-pressed={showMap}
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+              showMap
+                ? "bg-on-surface text-surface-container-lowest"
+                : "bg-surface-container-lowest text-on-surface ring-1 ring-border-stone/70 hover:bg-surface-sandstone/60"
+            }`}
+          >
+            <MapIcon className="h-3 w-3" aria-hidden="true" />
+            <span>{showMap ? "Hide map" : "Show map"}</span>
           </button>
         )}
       </div>

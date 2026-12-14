@@ -244,7 +244,7 @@ export function RoomRightRail({ trip }: RoomRightRailProps) {
   const isOrganizer = trip.organizerId === effectiveUserId;
 
   return (
-    <div className="flex flex-col gap-4 xl:h-[calc(100dvh-7.75rem)]">
+    <div className="flex flex-col gap-4 xl:max-h-[calc(100dvh-7.75rem)]">
       <LedgerSummaryCard
         currency={trip.currency}
         activeCount={activeParticipants.length}

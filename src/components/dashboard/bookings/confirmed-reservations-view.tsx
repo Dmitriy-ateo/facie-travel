@@ -20,6 +20,8 @@ interface ConfirmedReservationsViewProps {
   coverGradient: string;
   currentUserId: string;
   isOrganizer: boolean;
+  isPrimaryStayExpenseLogged?: boolean;
+  onLogStayExpense?: (stay: TripBooking) => void;
   onOpenQr: (booking: TripBooking) => void;
   onAddReservation: () => void;
   onEditBooking: (booking: TripBooking) => void;
@@ -33,6 +35,8 @@ export function ConfirmedReservationsView({
   coverGradient,
   currentUserId,
   isOrganizer,
+  isPrimaryStayExpenseLogged,
+  onLogStayExpense,
   onOpenQr,
   onAddReservation,
   onEditBooking,
@@ -57,6 +61,11 @@ export function ConfirmedReservationsView({
           bookingsCount={confirmedBookings.length}
           currency={currency}
           stay={stay}
+          onAddCancelDeadline={
+            stay && !stay.freeCancellationUntil && isOrganizer
+              ? () => onEditBooking(stay)
+              : undefined
+          }
         />
       )}
 
@@ -90,6 +99,12 @@ export function ConfirmedReservationsView({
               stay={stay}
               coverGradient={coverGradient}
               onOpenQr={onOpenQr}
+              isExpenseLogged={isPrimaryStayExpenseLogged}
+              onLogExpense={
+                !isPrimaryStayExpenseLogged && onLogStayExpense
+                  ? () => onLogStayExpense(stay)
+                  : undefined
+              }
               actions={
                 <BookingActions
                   booking={stay}
