@@ -10,11 +10,13 @@ import {
   ExternalLink,
   FileDown,
   Lightbulb,
+  Pencil,
   Plus,
   Sparkles,
   Users,
   Utensils,
 } from "lucide-react";
+import { RescheduleTripModal } from "@/components/dashboard/schedule/reschedule-trip-modal";
 import { ScheduleActivityModal } from "@/components/dashboard/schedule/schedule-activity-modal";
 import { ScheduleDayCard } from "@/components/dashboard/schedule/schedule-day-card";
 import { ScheduleOverviewTimeline } from "@/components/dashboard/schedule/schedule-overview-timeline";
@@ -89,6 +91,8 @@ function ScheduleHeader({
   dayCount,
   activeTravelers,
   totalScheduledStops,
+  isOrganizer,
+  onEditDates,
   onAddStop,
   onDownloadIcs,
 }: {
@@ -96,6 +100,8 @@ function ScheduleHeader({
   dayCount: number;
   activeTravelers: number;
   totalScheduledStops: number;
+  isOrganizer: boolean;
+  onEditDates: () => void;
   onAddStop: () => void;
   onDownloadIcs: () => void;
 }) {
@@ -105,11 +111,21 @@ function ScheduleHeader({
         <h1 className="font-display text-xl sm:text-2xl font-bold text-on-surface tracking-tight">
           Schedule
         </h1>
-        <p className="text-xs text-on-surface-variant flex items-center gap-2 flex-wrap">
+        <div className="text-xs text-on-surface-variant flex items-center gap-2 flex-wrap">
           <span className="inline-flex items-center gap-1">
             <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
             {trip.dateRangeLabel} · {dayCount} {dayCount === 1 ? "day" : "days"}
           </span>
+          {isOrganizer && (
+            <button
+              type="button"
+              onClick={onEditDates}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-sandstone/85 hover:bg-primary/12 text-[11px] font-semibold text-on-surface hover:text-primary transition-colors"
+            >
+              <Pencil className="w-2.5 h-2.5" aria-hidden="true" />
+              Edit dates
+            </button>
+          )}
           <span>·</span>
           <span className="inline-flex items-center gap-1">
             <Users className="w-3.5 h-3.5" aria-hidden="true" />
@@ -119,7 +135,7 @@ function ScheduleHeader({
           <span className="font-semibold text-on-surface">
             {totalScheduledStops} {totalScheduledStops === 1 ? "stop" : "stops"} planned
           </span>
-        </p>
+        </div>
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
@@ -274,6 +290,131 @@ function ScheduleStarterBanner({
   );
 }
 
+function useScheduleToast() {
+  const [toast, setToast] = useState<string | null>(null);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const showToast = (msg: string) => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    setToast(msg);
+    timerRef.current = window.setTimeout(() => {
+      setToast(null);
+      timerRef.current = null;
+    }, 3000);
+  };
+
+  return { toast, showToast };
+}
+
+function emptyIdeasBacklog(): ItineraryDay {
+  return {
+    day: 0,
+    dateLabel: "Flexible Backlog",
+    isoDate: "",
+    title: "Unscheduled Ideas",
+    status: "voting",
+    statusBadge: "Ideas",
+    locationTag: "",
+    activities: [],
+  };
+}
+
+function resolveScheduleRangeIso(days: ItineraryDay[], trip: TripRoom) {
+  const lockedWindow = trip.candidateWindows.find((w) => w.locked) ?? trip.candidateWindows[0];
+  return {
+    firstIso: days[0]?.isoDate || lockedWindow?.start || "",
+    lastIso: days[days.length - 1]?.isoDate || lockedWindow?.end || "",
+  };
+}
+
+function isUserOrganizer(trip: TripRoom, userId: string): boolean {
+  return (
+    trip.organizerId === userId ||
+    trip.participants.some((p) => p.userId === userId && p.role === "organizer")
+  );
+}
+
+function ScheduleViewSwitch({
+  selectedDay,
+  days,
+  ideasDay,
+  anchorsByDay,
+  totalScheduledStops,
+  defaultLoc,
+  dayCardActions,
+  onSelectDay,
+  onOpenAdd,
+  onQuickAssignIdea,
+}: {
+  selectedDay: number | "all";
+  days: ItineraryDay[];
+  ideasDay: ItineraryDay;
+  anchorsByDay: Map<number, DayAnchorItem[]>;
+  totalScheduledStops: number;
+  defaultLoc: string;
+  dayCardActions: Omit<
+    Parameters<typeof ScheduleDayCard>[0],
+    "day" | "allDays" | "anchors" | "onBackToAllDays"
+  >;
+  onSelectDay: (val: number | "all") => void;
+  onOpenAdd: (dayNumber: number, presetTime?: string, preset?: Partial<ScheduleActivityInput>) => void;
+  onQuickAssignIdea: (activityId: string, toDay: number) => void;
+}) {
+  if (selectedDay === "all") {
+    return (
+      <>
+        {totalScheduledStops === 0 && (
+          <ScheduleStarterBanner
+            dayCount={days.length}
+            defaultLoc={defaultLoc}
+            onQuickAdd={(timeStr, quickPreset) => onOpenAdd(1, timeStr, quickPreset)}
+          />
+        )}
+        <div className="flex flex-col gap-5">
+          <ScheduleOverviewTimeline
+            days={days}
+            anchorsByDay={anchorsByDay}
+            ideas={ideasDay.activities}
+            onSelectDay={onSelectDay}
+            onAddStop={(d) => onOpenAdd(d, "09:00")}
+            onQuickAssignIdea={onQuickAssignIdea}
+          />
+          <ScheduleDayCard day={ideasDay} allDays={days} anchors={[]} {...dayCardActions} />
+        </div>
+      </>
+    );
+  }
+  if (selectedDay === 0) {
+    return (
+      <ScheduleDayCard
+        day={ideasDay}
+        allDays={days}
+        anchors={[]}
+        onBackToAllDays={() => onSelectDay("all")}
+        {...dayCardActions}
+      />
+    );
+  }
+  const focusedDay = days.find((d) => d.day === selectedDay);
+  if (!focusedDay) return null;
+  return (
+    <ScheduleDayCard
+      key={focusedDay.day}
+      day={focusedDay}
+      allDays={days}
+      anchors={anchorsByDay.get(focusedDay.day) ?? []}
+      onBackToAllDays={() => onSelectDay("all")}
+      {...dayCardActions}
+    />
+  );
+}
+
 export default function RoomSchedulePage() {
   const params = useParams<{ slug: string }>();
   const slug = params?.slug || "";
@@ -287,47 +428,25 @@ export default function RoomSchedulePage() {
     toggleScheduleVote,
     toggleScheduleLock,
     updateScheduleDayMeta,
+    updateTripDates,
   } = useFacieStore();
   const trip = getTripBySlug(slug);
 
   const [selectedDay, setSelectedDay] = useState<number | "all">("all");
+  const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalDay, setModalDay] = useState(1);
   const [modalTime, setModalTime] = useState("09:00");
   const [preset, setPreset] = useState<Partial<ScheduleActivityInput> | null>(null);
-  const [editing, setEditing] = useState<{
-    dayNumber: number;
-    activity: ItineraryActivity;
-  } | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
+  const [editing, setEditing] = useState<{ dayNumber: number; activity: ItineraryActivity } | null>(
+    null
+  );
+  const { toast, showToast } = useScheduleToast();
 
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
-
-  const { days, ideasDay } = useMemo(() => {
-    if (!trip) {
-      return {
-        days: [] as ItineraryDay[],
-        ideasDay: {
-          day: 0,
-          dateLabel: "Flexible Backlog",
-          isoDate: "",
-          title: "Unscheduled Ideas",
-          status: "voting" as const,
-          statusBadge: "Ideas",
-          locationTag: "Destination",
-          activities: [],
-        },
-      };
-    }
-    return scaffoldTripDays(trip);
-  }, [trip]);
+  const { days, ideasDay } = useMemo(
+    () => (trip ? scaffoldTripDays(trip) : { days: [] as ItineraryDay[], ideasDay: emptyIdeasBacklog() }),
+    [trip]
+  );
 
   const anchorsByDay = useMemo(() => {
     const map = new Map<number, DayAnchorItem[]>();
@@ -340,24 +459,12 @@ export default function RoomSchedulePage() {
 
   if (!trip) return null;
 
-  const isOrganizer =
-    trip.organizerId === currentUser.userId ||
-    trip.participants.some((p) => p.userId === currentUser.userId && p.role === "organizer");
+  const isOrganizer = isUserOrganizer(trip, currentUser.userId);
   const activeTravelers = Math.max(1, trip.participants.filter((p) => !p.leftAt).length);
   const totalScheduledStops = days.reduce((sum, d) => sum + d.activities.length, 0);
   const timezoneLabel = resolveTripTimezone(trip);
   const defaultLoc = resolveTripDestinationLabel(trip);
-
-  const showToast = (msg: string) => {
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    setToast(msg);
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast(null);
-      toastTimerRef.current = null;
-    }, 3000);
-  };
+  const { firstIso, lastIso } = resolveScheduleRangeIso(days, trip);
 
   const openAddModal = (
     dayNumber = 1,
@@ -370,8 +477,6 @@ export default function RoomSchedulePage() {
     setModalTime(presetTime);
     setModalOpen(true);
   };
-
-  const focusedDay = selectedDay === "all" || selectedDay === 0 ? null : days.find((d) => d.day === selectedDay) ?? null;
 
   const dayCardActions = {
     currency: trip.currency,
@@ -410,6 +515,8 @@ export default function RoomSchedulePage() {
         dayCount={days.length}
         activeTravelers={activeTravelers}
         totalScheduledStops={totalScheduledStops}
+        isOrganizer={isOrganizer}
+        onEditDates={() => setRescheduleOpen(true)}
         onAddStop={() =>
           openAddModal(
             selectedDay === "all" ? 1 : selectedDay,
@@ -429,51 +536,21 @@ export default function RoomSchedulePage() {
         onSelect={setSelectedDay}
       />
 
-      {totalScheduledStops === 0 && selectedDay === "all" && (
-        <ScheduleStarterBanner
-          dayCount={days.length}
-          defaultLoc={defaultLoc}
-          onQuickAdd={(timeStr, quickPreset) => openAddModal(1, timeStr, quickPreset)}
-        />
-      )}
-
-      {selectedDay === "all" && (
-        <div className="flex flex-col gap-5">
-          <ScheduleOverviewTimeline
-            days={days}
-            anchorsByDay={anchorsByDay}
-            ideas={ideasDay.activities}
-            onSelectDay={(d) => setSelectedDay(d)}
-            onAddStop={(d) => openAddModal(d, "09:00")}
-            onQuickAssignIdea={(activityId, toDay) => {
-              moveScheduleActivity(trip.slug, { fromDay: 0, toDay, activityId });
-              showToast(`Scheduled onto Day ${toDay}.`);
-            }}
-          />
-          <ScheduleDayCard day={ideasDay} allDays={days} anchors={[]} {...dayCardActions} />
-        </div>
-      )}
-
-      {focusedDay && (
-        <ScheduleDayCard
-          key={focusedDay.day}
-          day={focusedDay}
-          allDays={days}
-          anchors={anchorsByDay.get(focusedDay.day) ?? []}
-          onBackToAllDays={() => setSelectedDay("all")}
-          {...dayCardActions}
-        />
-      )}
-
-      {selectedDay === 0 && (
-        <ScheduleDayCard
-          day={ideasDay}
-          allDays={days}
-          anchors={[]}
-          onBackToAllDays={() => setSelectedDay("all")}
-          {...dayCardActions}
-        />
-      )}
+      <ScheduleViewSwitch
+        selectedDay={selectedDay}
+        days={days}
+        ideasDay={ideasDay}
+        anchorsByDay={anchorsByDay}
+        totalScheduledStops={totalScheduledStops}
+        defaultLoc={defaultLoc}
+        dayCardActions={dayCardActions}
+        onSelectDay={setSelectedDay}
+        onOpenAdd={openAddModal}
+        onQuickAssignIdea={(activityId, toDay) => {
+          moveScheduleActivity(trip.slug, { fromDay: 0, toDay, activityId });
+          showToast(`Scheduled onto Day ${toDay}.`);
+        }}
+      />
 
       <ScheduleActivityModal
         open={modalOpen}
@@ -497,6 +574,20 @@ export default function RoomSchedulePage() {
         onUpdate={(dayNum, actId, patch) => {
           updateScheduleActivity(trip.slug, dayNum, actId, patch);
           showToast("Stop updated.");
+        }}
+      />
+
+      <RescheduleTripModal
+        key={`${trip.slug}_${firstIso}_${lastIso}_${rescheduleOpen ? "1" : "0"}`}
+        open={rescheduleOpen}
+        trip={trip}
+        currentStartIso={firstIso}
+        currentEndIso={lastIso}
+        onClose={() => setRescheduleOpen(false)}
+        onSave={(startIso, endIso) => {
+          updateTripDates(trip.slug, startIso, endIso);
+          setSelectedDay("all");
+          showToast("Trip dates updated.");
         }}
       />
 

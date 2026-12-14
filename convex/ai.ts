@@ -144,6 +144,7 @@ function buildSystemPrompt(context: AnonymizedRoomContext): string {
     "3. When users ask to find hotels, villas, apartments, or places to stay, ALWAYS call the `search_stays` tool with the room's area, dates, and group size. NEVER invent hotel prices or availability that were not returned by `search_stays`, and NEVER say robotic phrases like 'affiliate partners'—refer naturally to Booking.com, Vrbo, Expedia, and Agoda.",
     "4. Use `expensesSummary` to calculate shared spending accurately when asked. NEVER claim to have processed money or logged an unconfirmed expense.",
     "5. When a user asks to FIX or CORRECT a reservation (wrong dates, price, or name) or an expense (wrong amount or description), or to remove/cancel one, call the matching tool: `update_booking`, `cancel_booking`, `update_expense`, or `delete_expense` — using the exact `id` values from ROOM CONTEXT and exact values as stated. These tools do not apply directly: they produce a confirmation card the user must tap Apply on. After calling one, say briefly what you prepared and ask them to confirm the card. NEVER say you cannot change dates or amounts.",
+    "6. When a user asks to RESCHEDULE the trip itself — remove a day from the schedule, shift arrival/departure dates, or shorten/extend the trip window — call `update_trip_dates` with the exact new `startDateIso` and `endDateIso` (YYYY-MM-DD). It creates a confirmation card the organizer taps Apply on; stops on removed dates move safely to Unscheduled Ideas.",
     `ROOM CONTEXT: ${JSON.stringify({
       title: context.title,
       currency: context.currency,
@@ -312,15 +313,40 @@ interface GatewayToolDef {
   function: { name: string; description: string; parameters: Record<string, unknown> };
 }
 
+const UPDATE_TRIP_DATES_TOOL = {
+  type: "function",
+  function: {
+    name: "update_trip_dates",
+    description:
+      "Propose rescheduling the trip's overall start and end dates (for example, removing an extra arrival day or extending the trip). The organizer confirms via a card; stops on kept dates stay in place and stops on removed dates move safely to Unscheduled Ideas.",
+    parameters: {
+      type: "object",
+      properties: {
+        startDateIso: { type: "string", description: `New trip start date. ${ISO_DATE_DESC}` },
+        endDateIso: { type: "string", description: `New trip end date. ${ISO_DATE_DESC}` },
+        reason: { type: "string", description: "Short human-readable reason (optional)." },
+      },
+      required: ["startDateIso", "endDateIso"],
+    },
+  },
+} as const;
+
 const ALL_TOOLS: GatewayToolDef[] = [
   SEARCH_STAYS_TOOL,
   UPDATE_BOOKING_TOOL,
   CANCEL_BOOKING_TOOL,
   UPDATE_EXPENSE_TOOL,
   DELETE_EXPENSE_TOOL,
+  UPDATE_TRIP_DATES_TOOL,
 ];
 
-const ITEM_TOOL_NAMES = new Set(["update_booking", "cancel_booking", "update_expense", "delete_expense"]);
+const ITEM_TOOL_NAMES = new Set([
+  "update_booking",
+  "cancel_booking",
+  "update_expense",
+  "delete_expense",
+  "update_trip_dates",
+]);
 
 function safeParseArgs(raw: string | undefined): Record<string, unknown> {
   if (!raw) return {};
@@ -568,9 +594,70 @@ async function executeExpenseToolPass(
   return { reply, cardType: "expense_action", cardPayload };
 }
 
+async function executeTripDatesToolPass(
+  params: ItemToolParams,
+  parsed: Record<string, unknown>
+): Promise<ItemToolOutcome> {
+  const startDateIso = isoField(parsed, "startDateIso");
+  const endDateIso = isoField(parsed, "endDateIso");
+  const reason = strField(parsed, "reason", 160);
+  if (!startDateIso || !endDateIso || endDateIso < startDateIso) {
+    const reply = await itemToolReply(
+      params,
+      {
+        ok: false,
+        error: "Both startDateIso and endDateIso must be valid YYYY-MM-DD dates with end >= start.",
+      },
+      "Could you confirm the exact start and end dates you'd like for the trip?"
+    );
+    return { reply };
+  }
+  const nights = Math.round(
+    (Date.parse(`${endDateIso}T00:00:00Z`) - Date.parse(`${startDateIso}T00:00:00Z`)) / 86_400_000
+  );
+  if (nights + 1 > 14) {
+    const reply = await itemToolReply(
+      params,
+      { ok: false, error: "Trip schedules support up to 14 days." },
+      "Trip schedules currently support up to 14 days — please pick a shorter range."
+    );
+    return { reply };
+  }
+
+  const currentWindow =
+    params.context.confirmedDateRange ??
+    params.context.windows.find((w) => w.locked) ??
+    params.context.windows[0];
+  const cardPayload = {
+    current: {
+      startDateIso: currentWindow?.start,
+      endDateIso: currentWindow?.end,
+    },
+    proposed: {
+      startDateIso,
+      endDateIso,
+      ...(reason ? { reason } : {}),
+    },
+  };
+  const reply = await itemToolReply(
+    params,
+    {
+      ok: true,
+      status: "pending_user_confirmation",
+      proposed: cardPayload.proposed,
+      note: PENDING_CONFIRMATION_NOTE,
+    },
+    `I've prepared the schedule update to ${startDateIso} – ${endDateIso} — tap Apply on the card below to update the trip dates.`
+  );
+  return { reply, cardType: "trip_dates_action", cardPayload };
+}
+
 async function executeItemToolPass(params: ItemToolParams): Promise<ItemToolOutcome> {
   const name = params.call.function?.name ?? "";
   const parsed = safeParseArgs(params.call.function?.arguments);
+  if (name === "update_trip_dates") {
+    return executeTripDatesToolPass(params, parsed);
+  }
   if (name === "update_booking" || name === "cancel_booking") {
     return executeBookingToolPass(params, name, parsed);
   }

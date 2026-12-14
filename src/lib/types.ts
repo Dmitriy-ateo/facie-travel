@@ -116,7 +116,8 @@ export interface TripMessage {
     | "group_intro"
     | "stay_search_results"
     | "booking_action"
-    | "expense_action";
+    | "expense_action"
+    | "trip_dates_action";
   cardPayload?: Record<string, unknown>;
 }
 

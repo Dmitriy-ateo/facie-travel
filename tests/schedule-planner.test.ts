@@ -8,6 +8,7 @@ import {
   applyToggleScheduleVote,
   applyUpdateScheduleActivity,
   applyUpdateScheduleDayMeta,
+  applyUpdateTripDates,
   buildDayGoogleMapsUrl,
   buildDayHourlyTimeline,
   canEditDayMeta,
@@ -16,8 +17,10 @@ import {
   canUpdateScheduleItem,
   deriveLocalTimePeriod,
   extractTripAnchorsForDay,
+  formatIsoDateRangeLabel,
   hasDistinctDayLocation,
   parseLocalTimeMinutes,
+  previewTripDateReschedule,
   resolveActivityCreatorName,
   resolveTripDestinationLabel,
   resolveTripTimezone,
@@ -526,5 +529,52 @@ describe("Schedule Planner — Hourly Day Timeline", () => {
         "u1"
       )
     ).toBeUndefined();
+  });
+
+  it("reschedules trip dates cleanly, preserving matching stops and moving removed-day stops to Ideas", () => {
+    let trip = makeBlankTrip();
+    trip = applyAddScheduleActivity(
+      trip,
+      { day: 1, time: "10:00", category: "food", title: "Early Coffee on Dec 26", location: "Prague" },
+      { userId: "org_1", name: "Dmytro" },
+      1000
+    );
+    trip = applyAddScheduleActivity(
+      trip,
+      { day: 2, time: "19:00", category: "stay", title: "Hotel Check-in on Dec 27", location: "Prague" },
+      { userId: "org_1", name: "Dmytro" },
+      2000
+    );
+    trip = applyAddScheduleActivity(
+      trip,
+      { day: 5, time: "09:20", category: "transport", title: "Departure on Dec 30", location: "Prague" },
+      { userId: "org_1", name: "Dmytro" },
+      3000
+    );
+
+    expect(formatIsoDateRangeLabel("2026-12-27", "2026-12-30")).toBe("Dec 27–30");
+    expect(formatIsoDateRangeLabel("2026-12-27", "2027-01-02")).toBe("Dec 27 – Jan 2");
+
+    const preview = previewTripDateReschedule(trip, "2026-12-27", "2026-12-30");
+    expect(preview.valid).toBe(true);
+    expect(preview.dayCount).toBe(4);
+    expect(preview.nightsCount).toBe(3);
+    expect(preview.keptStopsCount).toBe(2);
+    expect(preview.movedToIdeasCount).toBe(1);
+
+    // Non-organizer cannot reschedule
+    expect(applyUpdateTripDates(trip, "2026-12-27", "2026-12-30", false)).toBe(trip);
+
+    // Organizer reschedules Dec 26–30 -> Dec 27–30
+    const updated = applyUpdateTripDates(trip, "2026-12-27", "2026-12-30", true);
+    expect(updated.dateRangeLabel).toBe("Dec 27–30");
+    expect(updated.nightsCount).toBe(3);
+    const { days, ideasDay } = scaffoldTripDays(updated);
+    expect(days).toHaveLength(4);
+    expect(days[0]?.isoDate).toBe("2026-12-27");
+    expect(days[0]?.activities.map((a) => a.title)).toContain("Hotel Check-in on Dec 27");
+    expect(days[3]?.isoDate).toBe("2026-12-30");
+    expect(days[3]?.activities.map((a) => a.title)).toContain("Departure on Dec 30");
+    expect(ideasDay.activities.map((a) => a.title)).toContain("Early Coffee on Dec 26");
   });
 });

@@ -21,6 +21,7 @@ Collaborative vertical timeline planner organizing the entire trip day by day (*
 
 ## Current Production State (Schedule Slice 1 + Editorial Polish — Shipped)
 
+- **Trip Date Rescheduling (`Edit dates` + `@facie` `update_trip_dates`):** Organizers can reschedule the trip window directly from the Schedule header (with a 1-click **"Match confirmed stay"** shortcut and live stop-impact preview) or via `@facie` confirmation card (`trip_dates_action`). Calendar-matched stops re-index automatically onto their exact dates, and stops on removed dates move safely to **Unscheduled Ideas** (`schedule:updateTripDates`).
 - **Clean Editorial Header & Day Switcher:** Compact header row with trip date/stop summary, primary **`+ Add Stop`** CTA, and an **`Export ▾`** menu (`Sync Calendar (.ics)` + `Print / Save PDF`). Day switcher pills highlight populated days cleanly without redundant `0` count badges.
 - **Vertical Timeline & Inline Idea Picker:** `ScheduleOverviewTimeline` renders compact single-row empty days with inline **`Pick idea ▾`** assignment directly from Unscheduled Ideas, clean populated day cards with integrated hotel/transport anchors, and automatic normalization of legacy `"Destination"` placeholder titles.
 - **Scannable Title-First Cards:** `ScheduleActivityCard` leads with the stop title, drops redundant `Anytime` / `Proposed` pills on unscheduled ideas, resolves real creator names (never `"Your friend"`), and streamlines controls to `👍 Vote`, `Schedule ▾` (or `Day N ▾`), and a compact `⋯` overflow menu.

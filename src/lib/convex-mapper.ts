@@ -226,6 +226,7 @@ const VALID_CARD_TYPES = new Set<NonNullable<TripMessage["cardType"]>>([
   "stay_search_results",
   "booking_action",
   "expense_action",
+  "trip_dates_action",
 ]);
 
 export function normalizeConvexUserId(raw: string | undefined): string {

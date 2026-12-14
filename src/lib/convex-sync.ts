@@ -1027,6 +1027,12 @@ const updateScheduleDayMetaRef = makeFunctionReference<
   void
 >("schedule:updateDayMeta");
 
+const updateTripDatesRef = makeFunctionReference<
+  "mutation",
+  { tripId: string; startIso: string; endIso: string },
+  { startIso: string; endIso: string; dateRangeLabel: string; dayCount: number; nights: number }
+>("schedule:updateTripDates");
+
 export function syncAddScheduleActivityToConvex(
   client: ConvexReactClient | null,
   trip: TripRoom | undefined,
@@ -1114,5 +1120,17 @@ export function syncUpdateScheduleDayMetaToConvex(
   if (!client || !isConvexDocumentId(trip?.convexId)) return;
   void client
     .mutation(updateScheduleDayMetaRef, { tripId: trip.convexId, day, ...patch })
+    .catch(() => undefined);
+}
+
+export function syncUpdateTripDatesToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  startIso: string,
+  endIso: string
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId)) return;
+  void client
+    .mutation(updateTripDatesRef, { tripId: trip.convexId, startIso, endIso })
     .catch(() => undefined);
 }

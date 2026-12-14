@@ -690,3 +690,202 @@ export const updateDayMeta = appMutation({
     await ctx.db.patch(args.tripId, { itinerary: toSortedItinerary(daysMap) });
   },
 });
+
+const DAY_MS = 86_400_000;
+
+function parseStrictIsoMs(raw: string): number | null {
+  const m = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const ms = Date.UTC(year, month - 1, day);
+  const dt = new Date(ms);
+  if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) {
+    return null;
+  }
+  return ms;
+}
+
+function formatRangeLabelUtc(startMs: number, endMs: number): string {
+  const startDt = new Date(startMs);
+  const endDt = new Date(endMs);
+  const fmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  if (startMs === endMs) return fmt.format(startDt);
+  if (
+    startDt.getUTCFullYear() === endDt.getUTCFullYear() &&
+    startDt.getUTCMonth() === endDt.getUTCMonth()
+  ) {
+    return `${fmt.format(startDt)}–${endDt.getUTCDate()}`;
+  }
+  return `${fmt.format(startDt)} – ${fmt.format(endDt)}`;
+}
+
+function isAutoDayTitle(title: string): boolean {
+  const clean = title.trim();
+  return (
+    /^Arrival (?:&|in) /i.test(clean) ||
+    /^Arrival Day$/i.test(clean) ||
+    /^Day \d+(?:\s*(?:in|·)\s*.*)?$/i.test(clean)
+  );
+}
+
+function remapItineraryForNewDates(
+  existing: Map<number, StoredDay>,
+  startIso: string,
+  startMs: number,
+  endMs: number,
+  dayCount: number,
+  defaultLoc: string
+): StoredDay[] {
+  const nextDays: StoredDay[] = Array.from({ length: dayCount }, (_, idx) => {
+    const dayNum = idx + 1;
+    const isoDate = addDaysIso(startIso, idx);
+    const title = defaultLoc
+      ? dayNum === 1
+        ? `Arrival in ${defaultLoc}`
+        : `Day ${dayNum} · ${defaultLoc}`
+      : dayNum === 1
+        ? "Arrival Day"
+        : `Day ${dayNum}`;
+    return {
+      day: dayNum,
+      dateLabel: formatUtcDayLabel(isoDate),
+      isoDate,
+      title,
+      status: "voting",
+      statusBadge: "Open Planning",
+      locationTag: defaultLoc,
+      activities: [],
+    };
+  });
+
+  const movedToIdeas: StoredActivity[] = [];
+  for (const [dayNum, oldDay] of existing.entries()) {
+    if (dayNum <= 0) continue;
+    const oldMs = oldDay.isoDate ? parseStrictIsoMs(oldDay.isoDate) : null;
+    if (oldMs !== null && oldMs >= startMs && oldMs <= endMs) {
+      const idx = Math.round((oldMs - startMs) / DAY_MS);
+      const base = nextDays[idx];
+      if (base) {
+        nextDays[idx] = {
+          ...base,
+          title: isAutoDayTitle(oldDay.title) ? base.title : oldDay.title,
+          locationTag: oldDay.locationTag && oldDay.locationTag !== "Destination" ? oldDay.locationTag : base.locationTag,
+          status: oldDay.status,
+          statusBadge: oldDay.statusBadge,
+          activities: [...base.activities, ...oldDay.activities],
+        };
+      }
+    } else if (oldDay.activities.length > 0) {
+      movedToIdeas.push(
+        ...oldDay.activities.map((act) => ({ ...act, slot: "unscheduled" as const }))
+      );
+    }
+  }
+
+  const prevIdeas = existing.get(0);
+  const ideasDay: StoredDay = prevIdeas
+    ? { ...prevIdeas, activities: [...prevIdeas.activities, ...movedToIdeas] }
+    : {
+        day: 0,
+        dateLabel: "Flexible Backlog",
+        isoDate: "",
+        title: "Unscheduled Ideas",
+        status: "voting",
+        statusBadge: "Ideas",
+        locationTag: defaultLoc,
+        activities: movedToIdeas,
+      };
+
+  return ideasDay.activities.length > 0 ? [ideasDay, ...nextDays] : nextDays;
+}
+
+/**
+ * Reschedules the trip's confirmed date range (organizer-only). Preserves all planned
+ * stops whose calendar date stays inside the new range and moves removed-day stops
+ * safely into Unscheduled Ideas (day 0).
+ */
+export const updateTripDates = appMutation({
+  args: {
+    tripId: v.id("trips"),
+    startIso: v.string(),
+    endIso: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const { userId, membership } = await assertRoomAccess(ctx, args.tripId, {
+      requireActive: true,
+    });
+    const trip = await ctx.db.get(args.tripId);
+    if (!trip) throw new ConvexError("Trip room not found.");
+    if (membership.role !== "organizer" && !isSameUser(trip.organizerId, userId)) {
+      throw new ConvexError("Only the trip organizer can reschedule trip dates.");
+    }
+
+    const startIso = args.startIso.trim();
+    const endIso = args.endIso.trim();
+    const startMs = parseStrictIsoMs(startIso);
+    const endMs = parseStrictIsoMs(endIso);
+    if (startMs === null || endMs === null || endMs < startMs) {
+      throw new ConvexError("Please provide a valid start and end date.");
+    }
+    const nights = Math.round((endMs - startMs) / DAY_MS);
+    const dayCount = nights + 1;
+    if (dayCount > 14) {
+      throw new ConvexError("Trip schedules support up to 14 days.");
+    }
+
+    const dateRangeLabel = formatRangeLabelUtc(startMs, endMs);
+    const defaultLoc =
+      trip.confirmedDestination?.trim() ||
+      (trip.regionLabel && trip.regionLabel !== "Flexible" ? trip.regionLabel.trim() : "");
+    const existingDays = normalizeDaysWithIds(trip);
+    const nextItinerary = remapItineraryForNewDates(
+      existingDays,
+      startIso,
+      startMs,
+      endMs,
+      dayCount,
+      defaultLoc
+    );
+
+    const lockedIdx = trip.candidateWindows.findIndex((w) => w.locked);
+    const targetIdx = lockedIdx >= 0 ? lockedIdx : 0;
+    const nextWindows =
+      trip.candidateWindows.length > 0
+        ? trip.candidateWindows.map((w, idx) =>
+            idx === targetIdx
+              ? { ...w, start: startIso, end: endIso, label: dateRangeLabel, locked: true }
+              : { ...w, locked: false }
+          )
+        : [
+            {
+              id: "win_rescheduled",
+              label: dateRangeLabel,
+              start: startIso,
+              end: endIso,
+              timezone: "Europe/Berlin",
+              locked: true,
+            },
+          ];
+
+    await ctx.db.patch(args.tripId, {
+      confirmedDateRange: { start: startIso, end: endIso },
+      candidateWindows: nextWindows,
+      itinerary: nextItinerary,
+    });
+
+    await ctx.db.insert("messages", {
+      tripId: args.tripId,
+      scope: "room_chat",
+      senderId: "ai_agent",
+      senderName: "Facie AI",
+      senderRole: "Co-organizer",
+      content: `${membership.name} updated the trip dates to ${dateRangeLabel} (${dayCount} ${dayCount === 1 ? "day" : "days"}).`,
+      cardType: "ledger_update",
+      createdAt: Date.now(),
+    });
+
+    return { startIso, endIso, dateRangeLabel, dayCount, nights };
+  },
+});

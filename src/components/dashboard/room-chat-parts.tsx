@@ -6,6 +6,7 @@ import {
   BookingActionCard,
   ExpenseActionCard,
 } from "@/components/dashboard/room-item-action-cards";
+import { TripDatesActionCard } from "@/components/dashboard/room-trip-dates-card";
 import { RoomPollCard } from "@/components/dashboard/room-poll-card";
 import type { NaturalExpenseDraft } from "@/lib/co-organizer";
 import type { StayOptionInput } from "@/lib/stay-shortlist";
@@ -202,6 +203,9 @@ export function ChatMessageList({
               )}
               {msg.cardType === "expense_action" && (
                 <ExpenseActionCard trip={trip} rawPayload={msg.cardPayload} />
+              )}
+              {msg.cardType === "trip_dates_action" && (
+                <TripDatesActionCard trip={trip} rawPayload={msg.cardPayload} />
               )}
             </div>
           </div>

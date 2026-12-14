@@ -59,6 +59,7 @@ import {
   syncUpdateScheduleActivityToConvex,
   syncUpdateScheduleDayMetaToConvex,
   syncUpdateStayOptionToConvex,
+  syncUpdateTripDatesToConvex,
   syncVoteStayOptionToConvex,
 } from "./convex-sync";
 import {
@@ -69,6 +70,7 @@ import {
   applyToggleScheduleVote,
   applyUpdateScheduleActivity,
   applyUpdateScheduleDayMeta,
+  applyUpdateTripDates,
   type ScheduleActivityInput,
   type ScheduleActivityPatch,
 } from "./schedule-planner";
@@ -203,6 +205,7 @@ interface FacieStoreValue {
     dayNumber: number,
     patch: { title?: string; locationTag?: string }
   ) => void;
+  updateTripDates: (slug: string, startIso: string, endIso: string) => void;
   exportMyData: () => Promise<GdprExportData>;
   deleteMyAccount: (confirmText: string) => Promise<{
     deleted: boolean;
@@ -717,6 +720,16 @@ function useScheduleActions(
     [updateTrip, findTrip, convexRef, actor.userId]
   );
 
+  const updateTripDates = useCallback(
+    (slug: string, startIso: string, endIso: string) => {
+      const target = findTrip(slug);
+      const isOrganizer = isUserOrganizerOfTrip(target, actor.userId);
+      updateTrip(slug, (trip) => applyUpdateTripDates(trip, startIso, endIso, isOrganizer));
+      syncUpdateTripDatesToConvex(convexRef.current, target, startIso, endIso);
+    },
+    [updateTrip, findTrip, convexRef, actor.userId]
+  );
+
   return {
     addScheduleActivity,
     updateScheduleActivity,
@@ -725,6 +738,7 @@ function useScheduleActions(
     toggleScheduleVote,
     toggleScheduleLock,
     updateScheduleDayMeta,
+    updateTripDates,
   };
 }
 
