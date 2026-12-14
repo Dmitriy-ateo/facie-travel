@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages } from "next-intl/server";
 import "./globals.css";
 import { ConvexClientProvider } from "@/components/convex-client-provider";
 import { CookieConsentManager } from "@/components/legal/cookie-consent-manager";
@@ -7,14 +9,14 @@ import { PwaRegister } from "@/components/pwa-register";
 import { FacieStoreProvider } from "@/lib/store";
 
 const inter = Inter({
-  subsets: ["latin"],
+  subsets: ["latin", "cyrillic"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-inter",
   display: "swap",
 });
 
 const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
+  subsets: ["latin", "cyrillic-ext"],
   weight: ["500", "600", "700", "800"],
   variable: "--font-plus-jakarta",
   display: "swap",
@@ -44,13 +46,18 @@ export const viewport: Viewport = {
 const TRAVELPAYOUTS_SCRIPT_SRC = "https://tpembars.com/NjEzMDcy.js?t=613072";
 const TP_VERIFICATION_COMPLETE = process.env.NEXT_PUBLIC_TP_VERIFIED !== "false";
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
+
   return (
-    <html lang="en" className={`${inter.variable} ${plusJakarta.variable} scroll-pb-32 sm:scroll-pb-20`}>
+    <html
+      lang={locale}
+      className={`${inter.variable} ${plusJakarta.variable} scroll-pb-32 sm:scroll-pb-20`}
+    >
       <head>
         {!TP_VERIFICATION_COMPLETE && (
           <script
@@ -64,14 +71,16 @@ export default function RootLayout({
         )}
       </head>
       <body className="bg-surface text-on-surface font-sans antialiased min-h-screen flex flex-col selection:bg-primary-container selection:text-on-primary-container">
-        <PwaRegister />
-        <ConvexClientProvider>
-          <FacieStoreProvider>{children}</FacieStoreProvider>
-        </ConvexClientProvider>
-        <CookieConsentManager
-          scriptSrc={TRAVELPAYOUTS_SCRIPT_SRC}
-          verificationComplete={TP_VERIFICATION_COMPLETE}
-        />
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <PwaRegister />
+          <ConvexClientProvider>
+            <FacieStoreProvider>{children}</FacieStoreProvider>
+          </ConvexClientProvider>
+          <CookieConsentManager
+            scriptSrc={TRAVELPAYOUTS_SCRIPT_SRC}
+            verificationComplete={TP_VERIFICATION_COMPLETE}
+          />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

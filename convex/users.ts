@@ -256,6 +256,7 @@ export const getMe = appQuery({
       paymentProvider: profile?.paymentProvider ?? null,
       paymentHandle: profile?.paymentHandle ?? null,
       currency: profile?.currency ?? null,
+      locale: profile?.locale ?? null,
     };
   },
 });
@@ -335,6 +336,40 @@ async function propagateDisplayName(ctx: AppMutationCtx, userIdStr: string, clea
  * pattern-validated, and stored in `user_profiles` (non-custodial: it only powers the
  * server-side `facie.to/pay` deep-link resolution).
  */
+/**
+ * Persists the authenticated user's preferred UI locale (`en` | `uk`) on `user_profiles`
+ * so their language preference stays synced across desktop and mobile sessions.
+ */
+export const updateLocale = appMutation({
+  args: {
+    locale: v.union(v.literal("en"), v.literal("uk")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new Error("Unauthorized: Sign in to update your language preference.");
+    }
+    const existing = await ctx.db
+      .query("user_profiles")
+      .withIndex("by_user", (q) => q.eq("userId", String(userId)))
+      .first();
+    const now = Date.now();
+    if (existing) {
+      await ctx.db.patch(existing._id, { locale: args.locale, updatedAt: now });
+    } else {
+      await ctx.db.insert("user_profiles", {
+        userId: String(userId),
+        paymentProvider: "revolut",
+        paymentHandle: "",
+        currency: "EUR",
+        locale: args.locale,
+        updatedAt: now,
+      });
+    }
+    return { locale: args.locale };
+  },
+});
+
 export const updateMyProfile = appMutation({
   args: {
     name: v.string(),

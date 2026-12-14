@@ -4,7 +4,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { WifiOff } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { AuthHeaderControl } from "@/components/auth/auth-modal";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { openCookieSettings } from "@/lib/cookie-consent";
 
 interface PublicHeaderProps {
@@ -14,8 +16,11 @@ interface PublicHeaderProps {
 
 export function PublicHeader({
   badgeText,
-  secondaryLink = { label: "My Trips", href: "/dashboard" },
+  secondaryLink,
 }: PublicHeaderProps) {
+  const tNav = useTranslations("nav");
+  const tCommon = useTranslations("common");
+  const resolvedLink = secondaryLink ?? { label: tNav("myTrips"), href: "/dashboard" };
   const [online, setOnline] = useState(true);
 
   useEffect(() => {
@@ -48,18 +53,19 @@ export function PublicHeader({
           )}
         </Link>
 
-        <nav className="flex items-center gap-3 sm:gap-5 text-[13px]">
+        <nav className="flex items-center gap-2.5 sm:gap-4 text-[13px]">
           {!online && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-warning-ochre/15 text-warning-ochre text-[11px] font-semibold">
               <WifiOff className="w-3.5 h-3.5" />
-              <span>Offline</span>
+              <span>{tCommon("offline")}</span>
             </span>
           )}
+          <LanguageSwitcher variant="pill" />
           <Link
-            href={secondaryLink.href}
+            href={resolvedLink.href}
             className="px-3 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-sandstone/60 transition-colors font-medium"
           >
-            {secondaryLink.label}
+            {resolvedLink.label}
           </Link>
           <AuthHeaderControl />
         </nav>
@@ -69,23 +75,24 @@ export function PublicHeader({
 }
 
 export function PublicFooter() {
+  const tLegal = useTranslations("legal");
   return (
     <footer className="w-full bg-surface-container-lowest/60 border-t border-border-stone/40 py-4">
       <div className="max-w-6xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-on-surface-variant/80 text-xs">
         <div className="flex items-center gap-2.5 flex-wrap justify-center sm:justify-start">
           <span className="font-medium text-on-surface-variant">© 2026 Facie</span>
           <span className="text-border-stone">·</span>
-          <span>Non-custodial group travel planner · Private budgets stay strictly yours</span>
+          <span>{tLegal("footerTagline")}</span>
         </div>
         <div className="flex items-center gap-4 flex-wrap justify-center">
           <Link href="/privacy" className="hover:text-on-surface transition-colors">
-            Privacy
+            {tLegal("privacy")}
           </Link>
           <Link href="/terms" className="hover:text-on-surface transition-colors">
-            Terms
+            {tLegal("terms")}
           </Link>
           <Link href="/imprint" className="hover:text-on-surface transition-colors">
-            Legal Notice
+            {tLegal("legalNotice")}
           </Link>
           <Link href="/terms#ftc-disclosure" className="hover:text-on-surface transition-colors">
             FTC Disclosure

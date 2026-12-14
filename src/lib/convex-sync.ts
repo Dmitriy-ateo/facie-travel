@@ -47,6 +47,7 @@ export interface ConvexUserProfile {
   paymentProvider: "revolut" | "wise" | "venmo" | "paypal" | null;
   paymentHandle: string | null;
   currency: string | null;
+  locale?: "en" | "uk" | null;
 }
 
 export const getMeRef = makeFunctionReference<
@@ -70,6 +71,12 @@ export const updateMyProfileRef = makeFunctionReference<
     currency: string;
   }
 >("users:updateMyProfile");
+
+export const updateLocaleRef = makeFunctionReference<
+  "mutation",
+  { locale: "en" | "uk" },
+  { locale: "en" | "uk" }
+>("users:updateLocale");
 
 export const exportMyDataRef = makeFunctionReference<
   "query",
@@ -615,6 +622,14 @@ export function syncProfileToConvex(
       currency: prefs.currency,
     })
     .catch(() => undefined);
+}
+
+export function syncLocaleToConvex(
+  client: ConvexReactClient | null,
+  locale: "en" | "uk"
+): void {
+  if (!client) return;
+  void client.mutation(updateLocaleRef, { locale }).catch(() => undefined);
 }
 
 export function syncDeleteTripToConvex(

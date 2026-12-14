@@ -62,6 +62,8 @@
 3. **Ops & Affiliate Network Wrappers** → Tracker in [affiliate-programs-tracker.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/affiliate-programs-tracker.md)
    - **DONE (shipped in repo 2026-12-10, [spec](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/settlements-pay-links-and-telemetry.md)):** fail-closed `CONVEX_TELEMETRY_SECRET` auth on all custom Convex HTTP routes (503 without secret, 401 on mismatch); server-side `/api/pay/:slug` resolution from the `settlements` registry (client `handle`/`amount` params no longer read — phishing vector closed); funnel KPI events on all six plan-§11 steps. ⚠️ **Deploy-gated:** set the identical secret in Vercel **and** the Convex Dashboard before or with the deploy + `npx convex deploy` (3 new tables) — until then dynamic deal lookup, click telemetry, and `facie.to/pay` return 503 (static `/api/go` fallbacks still work).
    - Remaining: wire server-side Awin (`3180044`) / CJ Affiliate deep-link wrappers on partner approval, and complete Travelpayouts traffic-growth revalidation.
+4. **Localization (`en` + `uk`)** → Full spec in [localization.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/localization.md)
+   - Cookie (`NEXT_LOCALE`) + Convex `userProfiles.locale` via `next-intl` (no URL prefix changes), Cyrillic font subsets (`Inter` + `Plus Jakarta Sans`), ICU pluralization, and 4 phased slices covering UI chrome, dates/currency, `@facie` AI, Resend emails, and partner links.
 
 ### Phase 2 — Richness & Automation
 Detailed spec: [phase_2_richness_automation.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/phase_2_richness_automation.md)

@@ -1,0 +1,43 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "remove": "Remove",
+    "apply": "Apply",
+    "dismiss": "Dismiss",
+    "copy": "Copy",
+    "copied": "Copied",
+    "offline": "Offline",
+    "daysCount": "{count, plural, one {# day} other {# days}}",
+    "nightsCount": "{count, plural, one {# night} other {# nights}}",
+    "travelersCount": "{count, plural, one {# traveler} other {# travelers}}"
+  },
+  "nav": {
+    "myTrips": "My Trips",
+    "trips": "Trips",
+    "contacts": "Contacts",
+    "messages": "Messages",
+    "settings": "Settings",
+    "language": "Language",
+    "switchLanguage": "Switch language",
+    "overview": "Overview",
+    "participants": "Participants",
+    "transport": "Transport",
+    "schedule": "Schedule",
+    "bookings": "Bookings"
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Manage your display name, language, and non-custodial settlement preferences.",
+    "languageTitle": "Interface Language",
+    "languageDescription": "Choose the language for Facie menus, dates, and buttons. Each traveler in a room sees their own language.",
+    "languageSaved": "Language updated"
+  },
+  "legal": {
+    "footerTagline": "Non-custodial group travel planner · Private budgets stay strictly yours",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "legalNotice": "Legal Notice"
+  }
+}

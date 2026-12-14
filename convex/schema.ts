@@ -370,6 +370,7 @@ export default defineSchema({
     ),
     paymentHandle: v.string(),
     currency: v.string(),
+    locale: v.optional(v.union(v.literal("en"), v.literal("uk"))),
     updatedAt: v.number(),
   }).index("by_user", ["userId"]),
 

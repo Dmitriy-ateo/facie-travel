@@ -1,0 +1,43 @@
+{
+  "common": {
+    "save": "Зберегти",
+    "cancel": "Скасувати",
+    "edit": "Редагувати",
+    "remove": "Видалити",
+    "apply": "Застосувати",
+    "dismiss": "Відхилити",
+    "copy": "Копіювати",
+    "copied": "Скопійовано",
+    "offline": "Офлайн",
+    "daysCount": "{count, plural, one {# день} few {# дні} many {# днів} other {# днів}}",
+    "nightsCount": "{count, plural, one {# ніч} few {# ночі} many {# ночей} other {# ночей}}",
+    "travelersCount": "{count, plural, one {# мандрівник} few {# мандрівники} many {# мандрівників} other {# мандрівників}}"
+  },
+  "nav": {
+    "myTrips": "Мої подорожі",
+    "trips": "Подорожі",
+    "contacts": "Контакти",
+    "messages": "Повідомлення",
+    "settings": "Налаштування",
+    "language": "Мова",
+    "switchLanguage": "Змінити мову",
+    "overview": "Огляд",
+    "participants": "Учасники",
+    "transport": "Транспорт",
+    "schedule": "Розклад",
+    "bookings": "Бронювання"
+  },
+  "settings": {
+    "title": "Налаштування",
+    "subtitle": "Керуйте своїм ім’ям, мовою інтерфейсу та налаштуваннями некастодіальних розрахунків.",
+    "languageTitle": "Мова інтерфейсу",
+    "languageDescription": "Оберіть мову меню, дат і кнопок у Facie. Кожен учасник кімнати бачить інтерфейс своєю мовою.",
+    "languageSaved": "Мову оновлено"
+  },
+  "legal": {
+    "footerTagline": "Некастодіальний планувальник групових подорожей · Приватні бюджети залишаються лише вашими",
+    "privacy": "Конфіденційність",
+    "terms": "Умови",
+    "legalNotice": "Правова інформація"
+  }
+}

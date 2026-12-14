@@ -20,21 +20,23 @@ import {
   NotificationsButton,
   WorkspaceSearchBox,
 } from "@/components/dashboard/workspace-header-tools";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { useTranslations } from "next-intl";
 import { useFacieStore, type UserProfile } from "@/lib/store";
 
 const SIDEBAR_STORAGE_KEY = "facie_sidebar_collapsed_v1";
 
 interface NavItemConfig {
   href: string;
-  label: string;
+  labelKey: "trips" | "contacts" | "messages";
   icon: typeof Luggage;
   exact?: boolean;
 }
 
 const NAV_ITEMS: ReadonlyArray<NavItemConfig> = [
-  { href: "/dashboard", label: "Trips", icon: Luggage, exact: true },
-  { href: "/dashboard/contacts", label: "Contacts", icon: Users },
-  { href: "/dashboard/messages", label: "Messages", icon: MessageSquare },
+  { href: "/dashboard", labelKey: "trips", icon: Luggage, exact: true },
+  { href: "/dashboard/contacts", labelKey: "contacts", icon: Users },
+  { href: "/dashboard/messages", labelKey: "messages", icon: MessageSquare },
 ];
 
 function isNavItemActive(item: NavItemConfig, pathname: string, isInRoom: boolean): boolean {
@@ -54,10 +56,12 @@ function SidebarNavList({
   activeTripCount: number;
   onNavigate?: () => void;
 }) {
+  const tNav = useTranslations("nav");
   return (
     <nav className="flex flex-col gap-1.5" aria-label="Main workspace navigation">
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
+        const label = tNav(item.labelKey);
         const active = isNavItemActive(item, pathname, isInRoom);
         const badgeCount = item.href === "/dashboard" && activeTripCount > 0 ? activeTripCount : 0;
 
@@ -67,8 +71,8 @@ function SidebarNavList({
             href={item.href}
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
-            aria-label={collapsed ? item.label : undefined}
-            title={collapsed ? item.label : undefined}
+            aria-label={collapsed ? label : undefined}
+            title={collapsed ? label : undefined}
             className={`group relative flex items-center rounded-xl transition-all duration-200 ${
               collapsed ? "justify-center w-11 h-11 mx-auto" : "justify-between px-3.5 py-2.5"
             } ${
@@ -91,7 +95,7 @@ function SidebarNavList({
                 }`}
               />
               {!collapsed && (
-                <span className="font-display text-sm truncate">{item.label}</span>
+                <span className="font-display text-sm truncate">{label}</span>
               )}
             </div>
 
@@ -113,7 +117,7 @@ function SidebarNavList({
                 role="tooltip"
                 className="pointer-events-none absolute left-full ml-3 px-2.5 py-1 rounded-lg bg-inverse-surface text-inverse-on-surface text-xs font-semibold whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-150 shadow-md z-50"
               >
-                {item.label}
+                {label}
               </span>
             )}
           </Link>
@@ -138,6 +142,7 @@ function DesktopSidebar({
   currentUser: UserProfile;
   onToggleCollapse: () => void;
 }) {
+  const tNav = useTranslations("nav");
   return (
     <aside
       className={`hidden lg:flex fixed left-0 top-0 h-screen bg-surface-container-lowest/95 backdrop-blur-md border-r border-border-stone/60 z-50 flex-col justify-between transition-all duration-300 motion-reduce:transition-none ${
@@ -193,8 +198,16 @@ function DesktopSidebar({
         />
       </div>
 
-      {/* Bottom Profile Card */}
-      <div className="pt-4 border-t border-surface-container">
+      {/* Bottom Language + Profile Card */}
+      <div className="pt-3 border-t border-surface-container flex flex-col gap-2.5">
+        <div className={collapsed ? "flex justify-center" : "flex items-center justify-between px-1"}>
+          {!collapsed && (
+            <span className="text-[11px] font-semibold text-on-surface-variant">
+              {tNav("language")}
+            </span>
+          )}
+          <LanguageSwitcher variant="pill" collapsed={collapsed} />
+        </div>
         <Link
           href="/dashboard/settings"
           aria-current={pathname.startsWith("/dashboard/settings") ? "page" : undefined}
@@ -245,6 +258,7 @@ function DesktopSidebar({
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const tNav = useTranslations("nav");
   const { currentUser, trips } = useFacieStore();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -415,7 +429,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 }`}
               >
                 <Icon className="w-5 h-5" />
-                <span>{item.label}</span>
+                <span>{tNav(item.labelKey)}</span>
               </Link>
             );
           })}

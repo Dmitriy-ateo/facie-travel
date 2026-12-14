@@ -39,6 +39,7 @@ import {
   syncDisputeToConvex,
   syncEnsureShortCodeToConvex,
   syncExpenseToConvex,
+  syncLocaleToConvex,
   syncMessageToConvex,
   syncMoveScheduleActivityToConvex,
   syncOnboardingToConvex,
@@ -62,6 +63,11 @@ import {
   syncUpdateTripDatesToConvex,
   syncVoteStayOptionToConvex,
 } from "./convex-sync";
+import {
+  isSupportedLocale,
+  writeLocaleCookie,
+  type SupportedLocale,
+} from "./i18n/config";
 import {
   applyAddScheduleActivity,
   applyMoveScheduleActivity,
@@ -124,6 +130,7 @@ export interface UserProfile {
   roleLabel: string;
   paymentHandle: string;
   defaultCurrency: string;
+  locale?: SupportedLocale;
 }
 
 interface FacieStoreValue {
@@ -137,6 +144,7 @@ interface FacieStoreValue {
     paymentHandle: string;
     defaultCurrency: string;
   }) => void;
+  updateUserLocale: (locale: SupportedLocale) => void;
   createRoomFromOrganizerSetup: (room: TripRoom) => void;
   updateTrip: (slug: string, updater: (trip: TripRoom) => TripRoom) => void;
   deleteTrip: (slug: string) => void;
@@ -1027,6 +1035,13 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  const updateUserLocale = useCallback((locale: SupportedLocale) => {
+    if (!isSupportedLocale(locale)) return;
+    writeLocaleCookie(locale);
+    setCurrentUser((prev) => ({ ...prev, locale }));
+    syncLocaleToConvex(convexRef.current, locale);
+  }, []);
+
   const createRoomFromOrganizerSetup = useCallback((room: TripRoom) => {
     setTrips((prev) => {
       const exists = prev.some((t) => t.slug === room.slug);
@@ -1072,6 +1087,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
       trips,
       getTripBySlug,
       updateUserPreferences,
+      updateUserLocale,
       createRoomFromOrganizerSetup,
       updateTrip,
       deleteTrip,
@@ -1090,6 +1106,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
       trips,
       getTripBySlug,
       updateUserPreferences,
+      updateUserLocale,
       createRoomFromOrganizerSetup,
       updateTrip,
       deleteTrip,
