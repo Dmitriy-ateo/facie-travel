@@ -875,13 +875,15 @@ export const updateTripDates = appMutation({
       itinerary: nextItinerary,
     });
 
+    const actorLabel =
+      membership.name && membership.name !== "Your friend" ? membership.name : "The organizer";
     await ctx.db.insert("messages", {
       tripId: args.tripId,
       scope: "room_chat",
       senderId: "ai_agent",
       senderName: "Facie AI",
       senderRole: "Co-organizer",
-      content: `${membership.name} updated the trip dates to ${dateRangeLabel} (${dayCount} ${dayCount === 1 ? "day" : "days"}).`,
+      content: `${actorLabel} updated the trip dates to ${dateRangeLabel} (${dayCount} ${dayCount === 1 ? "day" : "days"}).`,
       cardType: "ledger_update",
       createdAt: Date.now(),
     });

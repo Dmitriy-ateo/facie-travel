@@ -52,6 +52,16 @@ function ReschedulePreviewBox({ preview }: { preview: TripDateReschedulePreview 
   );
 }
 
+function addIsoDays(iso: string, offsetDays: number): string {
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return iso;
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + offsetDays));
+  const y = dt.getUTCFullYear();
+  const mo = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(dt.getUTCDate()).padStart(2, "0");
+  return `${y}-${mo}-${d}`;
+}
+
 interface RescheduleTripModalProps {
   open: boolean;
   trip: TripRoom;
@@ -86,6 +96,14 @@ export function RescheduleTripModal({
 
   const preview = previewTripDateReschedule(trip, startIso, endIso);
   const unchanged = startIso === currentStartIso && endIso === currentEndIso;
+
+  const handleStartChange = (nextStart: string) => {
+    setStartIso(nextStart);
+    if (nextStart && (!endIso || nextStart > endIso)) {
+      const spanNights = Math.max(0, Math.min(13, trip.nightsCount || 0));
+      setEndIso(addIsoDays(nextStart, spanNights));
+    }
+  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -139,7 +157,7 @@ export function RescheduleTripModal({
               type="date"
               required
               value={startIso}
-              onChange={(e) => setStartIso(e.target.value)}
+              onChange={(e) => handleStartChange(e.target.value)}
               className="w-full px-3 py-2 rounded-xl border border-border-stone bg-surface-container-low/60 text-xs font-semibold text-on-surface focus:outline-none focus:border-primary focus:bg-surface-container-lowest"
             />
           </div>

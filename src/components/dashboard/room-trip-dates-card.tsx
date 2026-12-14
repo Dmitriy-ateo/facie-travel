@@ -67,29 +67,48 @@ function TripDatesActionFooter({
   );
 }
 
+function parseTripDatesPayload(
+  rawPayload: Record<string, unknown> | undefined,
+  trip: TripRoom
+): { startIso: string; endIso: string; currentRange: string; alreadyApplied: boolean } | null {
+  const payload = rawPayload as TripDatesActionPayload | undefined;
+  const proposed = payload?.proposed;
+  if (!proposed?.startDateIso || !proposed.endDateIso) return null;
+
+  const cur = payload?.current;
+  const currentRange =
+    cur?.startDateIso && cur.endDateIso
+      ? formatIsoDateRangeLabel(cur.startDateIso, cur.endDateIso)
+      : trip.dateRangeLabel;
+  const activeWindow = trip.candidateWindows.find((w) => w.locked) ?? trip.candidateWindows[0];
+  const alreadyApplied =
+    activeWindow?.start === proposed.startDateIso && activeWindow?.end === proposed.endDateIso;
+
+  return {
+    startIso: proposed.startDateIso,
+    endIso: proposed.endDateIso,
+    currentRange,
+    alreadyApplied,
+  };
+}
+
 export function TripDatesActionCard({
   trip,
+  isOrganizer,
   rawPayload,
 }: {
   trip: TripRoom;
+  isOrganizer: boolean;
   rawPayload: Record<string, unknown> | undefined;
 }) {
-  const { currentUser, updateTripDates } = useFacieStore();
+  const { updateTripDates } = useFacieStore();
   const [state, setState] = useState<"idle" | "applied" | "dismissed">("idle");
 
-  const payload = rawPayload as TripDatesActionPayload | undefined;
-  const startIso = payload?.proposed?.startDateIso;
-  const endIso = payload?.proposed?.endDateIso;
-  if (!startIso || !endIso || state === "dismissed") return null;
+  const parsed = parseTripDatesPayload(rawPayload, trip);
+  if (!parsed || state === "dismissed") return null;
 
-  const isOrganizer =
-    trip.organizerId === currentUser.userId ||
-    trip.participants.some((p) => p.userId === currentUser.userId && p.role === "organizer");
-  const preview = previewTripDateReschedule(trip, startIso, endIso);
-  const currentRange =
-    payload?.current?.startDateIso && payload?.current?.endDateIso
-      ? formatIsoDateRangeLabel(payload.current.startDateIso, payload.current.endDateIso)
-      : trip.dateRangeLabel;
+  const effectiveState = parsed.alreadyApplied ? "applied" : state;
+  const preview = previewTripDateReschedule(trip, parsed.startIso, parsed.endIso);
 
   return (
     <div className="mt-1.5 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/70 p-3 flex flex-col gap-2 shadow-2xs">
@@ -100,13 +119,14 @@ export function TripDatesActionCard({
         <div className="min-w-0">
           <div className="text-xs font-bold text-on-surface">Reschedule trip dates</div>
           <div className="text-[11px] text-on-surface-variant">
-            {currentRange} → <strong className="text-on-surface">{preview.dateRangeLabel}</strong>{" "}
-            ({preview.dayCount} {preview.dayCount === 1 ? "day" : "days"})
+            {parsed.currentRange} →{" "}
+            <strong className="text-on-surface">{preview.dateRangeLabel}</strong> (
+            {preview.dayCount} {preview.dayCount === 1 ? "day" : "days"})
           </div>
         </div>
       </div>
 
-      {preview.movedToIdeasCount > 0 && (
+      {effectiveState === "idle" && preview.movedToIdeasCount > 0 && (
         <p className="text-[11px] text-on-surface-variant">
           {preview.movedToIdeasCount}{" "}
           {preview.movedToIdeasCount === 1 ? "stop" : "stops"} on removed dates will move safely to
@@ -115,12 +135,12 @@ export function TripDatesActionCard({
       )}
 
       <TripDatesActionFooter
-        state={state}
+        state={effectiveState}
         isOrganizer={isOrganizer}
         valid={preview.valid}
         dateRangeLabel={preview.dateRangeLabel}
         onApply={() => {
-          updateTripDates(trip.slug, startIso, endIso);
+          updateTripDates(trip.slug, parsed.startIso, parsed.endIso);
           setState("applied");
         }}
         onDismiss={() => setState("dismissed")}

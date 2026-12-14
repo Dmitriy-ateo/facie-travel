@@ -205,7 +205,11 @@ export function ChatMessageList({
                 <ExpenseActionCard trip={trip} rawPayload={msg.cardPayload} />
               )}
               {msg.cardType === "trip_dates_action" && (
-                <TripDatesActionCard trip={trip} rawPayload={msg.cardPayload} />
+                <TripDatesActionCard
+                  trip={trip}
+                  isOrganizer={isOrganizer}
+                  rawPayload={msg.cardPayload}
+                />
               )}
             </div>
           </div>

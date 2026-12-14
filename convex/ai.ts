@@ -373,7 +373,10 @@ function numField(parsed: Record<string, unknown>, key: string, min: number, max
 
 function isoField(parsed: Record<string, unknown>, key: string): string | undefined {
   const raw = parsed[key];
-  if (typeof raw !== "string" || !ISO_DATE_RE.test(raw) || !Number.isFinite(Date.parse(`${raw}T00:00:00Z`))) {
+  if (typeof raw !== "string" || !ISO_DATE_RE.test(raw)) return undefined;
+  const [y, mo, d] = raw.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) {
     return undefined;
   }
   return raw;
