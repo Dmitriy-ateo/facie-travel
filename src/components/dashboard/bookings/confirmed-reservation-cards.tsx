@@ -20,7 +20,7 @@ export function BookingActions({
 }) {
   if (!canEditOrRemoveBooking(booking, currentUserId, isOrganizer)) return null;
   return (
-    <div className="flex items-center gap-2 pt-1">
+    <div className="flex items-center gap-1.5">
       <button
         type="button"
         onClick={() => onEdit(booking)}

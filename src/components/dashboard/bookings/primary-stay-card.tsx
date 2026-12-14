@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   AlarmClock,
   BadgeCheck,
@@ -13,78 +13,122 @@ import {
   Wallet,
 } from "lucide-react";
 import { copyToClipboard } from "@/lib/clipboard";
+import { formatCurrencyExact } from "@/lib/trip-card-display";
 import type { TripBooking } from "@/lib/types";
 
 export function BookingKpiStrip({
   totalBooked,
   ppBooked,
   bookingsCount,
+  currency = "EUR",
   stay,
 }: {
   totalBooked: number;
   ppBooked: number;
   bookingsCount: number;
+  currency?: string;
   stay?: TripBooking;
 }) {
+  const hasCancelDate = Boolean(stay?.freeCancellationUntil);
+  const daysLeft = stay?.freeCancellationDaysLeft;
+
   return (
-    <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div className="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-border-stone/40 flex flex-col justify-between">
-        <div className="flex items-center justify-between text-xs text-on-surface-variant">
-          <span>Total Committed Budget</span>
-          <Wallet className="w-4 h-4 text-tertiary" />
-        </div>
-        <div className="mt-2 flex items-baseline gap-1.5">
-          <span className="font-display text-3xl font-bold text-on-surface tabular-nums">
-            €{totalBooked.toLocaleString("en-US")}
+    <section
+      aria-label="Confirmed bookings summary"
+      className="rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/60 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+    >
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="inline-flex items-center gap-2">
+          <span className="w-7 h-7 rounded-lg bg-secondary-container/60 text-secondary flex items-center justify-center shrink-0">
+            <BadgeCheck className="w-4 h-4" aria-hidden="true" />
           </span>
-          <span className="text-xs text-on-surface-variant">pooled</span>
+          <div>
+            <span className="font-display font-bold text-on-surface">
+              {bookingsCount} {bookingsCount === 1 ? "confirmed booking" : "confirmed bookings"}
+            </span>
+            <span className="text-on-surface-variant ml-1.5">
+              · {bookingsCount} {bookingsCount === 1 ? "voucher" : "vouchers"} offline-ready
+            </span>
+          </div>
         </div>
-        <div className="mt-2 pt-2 border-t border-surface-container flex items-center justify-between text-xs">
-          <span className="text-on-surface-variant">Per person share</span>
-          <span className="font-semibold text-on-surface tabular-nums">
-            €{ppBooked.toFixed(2)} pp
+
+        <span className="hidden sm:inline text-border-stone" aria-hidden="true">
+          |
+        </span>
+
+        <div className="inline-flex items-center gap-1.5 tabular-nums">
+          <Wallet className="w-3.5 h-3.5 text-tertiary shrink-0" aria-hidden="true" />
+          <span className="font-bold text-on-surface">
+            {formatCurrencyExact(totalBooked, currency)}
+          </span>
+          <span className="text-on-surface-variant">
+            ({formatCurrencyExact(ppBooked, currency)}/pp)
           </span>
         </div>
       </div>
 
-      <div className="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-border-stone/40 flex flex-col justify-between">
-        <div className="flex items-center justify-between text-xs text-on-surface-variant">
-          <span>Core Reservations</span>
-          <BadgeCheck className="w-4 h-4 text-secondary" />
-        </div>
-        <div className="mt-2 flex items-baseline gap-1.5">
-          <span className="font-display text-3xl font-bold text-secondary">
-            {bookingsCount > 0 ? "100%" : "0%"}
-          </span>
-          <span className="text-xs font-semibold text-secondary">
-            {bookingsCount > 0 ? "Secured" : "Pending"}
-          </span>
-        </div>
-        <div className="mt-2 pt-2 border-t border-surface-container flex items-center justify-between text-xs">
-          <span className="text-on-surface-variant">Stays, flights &amp; passes</span>
-          <span className="font-semibold text-tertiary">{bookingsCount} vouchers</span>
-        </div>
-      </div>
-
-      <div className="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-border-stone/40 flex flex-col justify-between">
-        <div className="flex items-center justify-between text-xs text-on-surface-variant">
-          <span>Next Cancellation Deadline</span>
-          <AlarmClock className="w-4 h-4 text-warning-ochre" />
-        </div>
-        <div className="mt-2 flex items-baseline gap-1.5">
-          <span className="font-display text-3xl font-bold text-warning-ochre tabular-nums">
-            {stay?.freeCancellationDaysLeft ?? 0} Days
-          </span>
-          <span className="text-xs text-on-surface-variant">remaining</span>
-        </div>
-        <div className="mt-2 pt-2 border-t border-surface-container flex items-center justify-between text-xs">
-          <span className="text-on-surface-variant">Free refund until</span>
+      <div className="inline-flex items-center gap-1.5">
+        <AlarmClock
+          className={`w-3.5 h-3.5 shrink-0 ${
+            hasCancelDate ? "text-warning-ochre" : "text-on-surface-variant/70"
+          }`}
+          aria-hidden="true"
+        />
+        {hasCancelDate ? (
           <span className="font-semibold text-on-surface">
-            {stay?.freeCancellationUntil || "Not set"}
+            Free refund until {stay?.freeCancellationUntil}
+            {typeof daysLeft === "number" && daysLeft > 0 ? (
+              <span className="text-warning-ochre ml-1">
+                ({daysLeft} {daysLeft === 1 ? "day" : "days"} left)
+              </span>
+            ) : null}
           </span>
-        </div>
+        ) : (
+          <span className="text-on-surface-variant">No refund deadline set</span>
+        )}
       </div>
     </section>
+  );
+}
+
+function StayPolicyBar({
+  freeCancellationUntil,
+  affiliateDealId,
+}: {
+  freeCancellationUntil?: string;
+  affiliateDealId?: string;
+}) {
+  if (!freeCancellationUntil && !affiliateDealId) return null;
+  return (
+    <div className="px-3.5 py-2.5 rounded-xl bg-surface-container-low flex items-center justify-between flex-wrap gap-2">
+      {freeCancellationUntil ? (
+        <div className="flex items-center gap-2.5">
+          <div className="w-7 h-7 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+          </div>
+          <div className="text-xs">
+            <span className="font-semibold text-on-surface">Free cancellation</span>
+            <span className="text-on-surface-variant ml-1.5">
+              · 100% refund eligible through {freeCancellationUntil}
+            </span>
+          </div>
+        </div>
+      ) : (
+        <span className="text-xs text-on-surface-variant">
+          Check partner confirmation for cancellation terms
+        </span>
+      )}
+      {affiliateDealId && (
+        <a
+          href={`/api/go/${affiliateDealId}`}
+          target="_blank"
+          rel="noreferrer"
+          className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
+        >
+          Open Partner Listing <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+        </a>
+      )}
+    </div>
   );
 }
 
@@ -92,10 +136,18 @@ interface PrimaryStayCardProps {
   stay: TripBooking;
   coverGradient: string;
   onOpenQr: (booking: TripBooking) => void;
+  actions?: ReactNode;
 }
 
-export function PrimaryStayCard({ stay, coverGradient, onOpenQr }: PrimaryStayCardProps) {
+export function PrimaryStayCard({
+  stay,
+  coverGradient,
+  onOpenQr,
+  actions,
+}: PrimaryStayCardProps) {
   const [copiedGps, setCopiedGps] = useState(false);
+  const stayCurrency = stay.currency || "EUR";
+  const voteCount = stay.upvoterIds?.length ?? 0;
 
   const handleCopyAddress = async () => {
     const ok = await copyToClipboard(stay.locationLabel);
@@ -106,35 +158,39 @@ export function PrimaryStayCard({ stay, coverGradient, onOpenQr }: PrimaryStayCa
   };
 
   return (
-    <section className="bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm border border-border-stone/40 flex flex-col">
+    <section className="bg-surface-container-lowest rounded-2xl overflow-hidden shadow-xs ring-1 ring-border-stone/65 flex flex-col">
       <div
-        className={`relative p-5 bg-gradient-to-br ${coverGradient} text-white flex flex-col justify-between min-h-[170px]`}
+        className={`relative px-5 py-4 bg-gradient-to-br ${coverGradient} text-white flex flex-col gap-3`}
       >
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded bg-secondary text-white text-[11px] font-semibold uppercase">
+            <span className="px-2.5 py-0.5 rounded-full bg-secondary text-white text-[10px] font-bold uppercase tracking-wider">
               Primary Stay
             </span>
-            <span className="px-2.5 py-0.5 rounded bg-surface-sandstone text-on-surface text-[11px] font-semibold">
-              Unanimous Vote
-            </span>
+            {voteCount > 0 && (
+              <span className="px-2.5 py-0.5 rounded-full bg-surface-sandstone/95 text-on-surface text-[10px] font-semibold">
+                {voteCount} {voteCount === 1 ? "group vote" : "group votes"}
+              </span>
+            )}
           </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-surface-container-lowest/90 text-on-surface text-[11px] font-semibold flex items-center gap-1">
-            <Lock className="w-3 h-3 text-tertiary" />
+          <span className="px-2.5 py-0.5 rounded-full bg-surface-container-lowest/90 text-on-surface text-[11px] font-semibold inline-flex items-center gap-1 tabular-nums">
+            <Lock className="w-3 h-3 text-tertiary" aria-hidden="true" />
             Ref: {stay.bookingRef}
           </span>
         </div>
 
-        <div className="mt-6">
-          <span className="text-[11px] uppercase tracking-wider text-surface-sandstone font-semibold">
+        <div>
+          <span className="text-[11px] uppercase tracking-wider text-surface-sandstone/90 font-semibold block">
             {stay.locationLabel}
           </span>
-          <h2 className="font-display text-2xl font-bold mt-0.5">{stay.title}</h2>
+          <h2 className="font-display text-xl sm:text-2xl font-bold mt-0.5 leading-tight">
+            {stay.title}
+          </h2>
         </div>
       </div>
 
       <div className="p-5 flex flex-col gap-4">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-3.5 rounded-lg bg-surface-sandstone/40 text-xs">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-3.5 rounded-xl bg-surface-sandstone/45 text-xs">
           <div>
             <span className="text-[10px] text-on-surface-variant uppercase font-semibold block">
               Check-in
@@ -152,12 +208,15 @@ export function PrimaryStayCard({ stay, coverGradient, onOpenQr }: PrimaryStayCa
               Total Cost
             </span>
             <strong className="text-on-surface block mt-0.5 tabular-nums">
-              €{stay.totalCost.toFixed(2)} (€{stay.perPersonCost}/pp)
+              {formatCurrencyExact(stay.totalCost, stayCurrency)}{" "}
+              <span className="font-medium text-on-surface-variant">
+                ({formatCurrencyExact(stay.perPersonCost, stayCurrency)}/pp)
+              </span>
             </strong>
           </div>
           <div>
             <span className="text-[10px] text-on-surface-variant uppercase font-semibold block">
-              Host
+              {stay.hostName ? "Host" : "Booked via"}
             </span>
             <strong className="text-on-surface block mt-0.5">
               {stay.hostName || stay.provider}
@@ -166,12 +225,12 @@ export function PrimaryStayCard({ stay, coverGradient, onOpenQr }: PrimaryStayCa
           </div>
         </div>
 
-        {stay.amenities && (
-          <div className="flex flex-wrap gap-2">
+        {stay.amenities && stay.amenities.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
             {stay.amenities.map((a) => (
               <span
                 key={a}
-                className="px-2.5 py-1 rounded-md bg-surface-container-high text-on-surface text-xs font-medium"
+                className="px-2.5 py-1 rounded-full bg-surface-sandstone/70 text-on-surface text-[11px] font-medium"
               >
                 {a}
               </span>
@@ -179,51 +238,36 @@ export function PrimaryStayCard({ stay, coverGradient, onOpenQr }: PrimaryStayCa
           </div>
         )}
 
-        <div className="p-3.5 rounded-lg bg-surface-container-low flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
-            <div className="text-xs">
-              <div className="font-display font-semibold text-on-surface">
-                Zero Penalty Free Cancellation
-              </div>
-              <div className="text-on-surface-variant">
-                {stay.freeCancellationUntil
-                  ? `100% refund eligible through ${stay.freeCancellationUntil}`
-                  : "Flexible partner policy synced"}
-              </div>
-            </div>
-          </div>
-          {stay.affiliateDealId && (
-            <a
-              href={`/api/go/${stay.affiliateDealId}`}
-              target="_blank"
-              rel="noreferrer"
-              className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
-            >
-              Open Partner Listing <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          )}
-        </div>
+        <StayPolicyBar
+          freeCancellationUntil={stay.freeCancellationUntil}
+          affiliateDealId={stay.affiliateDealId}
+        />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onOpenQr(stay)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary-container text-white text-xs font-semibold hover:bg-primary"
-          >
-            <QrCode className="w-4 h-4" />
-            <span>Offline Voucher &amp; QR</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleCopyAddress}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface-sandstone text-on-surface text-xs font-semibold hover:bg-surface-container-high"
-          >
-            {copiedGps ? <Check className="w-4 h-4 text-secondary" /> : <Copy className="w-4 h-4" />}
-            <span>{copiedGps ? "Address Copied!" : "Copy GPS & Address"}</span>
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-border-stone/45">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenQr(stay)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant transition-colors shadow-2xs"
+            >
+              <QrCode className="w-4 h-4" aria-hidden="true" />
+              <span>Offline Voucher &amp; QR</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyAddress}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-sandstone/80 text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors"
+            >
+              {copiedGps ? (
+                <Check className="w-4 h-4 text-secondary" aria-hidden="true" />
+              ) : (
+                <Copy className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>{copiedGps ? "Address Copied!" : "Copy GPS & Address"}</span>
+            </button>
+          </div>
+
+          {actions && <div className="flex items-center">{actions}</div>}
         </div>
       </div>
     </section>

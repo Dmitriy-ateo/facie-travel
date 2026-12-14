@@ -74,25 +74,30 @@ function BookingsHeader({
 }) {
   return (
     <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-      <div className="flex flex-col gap-1.5 min-w-0">
-        <h1 className="font-display text-2xl font-bold text-on-surface tracking-tight">
+      <div className="flex flex-col gap-1 min-w-0">
+        <h1 className="font-display text-xl sm:text-2xl font-bold text-on-surface tracking-tight">
           Stays &amp; Bookings
         </h1>
-        <div className="flex items-center gap-2 flex-wrap text-xs text-on-surface-variant">
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-sandstone/80 text-on-surface font-medium">
-            <Calendar className="w-3 h-3 text-primary" />
+        <p className="flex items-center gap-2 flex-wrap text-xs text-on-surface-variant">
+          <span className="inline-flex items-center gap-1">
+            <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
             {dateRangeLabel} ({nightsCount}n)
           </span>
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-sandstone/80 text-on-surface font-medium">
-            <Users className="w-3 h-3 text-primary" />
+          <span>·</span>
+          <span className="inline-flex items-center gap-1">
+            <Users className="w-3.5 h-3.5" aria-hidden="true" />
             {plannedGroupSize} {plannedGroupSize === 1 ? "guest" : "guests"}
           </span>
           {floorCap > 0 && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-container/70 text-on-secondary-container font-semibold">
-              <Lock className="w-3 h-3" />≤ {formatCompactCurrency(floorCap, currency)}/pp cap
-            </span>
+            <>
+              <span>·</span>
+              <span className="inline-flex items-center gap-1 font-semibold text-secondary">
+                <Lock className="w-3 h-3" aria-hidden="true" />≤{" "}
+                {formatCompactCurrency(floorCap, currency)}/pp cap
+              </span>
+            </>
           )}
-        </div>
+        </p>
       </div>
 
       <div className="flex items-center gap-2 flex-wrap shrink-0">

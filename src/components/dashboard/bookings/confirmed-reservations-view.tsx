@@ -54,6 +54,7 @@ export function ConfirmedReservationsView({
         totalBooked={totalBooked}
         ppBooked={ppBooked}
         bookingsCount={confirmedBookings.length}
+        currency={currency}
         stay={stay}
       />
 
@@ -83,20 +84,20 @@ export function ConfirmedReservationsView({
       ) : (
         <>
           {stay && (
-            <div className="flex flex-col gap-2">
-              <PrimaryStayCard
-                stay={stay}
-                coverGradient={coverGradient}
-                onOpenQr={onOpenQr}
-              />
-              <BookingActions
-                booking={stay}
-                currentUserId={currentUserId}
-                isOrganizer={isOrganizer}
-                onEdit={onEditBooking}
-                onCancel={onCancelBooking}
-              />
-            </div>
+            <PrimaryStayCard
+              stay={stay}
+              coverGradient={coverGradient}
+              onOpenQr={onOpenQr}
+              actions={
+                <BookingActions
+                  booking={stay}
+                  currentUserId={currentUserId}
+                  isOrganizer={isOrganizer}
+                  onEdit={onEditBooking}
+                  onCancel={onCancelBooking}
+                />
+              }
+            />
           )}
 
           {(flight || vehicle) && (
