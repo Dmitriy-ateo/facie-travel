@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { BadgeCheck } from "lucide-react";
 import {
   FlightLogisticsCard,
@@ -13,6 +14,7 @@ import { useFacieStore } from "@/lib/store";
 import type { TripBooking } from "@/lib/types";
 
 export default function RoomTransportPage() {
+  const t = useTranslations("transport");
   const params = useParams<{ slug: string }>();
   const slug = params?.slug || "";
   const { getTripBySlug } = useFacieStore();
@@ -33,26 +35,23 @@ export default function RoomTransportPage() {
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2 text-xs flex-wrap">
             <span className="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-semibold uppercase tracking-wider">
-              {trip.status === "booked" ? "Confirmed Expedition" : "Planning Transit"}
+              {trip.status === "booked" ? t("confirmedBadge") : t("planningBadge")}
             </span>
             <span className="flex items-center gap-1 text-tertiary font-semibold">
               <span className="w-1.5 h-1.5 rounded-full bg-tertiary" />
-              All {trip.participants.length} Travelers Synchronized
+              {t("syncedTravelers", { count: trip.participants.length })}
             </span>
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
-            Transport &amp; Drive Matrix
+            {t("title")}
           </h1>
-          <p className="text-sm text-on-surface-variant max-w-2xl">
-            Centralized transit dispatch: group flights, terminal vehicle pick-up, and calibrated
-            drive times from your base hub.
-          </p>
+          <p className="text-sm text-on-surface-variant max-w-2xl">{t("subtitle")}</p>
         </div>
 
         <div className="flex items-center gap-2 bg-surface-container-low p-2 rounded-xl flex-wrap">
           <div className="px-3 py-1.5 bg-surface-container-lowest rounded-lg">
             <span className="text-[10px] font-semibold text-on-surface-variant block">
-              Transit Spend / pp
+              {t("transitSpend")}
             </span>
             <span className="font-display text-base font-bold text-primary tabular-nums">
               €{transitPerPerson.toFixed(2)}
@@ -60,16 +59,18 @@ export default function RoomTransportPage() {
           </div>
           <div className="px-3 py-1.5 bg-surface-container-lowest rounded-lg">
             <span className="text-[10px] font-semibold text-on-surface-variant block">
-              Total Distance
+              {t("totalDistance")}
             </span>
             <span className="font-display text-base font-bold text-tertiary tabular-nums">
               {totalKm > 0 ? `~${totalKm} km` : "TBD"}
             </span>
           </div>
           <div className="px-3 py-1.5 bg-surface-container-lowest rounded-lg">
-            <span className="text-[10px] font-semibold text-on-surface-variant block">Status</span>
+            <span className="text-[10px] font-semibold text-on-surface-variant block">
+              {t("status")}
+            </span>
             <span className="flex items-center gap-1 text-tertiary text-xs font-bold">
-              <BadgeCheck className="w-4 h-4" /> Synced
+              <BadgeCheck className="w-4 h-4" /> {t("synced")}
             </span>
           </div>
         </div>

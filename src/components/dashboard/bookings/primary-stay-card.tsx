@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import {
   AlarmClock,
   BadgeCheck,
@@ -31,6 +32,7 @@ export function BookingKpiStrip({
   stay?: TripBooking;
   onAddCancelDeadline?: () => void;
 }) {
+  const t = useTranslations("bookings");
   const hasCancelDate = Boolean(stay?.freeCancellationUntil);
   const daysLeft = stay?.freeCancellationDaysLeft;
 
@@ -91,10 +93,10 @@ export function BookingKpiStrip({
             onClick={onAddCancelDeadline}
             className="font-semibold text-primary hover:underline cursor-pointer"
           >
-            + Add refund deadline
+            {t("addRefundDeadline")}
           </button>
         ) : (
-          <span className="text-on-surface-variant">No refund deadline set</span>
+          <span className="text-on-surface-variant">{t("noRefundDeadline")}</span>
         )}
       </div>
     </section>
@@ -155,6 +157,7 @@ function StayExpenseSyncBar({
   isExpenseLogged?: boolean;
   onLogExpense?: () => void;
 }) {
+  const t = useTranslations("bookings");
   const [logging, setLogging] = useState(false);
   if (totalCost <= 0 || (!isExpenseLogged && !onLogExpense)) return null;
   const synced = Boolean(isExpenseLogged || logging);
@@ -164,13 +167,15 @@ function StayExpenseSyncBar({
       {synced ? (
         <span className="inline-flex items-center gap-1.5 font-semibold text-secondary">
           <Check className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Synced to Shared Expenses ({formatCurrencyExact(perPersonCost, currency)}/pp)</span>
+          <span>
+            {t("syncedToExpenses", { amount: formatCurrencyExact(perPersonCost, currency) })}
+          </span>
         </span>
       ) : (
         <>
           <span className="inline-flex items-center gap-1.5 text-on-surface-variant">
             <Wallet className="w-3.5 h-3.5 text-tertiary" aria-hidden="true" />
-            <span>Not yet split in Shared Expenses</span>
+            <span>{t("notYetSplit")}</span>
           </span>
           {onLogExpense && (
             <button
@@ -183,7 +188,7 @@ function StayExpenseSyncBar({
               }}
               className="font-semibold text-primary hover:underline cursor-pointer disabled:opacity-55"
             >
-              Log {formatCurrencyExact(totalCost, currency)} expense
+              {t("logExpense", { amount: formatCurrencyExact(totalCost, currency) })}
             </button>
           )}
         </>
@@ -209,6 +214,7 @@ export function PrimaryStayCard({
   onLogExpense,
   actions,
 }: PrimaryStayCardProps) {
+  const t = useTranslations("bookings");
   const [copiedGps, setCopiedGps] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
   const stayCurrency = stay.currency || "EUR";
@@ -244,7 +250,7 @@ export function PrimaryStayCard({
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full bg-secondary text-white text-[10px] font-bold uppercase tracking-wider">
-              Primary Stay
+              {t("primaryStayBadge")}
             </span>
             {voteCount > 0 && (
               <span className="px-2.5 py-0.5 rounded-full bg-surface-sandstone/95 text-on-surface text-[10px] font-semibold">
@@ -272,19 +278,19 @@ export function PrimaryStayCard({
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-3.5 rounded-xl bg-surface-sandstone/45 text-xs">
           <div>
             <span className="text-[10px] text-on-surface-variant uppercase font-semibold block">
-              Check-in
+              {t("checkIn")}
             </span>
             <strong className="text-on-surface block mt-0.5">{stay.checkInLabel}</strong>
           </div>
           <div>
             <span className="text-[10px] text-on-surface-variant uppercase font-semibold block">
-              Check-out
+              {t("checkOut")}
             </span>
             <strong className="text-on-surface block mt-0.5">{stay.checkOutLabel || "TBD"}</strong>
           </div>
           <div>
             <span className="text-[10px] text-on-surface-variant uppercase font-semibold block">
-              Total Cost
+              {t("totalCost")}
             </span>
             <strong className="text-on-surface block mt-0.5 tabular-nums">
               {formatCurrencyExact(stay.totalCost, stayCurrency)}{" "}
@@ -295,7 +301,7 @@ export function PrimaryStayCard({
           </div>
           <div>
             <span className="text-[10px] text-on-surface-variant uppercase font-semibold block">
-              {stay.hostName ? "Host" : "Booked via"}
+              {stay.hostName ? t("host") : t("bookedVia")}
             </span>
             <strong className="text-on-surface block mt-0.5">
               {stay.hostName || stay.provider}
@@ -338,7 +344,7 @@ export function PrimaryStayCard({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant transition-colors shadow-2xs"
             >
               <QrCode className="w-4 h-4" aria-hidden="true" />
-              <span>Offline Voucher &amp; QR</span>
+              <span>{t("offlineVoucher")}</span>
             </button>
             <button
               type="button"
@@ -350,7 +356,7 @@ export function PrimaryStayCard({
               ) : (
                 <Copy className="w-4 h-4" aria-hidden="true" />
               )}
-              <span>{copiedGps ? "Address Copied!" : "Copy GPS & Address"}</span>
+              <span>{copiedGps ? t("addressCopied") : t("copyAddress")}</span>
             </button>
           </div>
 

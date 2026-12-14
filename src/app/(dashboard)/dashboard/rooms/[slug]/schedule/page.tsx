@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   CalendarCheck2,
   CalendarDays,
@@ -41,18 +42,19 @@ function ScheduleExportMenu({
   onDownloadIcs: () => void;
 }) {
   const { open, setOpen, containerRef } = useDismissibleMenu();
+  const t = useTranslations("schedule");
 
   return (
     <div ref={containerRef} className="relative">
       <button
         type="button"
         disabled={disabled}
-        title={disabled ? "Add at least one scheduled stop to export" : "Export schedule"}
+        title={disabled ? "Add at least one scheduled stop to export" : t("export")}
         onClick={() => setOpen((v) => !v)}
         className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-sandstone/70 text-xs font-semibold ring-1 ring-border-stone/70 disabled:opacity-45 transition-colors"
       >
         <Download className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
-        <span>Export</span>
+        <span>{t("export")}</span>
         <ChevronDown className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
       </button>
 
@@ -67,7 +69,7 @@ function ScheduleExportMenu({
             className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-surface-sandstone/70 text-xs font-semibold text-on-surface flex items-center gap-2 transition-colors"
           >
             <CalendarCheck2 className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-            Sync Calendar (.ics)
+            {t("syncCalendar")}
           </button>
           <button
             type="button"
@@ -78,7 +80,7 @@ function ScheduleExportMenu({
             className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-surface-sandstone/70 text-xs font-semibold text-on-surface flex items-center gap-2 transition-colors"
           >
             <FileDown className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
-            Print / Save PDF
+            {t("printPdf")}
           </button>
         </div>
       )}
@@ -105,16 +107,18 @@ function ScheduleHeader({
   onAddStop: () => void;
   onDownloadIcs: () => void;
 }) {
+  const t = useTranslations("schedule");
+  const tCommon = useTranslations("common");
   return (
     <section className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div className="flex flex-col gap-1 min-w-0">
         <h1 className="font-display text-xl sm:text-2xl font-bold text-on-surface tracking-tight">
-          Schedule
+          {t("title")}
         </h1>
         <div className="text-xs text-on-surface-variant flex items-center gap-2 flex-wrap">
           <span className="inline-flex items-center gap-1">
             <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
-            {trip.dateRangeLabel} · {dayCount} {dayCount === 1 ? "day" : "days"}
+            {trip.dateRangeLabel} · {tCommon("daysCount", { count: dayCount })}
           </span>
           {isOrganizer && (
             <button
@@ -123,17 +127,17 @@ function ScheduleHeader({
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-sandstone/85 hover:bg-primary/12 text-[11px] font-semibold text-on-surface hover:text-primary transition-colors"
             >
               <Pencil className="w-2.5 h-2.5" aria-hidden="true" />
-              Edit dates
+              {t("editDates")}
             </button>
           )}
           <span>·</span>
           <span className="inline-flex items-center gap-1">
             <Users className="w-3.5 h-3.5" aria-hidden="true" />
-            {activeTravelers} {activeTravelers === 1 ? "traveler" : "travelers"}
+            {tCommon("travelersCount", { count: activeTravelers })}
           </span>
           <span>·</span>
           <span className="font-semibold text-on-surface">
-            {totalScheduledStops} {totalScheduledStops === 1 ? "stop" : "stops"} planned
+            {t("stopsPlanned", { count: totalScheduledStops })}
           </span>
         </div>
       </div>
@@ -146,7 +150,7 @@ function ScheduleHeader({
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-white hover:bg-on-primary-fixed-variant text-xs font-semibold shadow-xs transition-colors"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
-          Add Stop
+          {t("addStop")}
         </button>
       </div>
     </section>
@@ -164,6 +168,7 @@ function ScheduleDayNav({
   selectedDay: number | "all";
   onSelect: (val: number | "all") => void;
 }) {
+  const t = useTranslations("schedule");
   return (
     <nav
       aria-label="Filter itinerary by day"
@@ -178,7 +183,7 @@ function ScheduleDayNav({
             : "bg-surface-container-lowest ring-1 ring-border-stone/70 text-on-surface-variant hover:text-on-surface"
         }`}
       >
-        Overview ({days.length}d)
+        {t("overviewDays", { count: days.length })}
       </button>
       {days.map((d) => (
         <button
@@ -217,7 +222,8 @@ function ScheduleDayNav({
         }`}
       >
         <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />
-        Ideas{ideasCount > 0 ? ` (${ideasCount})` : ""}
+        {t("ideas")}
+        {ideasCount > 0 ? ` (${ideasCount})` : ""}
       </button>
     </nav>
   );
@@ -232,17 +238,15 @@ function ScheduleStarterBanner({
   defaultLoc: string;
   onQuickAdd: (time: string, preset: Partial<ScheduleActivityInput>) => void;
 }) {
+  const t = useTranslations("schedule");
   return (
     <section className="rounded-2xl bg-gradient-to-br from-surface-sandstone/75 to-surface-container-lowest ring-1 ring-border-stone/70 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div className="space-y-1">
         <div className="inline-flex items-center gap-1.5 text-xs font-bold text-primary">
           <Sparkles className="w-4 h-4" aria-hidden="true" />
-          All {dayCount} days ready — plan together or collect ideas below
+          {t("starterTitle", { count: dayCount })}
         </div>
-        <p className="text-xs text-on-surface-variant max-w-xl">
-          Propose stops with destination local time (they sort automatically into Morning, Afternoon,
-          and Evening) or drop unscheduled picks into Ideas.
-        </p>
+        <p className="text-xs text-on-surface-variant max-w-xl">{t("starterBody")}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2 shrink-0">
         <button
@@ -258,7 +262,7 @@ function ScheduleStarterBanner({
           }
           className="px-3 py-1.5 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/70 hover:ring-primary/50 text-xs font-semibold text-on-surface"
         >
-          + Arrival &amp; Check-in
+          {t("quickArrival")}
         </button>
         <button
           type="button"
@@ -274,7 +278,7 @@ function ScheduleStarterBanner({
           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/70 hover:ring-primary/50 text-xs font-semibold text-on-surface"
         >
           <Utensils className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-          Welcome Dinner
+          {t("quickDinner")}
         </button>
         <a
           href="/api/go/klook-activities?src=schedule_empty"
@@ -282,7 +286,7 @@ function ScheduleStarterBanner({
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/70 hover:ring-primary/50 text-xs font-semibold text-primary"
         >
-          Browse Tours on Klook
+          {t("browseKlook")}
           <ExternalLink className="w-3 h-3" aria-hidden="true" />
         </a>
       </div>

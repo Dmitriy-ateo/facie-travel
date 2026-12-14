@@ -1,6 +1,6 @@
 # Localization & Internationalization (`i18n`) Plan
 
-**Status:** Slices 1 & 2 Shipped (`en` + `uk` foundation, public flows, auth, dashboard & settings live) · Slices 3–4 Planned  
+**Status:** Slices 1–3 Shipped (`en` + `uk` foundation, public flows, dashboard, and Trip Room workspace live) · Slice 4 Planned  
 **Back to Index:** [step_by_step_implementation_plan.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/step_by_step_implementation_plan.md)
 
 ---
@@ -69,7 +69,7 @@ Namespaces mirror the app structure (keeping keys discoverable and diffs small):
 - Localize `/` (organizer conversational onboarding & inline widgets), `/join/[slug]` (invitee alignment flow), `/login`, `/dashboard` (My Trips), `/dashboard/settings`, `/dashboard/contacts`, and `<CookieConsentManager />`.
 - Centralize locale-aware date/currency formatting helpers in `src/lib/i18n/format.ts` (`Intl.DateTimeFormat`, `Intl.NumberFormat`, and `date-fns` `enUS`/`uk` locales).
 
-### Slice 3 — Trip Room Workspace (All 5 Tabs + Right Rail)
+### Slice 3 — Trip Room Workspace (All 5 Tabs + Right Rail) (Done · 2026-12-14)
 - Localize Overview, Participants, Transport, Schedule (including Reschedule modal & `.ics` labels), Bookings (`Explore · Shortlist · Booked`, `StaySearchFilters`, `StayContextMap` legend, `StayCandidateCard`, `PrimaryStayCard`), and `RoomRightRail` (`Shared Expenses`, `SettlementModal`, `RoomChatPanel`, confirmation cards).
 - Audit and replace remaining hardcoded `"en-US"` / `"en-GB"` date formatting calls while keeping all stored dates as canonical `YYYY-MM-DD` ISO strings.
 

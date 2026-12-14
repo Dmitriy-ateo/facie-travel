@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AtSign, Lock, MessageCircle, Send, Sparkles } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   ChatMessageList,
   ExpenseConfirmationCard,
@@ -275,6 +276,8 @@ export function RoomChatPanel({
     );
   };
 
+  const tChat = useTranslations("chat");
+  const tCommon = useTranslations("common");
   const isInbox = layout === "inbox";
 
   return (
@@ -295,7 +298,7 @@ export function RoomChatPanel({
           )}
           <div className="min-w-0">
             <div className="font-display text-sm font-bold text-on-surface leading-tight truncate">
-              {headerTitle || "Trip Chat"}
+              {headerTitle || tChat("title")}
             </div>
             {headerSubtitle ? (
               <div className="text-[11px] text-on-surface-variant truncate mt-0.5">
@@ -315,7 +318,7 @@ export function RoomChatPanel({
                   ))}
                 </div>
                 <span className="text-[11px] text-on-surface-variant truncate">
-                  {activeCount} {activeCount === 1 ? "traveler" : "travelers"}
+                  {tCommon("travelersCount", { count: activeCount })}
                 </span>
               </div>
             )}
@@ -326,7 +329,7 @@ export function RoomChatPanel({
           <button
             type="button"
             onClick={insertFacieMention}
-            title="Mention @facie to ask AI for help"
+            title={tChat("mentionTooltip")}
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container/75 hover:bg-secondary-container text-on-secondary-container text-[11px] font-semibold transition-colors shrink-0"
           >
             <Sparkles className="w-3 h-3" />
@@ -367,7 +370,7 @@ export function RoomChatPanel({
         {aiThinking && (
           <div className="flex items-center gap-2 text-xs text-secondary font-medium px-1">
             <Sparkles className="w-3.5 h-3.5 animate-pulse" />
-            <span>Facie is replying...</span>
+            <span>{tChat("replying")}</span>
           </div>
         )}
       </div>

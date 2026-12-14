@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ArrowRight, Wallet } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { RoomChatPanel } from "@/components/dashboard/room-chat-panel";
 import { SettlementModal } from "@/components/dashboard/settlement-modal";
 import {
@@ -45,6 +46,7 @@ function LedgerSummaryCard({
   myBalance?: MemberBalance;
   onOpenSettle: () => void;
 }) {
+  const t = useTranslations("expenses");
   const myNet = myBalance?.netBalance ?? 0;
   const mySettled = Math.abs(myNet) < 0.005;
   const visibleBalances = balances.slice(0, 4);
@@ -59,34 +61,37 @@ function LedgerSummaryCard({
           </div>
           <div>
             <span className="font-display text-sm font-bold text-on-surface block leading-tight">
-              Shared Expenses
+              {t("title")}
             </span>
             <span className="text-[11px] text-on-surface-variant">
-              {activeCount} of {expectedGroupSize}{" "}
-              {expectedGroupSize === 1 ? "traveler" : "travelers"}
+              {t("travelersOf", { active: activeCount, total: expectedGroupSize })}
             </span>
           </div>
         </div>
         <span className="text-[11px] text-secondary font-semibold flex items-center gap-1">
           <span className="w-2 h-2 rounded-full bg-secondary" />
-          Non-custodial
+          {t("nonCustodial")}
         </span>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">
         <div className="bg-surface-sandstone/65 p-3 rounded-xl flex flex-col">
-          <span className="text-[11px] text-on-surface-variant">Total logged</span>
+          <span className="text-[11px] text-on-surface-variant">{t("totalLogged")}</span>
           <span className="font-display text-xl font-bold text-on-surface tabular-nums mt-0.5">
             {formatCurrencyAmount(totalCommitted, currency)}
           </span>
           <span className="text-[10px] text-on-surface-variant mt-0.5 tabular-nums">
-            {formatCurrencyExact(activeCount > 0 ? totalCommitted / activeCount : 0, currency)}
-            /pp equal share
+            {t("equalShare", {
+              amount: formatCurrencyExact(
+                activeCount > 0 ? totalCommitted / activeCount : 0,
+                currency
+              ),
+            })}
           </span>
         </div>
         <div className="bg-surface-sandstone/65 p-3 rounded-xl flex flex-col justify-between">
           <div>
-            <span className="text-[11px] text-on-surface-variant">Your balance</span>
+            <span className="text-[11px] text-on-surface-variant">{t("yourBalance")}</span>
             <div
               className={`font-display text-xl font-bold tabular-nums mt-0.5 ${
                 mySettled || myNet > 0 ? "text-secondary" : "text-primary"
@@ -97,7 +102,7 @@ function LedgerSummaryCard({
                 : `${myNet > 0 ? "+" : "-"}${formatCurrencyExact(Math.abs(myNet), currency)}`}
             </div>
             <span className="text-[10px] text-on-surface-variant block">
-              {mySettled ? "Settled" : myNet > 0 ? "to receive" : "to settle"}
+              {mySettled ? t("settled") : myNet > 0 ? t("toReceive") : t("toSettle")}
             </span>
           </div>
         </div>
@@ -132,19 +137,21 @@ function LedgerSummaryCard({
                       <span className="truncate">{resolvedName}</span>
                       {isSelf && (
                         <span className="px-1.5 py-0.5 rounded-full bg-surface-container-lowest ring-1 ring-border-stone/70 text-[9px] font-bold text-on-surface-variant shrink-0">
-                          You
+                          {t("youBadge")}
                         </span>
                       )}
                     </div>
                     <div className="text-[10px] text-on-surface-variant">
-                      Paid {formatCurrencyAmount(member.totalPaid, currency)} · Share{" "}
-                      {formatCurrencyAmount(member.totalOwed, currency)}
+                      {t("paidAndShare", {
+                        paid: formatCurrencyAmount(member.totalPaid, currency),
+                        share: formatCurrencyAmount(member.totalOwed, currency),
+                      })}
                     </div>
                   </div>
                 </div>
                 <div className="text-right tabular-nums shrink-0">
                   {settled ? (
-                    <span className="text-[11px] font-semibold text-secondary">Settled</span>
+                    <span className="text-[11px] font-semibold text-secondary">{t("settled")}</span>
                   ) : (
                     <>
                       <div
@@ -156,7 +163,7 @@ function LedgerSummaryCard({
                         {formatCurrencyExact(Math.abs(member.netBalance), currency)}
                       </div>
                       <div className="text-[10px] text-on-surface-variant">
-                        {member.netBalance > 0 ? "to receive" : "to settle"}
+                        {member.netBalance > 0 ? t("toReceive") : t("toSettle")}
                       </div>
                     </>
                   )}
@@ -166,7 +173,7 @@ function LedgerSummaryCard({
           })}
           {hiddenCount > 0 && (
             <span className="text-[10px] text-on-surface-variant px-1">
-              +{hiddenCount} more in Settle &amp; splits
+              {t("moreInSettle", { count: hiddenCount })}
             </span>
           )}
         </div>
@@ -177,7 +184,7 @@ function LedgerSummaryCard({
         onClick={onOpenSettle}
         className="w-full py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant transition-colors flex items-center justify-center gap-1.5 shadow-2xs"
       >
-        <span>Settle &amp; splits</span>
+        <span>{t("settleAndSplits")}</span>
         <ArrowRight className="w-3.5 h-3.5" />
       </button>
     </div>

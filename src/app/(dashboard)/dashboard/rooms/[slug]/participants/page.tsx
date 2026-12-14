@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Check, Link2, Printer, Users } from "lucide-react";
 import {
   GroupAlignmentCard,
@@ -14,6 +15,7 @@ import { buildShortInviteUrl, getTripInviteCode } from "@/lib/short-code";
 import { useFacieStore } from "@/lib/store";
 
 export default function RoomParticipantsPage() {
+  const t = useTranslations("participants");
   const params = useParams<{ slug: string }>();
   const slug = params?.slug || "";
   const { getTripBySlug, currentUser } = useFacieStore();
@@ -59,7 +61,7 @@ export default function RoomParticipantsPage() {
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-on-surface tracking-tight">
-            Participants
+            {t("title")}
           </h1>
           <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5">{summary.subtitle}</p>
         </div>
@@ -75,7 +77,7 @@ export default function RoomParticipantsPage() {
             }`}
           >
             {copiedInvite ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
-            <span>{copiedInvite ? "Invite link copied!" : "Invite friend"}</span>
+            <span>{copiedInvite ? t("inviteCopied") : t("inviteFriend")}</span>
           </button>
 
           <button

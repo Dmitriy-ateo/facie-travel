@@ -2,6 +2,7 @@
 
 import { useCallback, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   Bookmark,
   Calendar,
@@ -76,6 +77,7 @@ function BookingsHeader({
   onOpenAddOption: () => void;
   onOpenAddReservation: () => void;
 }) {
+  const t = useTranslations("bookings");
   const tabClass = (active: boolean) =>
     `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
       active
@@ -87,7 +89,7 @@ function BookingsHeader({
     <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
       <div className="flex flex-col gap-1 min-w-0">
         <h1 className="font-display text-xl sm:text-2xl font-bold text-on-surface tracking-tight">
-          Stays &amp; Bookings
+          {t("title")}
         </h1>
         <p className="flex items-center gap-2 flex-wrap text-xs text-on-surface-variant">
           <span className="inline-flex items-center gap-1">
@@ -97,14 +99,14 @@ function BookingsHeader({
           <span>·</span>
           <span className="inline-flex items-center gap-1">
             <Users className="w-3.5 h-3.5" aria-hidden="true" />
-            {plannedGroupSize} {plannedGroupSize === 1 ? "guest" : "guests"}
+            {t("guestsCount", { count: plannedGroupSize })}
           </span>
           {floorCap > 0 && (
             <>
               <span>·</span>
               <span className="inline-flex items-center gap-1 font-semibold text-secondary">
-                <Lock className="w-3 h-3" aria-hidden="true" />≤{" "}
-                {formatCompactCurrency(floorCap, currency)}/pp cap
+                <Lock className="w-3 h-3" aria-hidden="true" />
+                {t("capLabel", { amount: formatCompactCurrency(floorCap, currency) })}
               </span>
             </>
           )}
@@ -125,7 +127,7 @@ function BookingsHeader({
             className={tabClass(activeTab === "explore")}
           >
             <Compass className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-            <span>Explore</span>
+            <span>{t("tabExplore")}</span>
           </button>
           <button
             type="button"
@@ -135,7 +137,7 @@ function BookingsHeader({
             className={tabClass(activeTab === "shortlist")}
           >
             <Bookmark className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-            <span>Shortlist</span>
+            <span>{t("tabShortlist")}</span>
             <span className="px-1.5 rounded-full bg-surface-sandstone text-[10px] font-bold tabular-nums">
               {shortlistCount}
             </span>
@@ -148,7 +150,7 @@ function BookingsHeader({
             className={tabClass(activeTab === "confirmed")}
           >
             <CheckCircle2 className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
-            <span>Booked</span>
+            <span>{t("tabBooked")}</span>
             <span className="px-1.5 rounded-full bg-surface-sandstone text-[10px] font-bold tabular-nums">
               {confirmedCount}
             </span>
@@ -167,7 +169,7 @@ function BookingsHeader({
               }`}
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Add Booking</span>
+              <span>{t("addBooking")}</span>
             </button>
             {confirmedCount > 0 && (
               <button
@@ -187,7 +189,7 @@ function BookingsHeader({
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest text-on-surface text-xs font-semibold ring-1 ring-border-stone/70 hover:bg-surface-sandstone/70 transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-            <span>Add Stay</span>
+            <span>{t("addStay")}</span>
           </button>
         )}
       </div>
@@ -196,6 +198,7 @@ function BookingsHeader({
 }
 
 function PasteLinkBar({ onSubmitUrl }: { onSubmitUrl: (url: string) => void }) {
+  const t = useTranslations("bookings");
   const [urlInput, setUrlInput] = useState("");
   const detected = urlInput.trim() ? detectPartnerFromUrl(urlInput) : null;
 
@@ -217,8 +220,8 @@ function PasteLinkBar({ onSubmitUrl }: { onSubmitUrl: (url: string) => void }) {
           type="text"
           value={urlInput}
           onChange={(e) => setUrlInput(e.target.value)}
-          placeholder="Paste an Airbnb, Booking, Vrbo, or hotel link to add to shortlist..."
-          aria-label="Paste listing URL to add to shortlist"
+          placeholder={t("pastePlaceholder")}
+          aria-label={t("pastePlaceholder")}
           className="w-full pl-9 pr-20 py-2 rounded-xl bg-surface-container-low/60 text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/25 focus:bg-surface-container-lowest"
         />
         {detected && (
@@ -233,7 +236,7 @@ function PasteLinkBar({ onSubmitUrl }: { onSubmitUrl: (url: string) => void }) {
           className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-on-surface text-surface-container-lowest text-xs font-semibold hover:bg-primary transition-colors shrink-0"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>Save link</span>
+          <span>{t("saveLink")}</span>
         </button>
       )}
     </form>
@@ -241,6 +244,7 @@ function PasteLinkBar({ onSubmitUrl }: { onSubmitUrl: (url: string) => void }) {
 }
 
 function ShortlistMiniGuide({ onExplore }: { onExplore: () => void }) {
+  const t = useTranslations("bookings");
   const steps = [
     { num: "1", title: "Explore or ask @facie", desc: "Browse live stays on the map or open any partner with dates prefilled." },
     { num: "2", title: "Save top picks", desc: "Tap Shortlist on any stay or paste an Airbnb, Booking, or Vrbo link above." },
@@ -251,11 +255,9 @@ function ShortlistMiniGuide({ onExplore }: { onExplore: () => void }) {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div>
           <h2 className="font-display text-sm font-bold text-on-surface">
-            Your group shortlist is empty
+            {t("shortlistEmptyTitle")}
           </h2>
-          <p className="text-xs text-on-surface-variant mt-0.5">
-            Save a few candidates so everyone can vote and compare per-person costs.
-          </p>
+          <p className="text-xs text-on-surface-variant mt-0.5">{t("shortlistEmptySubtitle")}</p>
         </div>
         <button
           type="button"
@@ -263,7 +265,7 @@ function ShortlistMiniGuide({ onExplore }: { onExplore: () => void }) {
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant transition-colors shadow-2xs cursor-pointer"
         >
           <Compass className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Explore stays</span>
+          <span>{t("exploreStays")}</span>
         </button>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -530,12 +532,13 @@ function ExploreBookedBanner({
   stayTitle: string;
   onViewBooking: () => void;
 }) {
+  const t = useTranslations("bookings");
   return (
     <div className="rounded-xl bg-secondary-container/35 ring-1 ring-secondary/25 px-3.5 py-2.5 flex items-center justify-between gap-2 flex-wrap text-xs">
       <span className="inline-flex items-center gap-2 text-on-surface">
         <CheckCircle2 className="w-4 h-4 text-secondary shrink-0" aria-hidden="true" />
         <span>
-          Primary stay booked: <strong>{stayTitle}</strong> — browsing alternatives or extra rooms.
+          {t("primaryStayBooked")} <strong>{stayTitle}</strong> {t("browsingAlternatives")}
         </span>
       </span>
       <button
@@ -543,7 +546,7 @@ function ExploreBookedBanner({
         onClick={onViewBooking}
         className="font-semibold text-secondary hover:underline shrink-0 cursor-pointer"
       >
-        View booking →
+        {t("viewBooking")}
       </button>
     </div>
   );

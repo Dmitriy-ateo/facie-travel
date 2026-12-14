@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, Map as MapIcon, RotateCcw } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   DEFAULT_STAY_FILTERS,
   type StayFilterState,
@@ -32,6 +33,7 @@ export function StaySearchFilters({
   hasMapData,
   hasDistanceData,
 }: StaySearchFiltersProps) {
+  const t = useTranslations("bookings");
   const hasActiveFilters =
     filters.fitsCapOnly ||
     filters.freeCancelOnly ||
@@ -55,10 +57,10 @@ export function StaySearchFilters({
             onChange={(e) => onSortChange(e.target.value as StaySortMode)}
             className="appearance-none pl-2.5 pr-7 py-1 rounded-full bg-on-surface text-surface-container-lowest text-[11px] font-semibold cursor-pointer focus:outline-none"
           >
-            <option value="fit">Sort: Best fit</option>
-            <option value="price">Sort: Lowest price</option>
-            <option value="rating">Sort: Top rated</option>
-            {hasDistanceData && <option value="distance">Sort: Closest</option>}
+            <option value="fit">{t("sortBestFit")}</option>
+            <option value="price">{t("sortLowestPrice")}</option>
+            <option value="rating">{t("sortTopRated")}</option>
+            {hasDistanceData && <option value="distance">{t("sortClosest")}</option>}
           </select>
           <ChevronDown
             className="w-3 h-3 text-surface-container-lowest/80 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"
@@ -71,7 +73,7 @@ export function StaySearchFilters({
           onClick={() => onFiltersChange({ ...filters, fitsCapOnly: !filters.fitsCapOnly })}
           className={chipClass(filters.fitsCapOnly)}
         >
-          Within cap
+          {t("filterWithinCap")}
         </button>
 
         <button
@@ -81,7 +83,7 @@ export function StaySearchFilters({
           }
           className={chipClass(filters.freeCancelOnly)}
         >
-          Free cancel
+          {t("filterFreeCancel")}
         </button>
 
         <button
@@ -91,7 +93,7 @@ export function StaySearchFilters({
           }
           className={chipClass(filters.breakfastOnly)}
         >
-          Breakfast
+          {t("filterBreakfast")}
         </button>
 
         <button
@@ -104,7 +106,7 @@ export function StaySearchFilters({
           }
           className={chipClass(filters.minRating === 8.5)}
         >
-          8.5+ rated
+          {t("filterTopRated")}
         </button>
 
         {hasActiveFilters && (
@@ -114,7 +116,7 @@ export function StaySearchFilters({
             className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10 transition-colors"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
-            Reset
+            {t("resetFilters")}
           </button>
         )}
       </div>
@@ -122,7 +124,7 @@ export function StaySearchFilters({
       <div className="flex items-center gap-2 ml-auto">
         <span className="text-[11px] text-on-surface-variant tabular-nums">
           <strong className="text-on-surface">{visibleCount}</strong>
-          {visibleCount !== totalCount ? ` / ${totalCount}` : ""} stays
+          {visibleCount !== totalCount ? ` / ${totalCount}` : ""} {t("staysCount")}
         </span>
 
         {hasMapData && (
@@ -137,7 +139,7 @@ export function StaySearchFilters({
             }`}
           >
             <MapIcon className="h-3 w-3" aria-hidden="true" />
-            <span>{showMap ? "Hide map" : "Show map"}</span>
+            <span>{showMap ? t("hideMap") : t("showMap")}</span>
           </button>
         )}
       </div>
