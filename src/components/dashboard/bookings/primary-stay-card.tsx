@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AlarmClock,
   BadgeCheck,
@@ -120,9 +120,9 @@ function StayPolicyBar({
       )}
       {affiliateDealId && (
         <a
-          href={`/api/go/${affiliateDealId}`}
+          href={`/api/go/${encodeURIComponent(affiliateDealId)}`}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
         >
           Open Partner Listing <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -146,14 +146,29 @@ export function PrimaryStayCard({
   actions,
 }: PrimaryStayCardProps) {
   const [copiedGps, setCopiedGps] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   const stayCurrency = stay.currency || "EUR";
   const voteCount = stay.upvoterIds?.length ?? 0;
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleCopyAddress = async () => {
     const ok = await copyToClipboard(stay.locationLabel);
     if (ok) {
       setCopiedGps(true);
-      window.setTimeout(() => setCopiedGps(false), 2000);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedGps(false);
+        copyTimerRef.current = null;
+      }, 2000);
     }
   };
 

@@ -50,13 +50,15 @@ export function ConfirmedReservationsView({
 
   return (
     <div className="flex flex-col gap-5">
-      <BookingKpiStrip
-        totalBooked={totalBooked}
-        ppBooked={ppBooked}
-        bookingsCount={confirmedBookings.length}
-        currency={currency}
-        stay={stay}
-      />
+      {confirmedBookings.length > 0 && (
+        <BookingKpiStrip
+          totalBooked={totalBooked}
+          ppBooked={ppBooked}
+          bookingsCount={confirmedBookings.length}
+          currency={currency}
+          stay={stay}
+        />
+      )}
 
       {confirmedBookings.length === 0 ? (
         <section className="rounded-2xl border border-dashed border-border-stone/80 bg-surface-container-lowest p-10 text-center flex flex-col items-center gap-3">
