@@ -12,6 +12,9 @@ export type AffiliatePartner =
 export interface AffiliateEnvConfig {
   travelpayoutsMarker?: string;
   useLinksApi?: boolean;
+  cjWebsitePid?: string;
+  cjAgodaLinkId?: string;
+  cjBookingLinkId?: string;
   bookingAid?: string;
   vrboCamref?: string;
   expediaAffcid?: string;
@@ -59,6 +62,11 @@ export const ALLOWED_REDIRECT_SUFFIXES: readonly string[] = [
   "tpk.lv",
   "travelpayouts.com",
   "awin1.com",
+  "anrdoezrs.net",
+  "jdoqocy.com",
+  "dpbolvw.net",
+  "tkqlhce.com",
+  "kqzyfj.com",
   "simbye.com",
   "skyscanner.net",
   "discovercars.com",
@@ -170,6 +178,20 @@ export function computeBudgetFit(
   return { fitStatus: "above", fitLabel: "Above group cap" };
 }
 
+function wrapCjDeepLink(
+  targetUrl: string,
+  params: { pid?: string; linkId?: string; clickHost: string; subId?: string }
+): string | null {
+  const pid = params.pid?.trim() || "";
+  const linkId = params.linkId?.trim() || "";
+  if (!/^\d+$/.test(pid) || !/^\d+$/.test(linkId)) return null;
+  const cj = new URL(`https://${params.clickHost}/click-${pid}-${linkId}`);
+  cj.searchParams.set("url", targetUrl);
+  const cleanSub = params.subId?.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
+  if (cleanSub) cj.searchParams.set("sid", cleanSub);
+  return cj.toString();
+}
+
 function wrapTravelpayouts(targetUrl: string, marker?: string, subId?: string): string {
   const clean = marker?.trim();
   if (!clean) return targetUrl;
@@ -199,6 +221,13 @@ function buildBookingUrl(
     url.searchParams.set("aid", config.bookingAid.trim());
     return url.toString();
   }
+  const cjWrapped = wrapCjDeepLink(url.toString(), {
+    pid: config.cjWebsitePid,
+    linkId: config.cjBookingLinkId,
+    clickHost: "www.jdoqocy.com",
+    subId,
+  });
+  if (cjWrapped) return cjWrapped;
   if (config.useLinksApi) {
     return url.toString();
   }
@@ -260,6 +289,13 @@ function buildAgodaUrl(
     url.searchParams.set("cid", config.agodaCid.trim());
     return url.toString();
   }
+  const cjWrapped = wrapCjDeepLink(url.toString(), {
+    pid: config.cjWebsitePid,
+    linkId: config.cjAgodaLinkId,
+    clickHost: "www.anrdoezrs.net",
+    subId,
+  });
+  if (cjWrapped) return cjWrapped;
   if (config.useLinksApi) return url.toString();
   return wrapTravelpayouts(url.toString(), config.travelpayoutsMarker, subId);
 }

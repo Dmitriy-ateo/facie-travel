@@ -248,3 +248,45 @@ describe("Travelpayouts Partner Links API helpers", () => {
     );
   });
 });
+
+describe("CJ Affiliate Evergreen Deep Links", () => {
+  it("wraps Agoda and Booking.com with CJ Evergreen deep links and skips Travelpayouts double-wrapping", () => {
+    const links = buildPartnerSearchLinks(
+      {
+        destination: "Budapest",
+        checkIn: "2026-12-26",
+        checkOut: "2026-12-30",
+        guests: 2,
+        rooms: 1,
+        currency: "EUR",
+      },
+      {
+        useLinksApi: true,
+        cjWebsitePid: "101952823",
+        cjAgodaLinkId: "15735402",
+        cjBookingLinkId: "15734352",
+      },
+      "budapest-winter"
+    );
+
+    const agoda = links.find((l) => l.partner === "agoda");
+    const booking = links.find((l) => l.partner === "booking");
+    const expedia = links.find((l) => l.partner === "expedia");
+
+    expect(agoda?.targetUrl).toMatch(/^https:\/\/www\.anrdoezrs\.net\/click-101952823-15735402\?/);
+    expect(agoda?.targetUrl).toContain("sid=budapest-winter");
+    expect(isAllowedPartnerRedirect(agoda!.targetUrl)).toBe(true);
+    expect(
+      shouldAttemptTravelpayoutsMonetization(agoda!.targetUrl, isAllowedPartnerRedirect)
+    ).toBe(false);
+
+    expect(booking?.targetUrl).toMatch(/^https:\/\/www\.jdoqocy\.com\/click-101952823-15734352\?/);
+    expect(booking?.targetUrl).toContain("sid=budapest-winter");
+    expect(isAllowedPartnerRedirect(booking!.targetUrl)).toBe(true);
+    expect(
+      shouldAttemptTravelpayoutsMonetization(booking!.targetUrl, isAllowedPartnerRedirect)
+    ).toBe(false);
+
+    expect(expedia?.targetUrl).toMatch(/^https:\/\/www\.expedia\.com\/Hotel-Search\?/);
+  });
+});
