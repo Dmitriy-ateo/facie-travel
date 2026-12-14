@@ -1,6 +1,6 @@
 # Localization & Internationalization (`i18n`) Plan
 
-**Status:** Slices 1–3 Shipped (`en` + `uk` foundation, public flows, dashboard, and Trip Room workspace live) · Slice 4 Planned  
+**Status:** Shipped (Slices 1–4 live: `en` + `uk` UI, formatters, `@facie` AI, setup agent, OTP emails, and partner language links)  
 **Back to Index:** [step_by_step_implementation_plan.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/step_by_step_implementation_plan.md)
 
 ---
@@ -73,7 +73,7 @@ Namespaces mirror the app structure (keeping keys discoverable and diffs small):
 - Localize Overview, Participants, Transport, Schedule (including Reschedule modal & `.ics` labels), Bookings (`Explore · Shortlist · Booked`, `StaySearchFilters`, `StayContextMap` legend, `StayCandidateCard`, `PrimaryStayCard`), and `RoomRightRail` (`Shared Expenses`, `SettlementModal`, `RoomChatPanel`, confirmation cards).
 - Audit and replace remaining hardcoded `"en-US"` / `"en-GB"` date formatting calls while keeping all stored dates as canonical `YYYY-MM-DD` ISO strings.
 
-### Slice 4 — `@facie` AI, Transactional Emails & Partner Deep Links
+### Slice 4 — `@facie` AI, Transactional Emails & Partner Deep Links (Done · 2026-12-14)
 - **AI Co-Organizer (`convex/ai.ts`) & Setup Agent (`/api/agent/setup`):** Pass viewer `locale` into the system prompt with instruction to reply in the language of the user's message (defaulting to viewer `locale`), while keeping all tool call arguments (`YYYY-MM-DD`, ISO currency codes, `id`s) strictly canonical.
 - **Transactional Emails (`convex/emailTemplates.ts`):** Localize OTP sign-in emails, trip invite emails, and settlement reminders based on recipient `locale` (defaulting to `en`).
 - **Stays & Partner Links (`convex/staysSearch.ts`, `src/lib/affiliate/deeplinks.ts`):** Forward `language` (`en` / `uk`) to LiteAPI / OTA search URLs where supported while preserving affiliate tracking parameters and CUG isolation.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useLocale } from "next-intl";
 import {
   ArrowUpRight,
   BedDouble,
@@ -698,6 +699,7 @@ function resolvePartnerStripLinks(
     currency: string;
     propertyType: StayPropertyType;
     tripSlug: string;
+    language?: "en" | "uk";
   }
 ): PartnerDeepLink[] {
   if (result?.partnerLinks?.length) return result.partnerLinks;
@@ -710,11 +712,16 @@ function resolvePartnerStripLinks(
       rooms: params.rooms,
       currency: params.currency,
       propertyType: params.propertyType,
+      language: params.language,
     },
     {},
     params.tripSlug
   );
   return raw.map((l) => ({ ...l, dealId: `instant_${l.partner}`, goPath: l.targetUrl }));
+}
+
+function toPartnerLanguage(locale: string): "en" | "uk" {
+  return locale === "uk" ? "uk" : "en";
 }
 
 function clampGuestAndRoomCounts(
@@ -769,6 +776,7 @@ export function StaySearchStudio({
   onOpenPasteLink,
   onClose,
 }: StaySearchStudioProps) {
+  const partnerLang = toPartnerLanguage(useLocale());
   const defaults = deriveDefaultStaySearchParams(trip);
   const [destination, setDestination] = useState(defaults.destination);
   const [checkIn, setCheckIn] = useState(defaults.checkIn || "");
@@ -843,6 +851,7 @@ export function StaySearchStudio({
         currency: trip.currency,
         propertyType,
         tripSlug: trip.slug,
+        language: partnerLang,
       }),
     [
       result,
@@ -854,6 +863,7 @@ export function StaySearchStudio({
       propertyType,
       trip.currency,
       trip.slug,
+      partnerLang,
       defaults.destination,
     ]
   );

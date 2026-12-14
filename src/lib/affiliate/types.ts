@@ -33,6 +33,7 @@ export interface StaySearchParams {
   maxTotalPerPerson?: number;
   propertyType?: StayPropertyType;
   amenities?: string[];
+  language?: "en" | "uk";
 }
 
 export interface PartnerDeepLink {

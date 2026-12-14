@@ -218,6 +218,7 @@ export function buildBookingDeepLink(
     String(Math.max(1, params.rooms ?? Math.ceil(params.guests / 2)))
   );
   url.searchParams.set("selected_currency", (params.currency || "EUR").toUpperCase());
+  if (params.language === "uk") url.searchParams.set("lang", "uk");
   if (params.checkIn) url.searchParams.set("checkin", params.checkIn);
   if (params.checkOut) url.searchParams.set("checkout", params.checkOut);
   if (params.propertyType === "apartment_villa") {

@@ -37,6 +37,8 @@ function sanitizeHttpUrl(rawUrl: string, fallback = DEFAULT_APP_URL): string {
   }
 }
 
+export type EmailLocale = "en" | "uk";
+
 function renderEmailShell(args: {
   preheader: string;
   badgeText: string;
@@ -44,13 +46,19 @@ function renderEmailShell(args: {
   footerNote: string;
   appUrl?: string;
   year?: number;
+  locale?: EmailLocale;
 }): string {
+  const lang: EmailLocale = args.locale === "uk" ? "uk" : "en";
   const baseUrl = sanitizeHttpUrl(args.appUrl || DEFAULT_APP_URL).replace(/\/$/, "");
   const logoUrl = `${baseUrl}/brand/facie_logo_hd_transparent.png`;
   const copyrightYear = args.year ?? new Date().getUTCFullYear();
+  const trustLine =
+    lang === "uk"
+      ? "&#128274; Некастодіально &middot; Приватні бюджети доступні лише вам і ШІ"
+      : "&#128274; Non-custodial &middot; Private budgets stay strictly Self + AI only";
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${lang}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -97,7 +105,7 @@ function renderEmailShell(args: {
           <tr>
             <td style="padding:20px 32px 26px 32px;background-color:#f7f3ec;border-top:1px solid #ece5d8;">
               <p style="margin:0 0 8px 0;font-size:12px;line-height:1.5;color:#006b5d;font-weight:600;">
-                &#128274; Non-custodial &middot; Private budgets stay strictly Self + AI only
+                ${trustLine}
               </p>
               <p style="margin:0;font-size:12px;line-height:1.5;color:#57423d;">
                 ${escapeHtml(args.footerNote)}
@@ -127,30 +135,67 @@ export function renderOtpVerificationEmail(args: {
   email?: string;
   expiresMinutes?: number;
   appUrl?: string;
+  locale?: EmailLocale;
 }): RenderedEmail {
   const safeToken = args.token.trim();
   const expires = args.expiresMinutes ?? 15;
+  const isUk = args.locale === "uk";
+
+  const copy = isUk
+    ? {
+        heading: "Ваш код підтвердження входу",
+        lead: "Введіть цей 6-значний код у Facie Travel, щоб підтвердити email і продовжити планування подорожі.",
+        codeLabel: "Одноразовий код підтвердження",
+        expiresLabel: `Дійсний ${expires} хв`,
+        ignore: "Не запитували цей код? Просто проігноруйте лист — жодних змін в акаунті не відбулося.",
+        preheader: `Ваш код підтвердження Facie Travel: ${safeToken} (дійсний ${expires} хв).`,
+        badge: "Код входу",
+        footer: args.email
+          ? `Надіслано на ${args.email} для входу без пароля у Facie Travel.`
+          : "Надіслано для входу без пароля у Facie Travel.",
+        subject: `${safeToken} — ваш код підтвердження Facie Travel`,
+        textLine1: `Ваш код підтвердження Facie Travel: ${safeToken}`,
+        textLine2: `Введіть цей 6-значний код у Facie Travel. Код дійсний ${expires} хв.`,
+        textIgnore: "Не запитували цей код? Просто проігноруйте цей лист.",
+      }
+    : {
+        heading: "Your sign-in verification code",
+        lead: "Enter this 6-digit code in Facie Travel to verify your email and continue planning your group trip.",
+        codeLabel: "One-Time Verification Code",
+        expiresLabel: `Expires in ${expires} minutes`,
+        ignore:
+          "Didn&apos;t request this code? You can safely ignore this email &mdash; no account changes were made.",
+        preheader: `Your Facie Travel verification code is ${safeToken} (expires in ${expires} minutes).`,
+        badge: "Sign-In Code",
+        footer: args.email
+          ? `Sent to ${args.email} for passwordless sign-in on Facie Travel.`
+          : "Sent for passwordless sign-in on Facie Travel.",
+        subject: `${safeToken} is your Facie Travel verification code`,
+        textLine1: `Your Facie Travel verification code is: ${safeToken}`,
+        textLine2: `Enter this 6-digit code in Facie Travel to verify your email. It expires in ${expires} minutes.`,
+        textIgnore: "Didn't request this code? You can safely ignore this email.",
+      };
 
   const bodyHtml = `
     <h1 style="margin:0 0 10px 0;font-size:24px;line-height:1.25;font-weight:800;color:#161d1d;letter-spacing:-0.02em;">
-      Your sign-in verification code
+      ${copy.heading}
     </h1>
     <p style="margin:0 0 24px 0;font-size:15px;line-height:1.6;color:#57423d;">
-      Enter this 6-digit code in Facie Travel to verify your email and continue planning your group trip.
+      ${copy.lead}
     </p>
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f7f3ec;border:1px solid #dfd8ca;border-radius:18px;margin-bottom:24px;">
       <tr>
         <td align="center" style="padding:26px 20px;">
           <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#8a726c;margin-bottom:10px;">
-            One-Time Verification Code
+            ${copy.codeLabel}
           </div>
           <div style="font-family:'SFMono-Regular',Menlo,Monaco,Consolas,monospace;font-size:36px;line-height:1.1;font-weight:800;letter-spacing:0.25em;color:#a13e27;">
             ${escapeHtml(safeToken)}
           </div>
           <div style="margin-top:14px;">
             <span style="display:inline-block;padding:4px 12px;border-radius:999px;background-color:#ffffff;border:1px solid #dfd8ca;font-size:12px;font-weight:600;color:#006b5d;">
-              Expires in ${expires} minutes
+              ${copy.expiresLabel}
             </span>
           </div>
         </td>
@@ -158,31 +203,30 @@ export function renderOtpVerificationEmail(args: {
     </table>
 
     <p style="margin:0;font-size:13px;line-height:1.6;color:#57423d;">
-      Didn&apos;t request this code? You can safely ignore this email &mdash; no account changes were made.
+      ${copy.ignore}
     </p>`;
 
   const html = renderEmailShell({
-    preheader: `Your Facie Travel verification code is ${safeToken} (expires in ${expires} minutes).`,
-    badgeText: "Sign-In Code",
+    preheader: copy.preheader,
+    badgeText: copy.badge,
     bodyHtml,
-    footerNote: args.email
-      ? `Sent to ${args.email} for passwordless sign-in on Facie Travel.`
-      : "Sent for passwordless sign-in on Facie Travel.",
+    footerNote: copy.footer,
     appUrl: args.appUrl,
+    locale: args.locale,
   });
 
   const text = [
-    `Your Facie Travel verification code is: ${safeToken}`,
+    copy.textLine1,
     "",
-    `Enter this 6-digit code in Facie Travel to verify your email. It expires in ${expires} minutes.`,
+    copy.textLine2,
     "",
-    "Didn't request this code? You can safely ignore this email.",
+    copy.textIgnore,
     "",
     "— Facie Travel (https://facie.name)",
   ].join("\n");
 
   return {
-    subject: sanitizeSubject(`${safeToken} is your Facie Travel verification code`),
+    subject: sanitizeSubject(copy.subject),
     html,
     text,
   };

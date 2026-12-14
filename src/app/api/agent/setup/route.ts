@@ -1,4 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  isSupportedLocale,
+  LOCALE_COOKIE_NAME,
+  resolveLocaleFromAcceptLanguage,
+} from "@/lib/i18n/config";
 import { parseBudgetMaxFromPrompt } from "@/lib/setup-presets";
 import { generateShortCode } from "@/lib/short-code";
 import type { DestinationCandidate, TravelWindow } from "@/lib/types";
@@ -117,6 +122,14 @@ function parseGatewayPlan(
  * Parses an organizer's natural-language trip prompt via Vercel AI Gateway (google/gemini-2.5-flash).
  * Never returns unrelated preset fallback destinations; returns an explicit 503 error if AI fails.
  */
+function resolveSetupLanguageName(request: NextRequest): string {
+  const cookieLocale = request.cookies.get(LOCALE_COOKIE_NAME)?.value;
+  const viewerLocale = isSupportedLocale(cookieLocale)
+    ? cookieLocale
+    : resolveLocaleFromAcceptLanguage(request.headers.get("accept-language"));
+  return viewerLocale === "uk" ? "Ukrainian" : "English";
+}
+
 export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => ({}))) as SetupRequest;
   const prompt = (body.prompt || "").trim().slice(0, 1000);
@@ -143,9 +156,11 @@ export async function POST(request: NextRequest) {
     : `${rawGateway.replace(/\/+$/, "")}/chat/completions`;
   const model = process.env.FACIE_SETUP_MODEL || "google/gemini-2.5-flash";
   const todayIso = new Date().toISOString().slice(0, 10);
+  const defaultLanguageName = resolveSetupLanguageName(request);
 
   const systemPrompt = [
     `You are Facie AI, an expert group travel planner. Today's date is ${todayIso}.`,
+    `Write natural text fields (title, dateNote, vibeTags, highlightText, summaryLine, fitLabel) in the same language as the user's trip brief (defaulting to ${defaultLanguageName} if ambiguous). Keep start/end dates strictly YYYY-MM-DD and highlightIcon strictly one of 'sunny','restaurant','hiking','waves','wine'.`,
     "Return ONLY valid JSON (no markdown fences) with these exact keys:",
     "- title: short trip title matching the user's destination/season (string)",
     "- dateNote: 1 friendly sentence summarizing the proposed dates (string)",

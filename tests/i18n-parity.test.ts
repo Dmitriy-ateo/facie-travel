@@ -6,6 +6,8 @@ import {
   isSupportedLocale,
   resolveLocaleFromAcceptLanguage,
 } from "../src/lib/i18n/config";
+import { renderOtpVerificationEmail } from "../convex/emailTemplates";
+import { buildBookingDeepLink } from "../src/lib/affiliate/deeplinks";
 import {
   formatLocaleCurrency,
   formatLocaleDateRange,
@@ -91,5 +93,29 @@ describe("locale-aware date & currency formatters", () => {
   it("formats currency amounts with safe fallbacks", () => {
     expect(formatLocaleCurrency(651, "EUR", "en")).toContain("651");
     expect(formatLocaleCurrency(325.5, "EUR", "uk", 2)).toContain("325");
+  });
+});
+
+describe("Slice 4 backend & partner localization", () => {
+  it("renders Ukrainian OTP verification email when locale is uk", () => {
+    const email = renderOtpVerificationEmail({
+      token: "482910",
+      email: "user@example.com",
+      locale: "uk",
+    });
+    expect(email.subject).toContain("482910");
+    expect(email.subject).toContain("код підтвердження");
+    expect(email.html).toContain('lang="uk"');
+    expect(email.text).toContain("482910");
+  });
+
+  it("forwards lang=uk to Booking.com deep links when language is uk", () => {
+    const url = buildBookingDeepLink({
+      destination: "Budapest",
+      guests: 2,
+      currency: "EUR",
+      language: "uk",
+    });
+    expect(url).toContain("lang=uk");
   });
 });
