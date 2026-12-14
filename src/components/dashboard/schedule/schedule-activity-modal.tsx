@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Clock, Link2 } from "lucide-react";
+import { ChevronDown, Clock, Link2 } from "lucide-react";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { detectPartnerFromUrl } from "@/lib/affiliate/deeplinks";
 import {
@@ -124,35 +124,47 @@ function ActivityFormFields({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className="text-xs font-semibold text-on-surface block mb-1">Day</label>
-          <select
-            value={form.day}
-            onChange={(e) => {
-              const nextDay = Number(e.target.value);
-              onPatch({ day: nextDay, time: nextDay === 0 ? "" : form.time });
-            }}
-            className="w-full px-3 py-2 rounded-lg border border-border-stone bg-surface-container-low/50 text-xs font-medium text-on-surface"
-          >
-            {days.map((d) => (
-              <option key={d.day} value={d.day}>
-                Day {d.day} · {d.dateLabel}
-              </option>
-            ))}
-            <option value={0}>Ideas Backlog (Unscheduled)</option>
-          </select>
+          <div className="relative">
+            <select
+              value={form.day}
+              onChange={(e) => {
+                const nextDay = Number(e.target.value);
+                onPatch({ day: nextDay, time: nextDay === 0 ? "" : form.time });
+              }}
+              className="w-full appearance-none pl-3 pr-8 py-2 rounded-lg border border-border-stone bg-surface-container-low/50 text-xs font-medium text-on-surface cursor-pointer"
+            >
+              {days.map((d) => (
+                <option key={d.day} value={d.day}>
+                  Day {d.day} · {d.dateLabel}
+                </option>
+              ))}
+              <option value={0}>Ideas Backlog (Unscheduled)</option>
+            </select>
+            <ChevronDown
+              className="w-3.5 h-3.5 text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+              aria-hidden="true"
+            />
+          </div>
         </div>
         <div>
           <label className="text-xs font-semibold text-on-surface block mb-1">Category</label>
-          <select
-            value={form.category}
-            onChange={(e) => onPatch({ category: e.target.value as ScheduleCategory })}
-            className="w-full px-3 py-2 rounded-lg border border-border-stone bg-surface-container-low/50 text-xs font-medium text-on-surface"
-          >
-            {CATEGORY_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              value={form.category}
+              onChange={(e) => onPatch({ category: e.target.value as ScheduleCategory })}
+              className="w-full appearance-none pl-3 pr-8 py-2 rounded-lg border border-border-stone bg-surface-container-low/50 text-xs font-medium text-on-surface cursor-pointer"
+            >
+              {CATEGORY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="w-3.5 h-3.5 text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+              aria-hidden="true"
+            />
+          </div>
         </div>
       </div>
 

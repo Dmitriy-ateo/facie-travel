@@ -4,10 +4,13 @@ import {
   ArrowDown,
   ArrowUp,
   BedDouble,
+  Check,
+  ChevronDown,
   Clock,
   Coffee,
   Compass,
   ExternalLink,
+  Lightbulb,
   Lock,
   MapPin,
   MoreHorizontal,
@@ -191,6 +194,93 @@ function ActivityOverflowMenu({
   );
 }
 
+function ScheduleDayPickerMenu({
+  dayNumber,
+  days,
+  onMoveDay,
+}: {
+  dayNumber: number;
+  days: ItineraryDay[];
+  onMoveDay: (toDay: number) => void;
+}) {
+  const { open, setOpen, containerRef } = useDismissibleMenu();
+  const isIdeasBacklog = dayNumber === 0;
+  const triggerLabel = isIdeasBacklog ? "Schedule" : `Day ${dayNumber}`;
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label={isIdeasBacklog ? "Schedule idea onto a day" : "Move stop to another day"}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+          isIdeasBacklog
+            ? "bg-primary/10 text-primary hover:bg-primary/15"
+            : "bg-surface-container-lowest ring-1 ring-border-stone/70 text-on-surface-variant hover:text-on-surface hover:bg-surface-sandstone/70"
+        }`}
+      >
+        <span>{triggerLabel}</span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+          aria-hidden="true"
+        />
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full mt-1.5 w-48 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/80 shadow-lg p-1 z-30 flex flex-col gap-0.5 text-xs"
+        >
+          {days.map((d) => {
+            const isCurrent = d.day === dayNumber;
+            return (
+              <button
+                key={d.day}
+                type="button"
+                role="menuitemradio"
+                aria-checked={isCurrent}
+                onClick={() => {
+                  setOpen(false);
+                  if (!isCurrent) onMoveDay(d.day);
+                }}
+                className={`w-full text-left px-2.5 py-1.5 rounded-lg font-medium flex items-center justify-between gap-2 transition-colors ${
+                  isCurrent
+                    ? "bg-primary/10 text-primary font-semibold"
+                    : "text-on-surface hover:bg-surface-sandstone/70"
+                }`}
+              >
+                <span className="truncate">
+                  Day {d.day} · {d.dateLabel}
+                </span>
+                {isCurrent && <Check className="w-3.5 h-3.5 shrink-0 text-primary" aria-hidden="true" />}
+              </button>
+            );
+          })}
+          {!isIdeasBacklog && (
+            <>
+              <div className="my-0.5 h-px bg-border-stone/60" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onMoveDay(0);
+                }}
+                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-surface-sandstone/70 font-medium text-on-surface-variant hover:text-on-surface flex items-center gap-2 transition-colors"
+              >
+                <Lightbulb className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                Move to Ideas
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ScheduleActivityActions({
   dayNumber,
   days,
@@ -246,26 +336,7 @@ function ScheduleActivityActions({
       </button>
 
       {canEdit && (
-        <select
-          aria-label={isIdeasBacklog ? "Schedule idea onto a day" : "Move stop to another day"}
-          value={dayNumber}
-          onChange={(e) => {
-            const target = Number(e.target.value);
-            if (target !== dayNumber) onMoveDay(target);
-          }}
-          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
-            isIdeasBacklog
-              ? "bg-primary/10 text-primary hover:bg-primary/15"
-              : "bg-surface-container-lowest ring-1 ring-border-stone/70 text-on-surface-variant hover:text-on-surface"
-          }`}
-        >
-          <option value={0}>{isIdeasBacklog ? "Schedule…" : "Move to Ideas"}</option>
-          {days.map((d) => (
-            <option key={d.day} value={d.day}>
-              Day {d.day} · {d.dateLabel}
-            </option>
-          ))}
-        </select>
+        <ScheduleDayPickerMenu dayNumber={dayNumber} days={days} onMoveDay={onMoveDay} />
       )}
 
       <ActivityOverflowMenu
