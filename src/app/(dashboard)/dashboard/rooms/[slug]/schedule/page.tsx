@@ -18,6 +18,7 @@ import {
 import { ScheduleActivityModal } from "@/components/dashboard/schedule/schedule-activity-modal";
 import { ScheduleDayCard } from "@/components/dashboard/schedule/schedule-day-card";
 import { ScheduleOverviewTimeline } from "@/components/dashboard/schedule/schedule-overview-timeline";
+import { useDismissibleMenu } from "@/components/dashboard/schedule/use-dismissible-menu";
 import { downloadTripIcs } from "@/lib/client-download";
 import {
   extractTripAnchorsForDay,
@@ -37,22 +38,10 @@ function ScheduleExportMenu({
   disabled: boolean;
   onDownloadIcs: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
-  }, [open]);
+  const { open, setOpen, containerRef } = useDismissibleMenu();
 
   return (
-    <div ref={menuRef} className="relative">
+    <div ref={containerRef} className="relative">
       <button
         type="button"
         disabled={disabled}

@@ -282,7 +282,7 @@ export function RoomChatPanel({
       className={`bg-surface-container-lowest flex flex-col overflow-hidden ${
         isInbox
           ? "h-full"
-          : "rounded-2xl shadow-xs ring-1 ring-border-stone/50 flex-1 min-h-[340px] max-h-[540px]"
+          : "rounded-2xl shadow-xs ring-1 ring-border-stone/50 h-[460px] xl:h-auto xl:flex-1 xl:min-h-[260px] xl:max-h-[560px]"
       }`}
     >
       <div className="px-4 py-3 bg-surface-sandstone/40 border-b border-border-stone/50 flex items-center justify-between gap-2 shrink-0">

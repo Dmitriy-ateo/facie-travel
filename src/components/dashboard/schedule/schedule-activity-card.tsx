@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -21,6 +20,7 @@ import {
   Utensils,
   type LucideIcon,
 } from "lucide-react";
+import { useDismissibleMenu } from "@/components/dashboard/schedule/use-dismissible-menu";
 import { sanitizeExternalHttpUrl } from "@/lib/affiliate/deeplinks";
 import {
   canLockScheduleItem,
@@ -96,26 +96,14 @@ function ActivityOverflowMenu({
   onReorder: (direction: "up" | "down") => void;
   onRemove: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
-  }, [open]);
+  const { open, setOpen, containerRef } = useDismissibleMenu();
 
   const showReorder = !isIdeasBacklog && canEdit && (canMoveUp || canMoveDown);
   const showLock = !isIdeasBacklog && canLock;
   if (!canEdit && !showLock && !canRemove) return null;
 
   return (
-    <div ref={menuRef} className="relative">
+    <div ref={containerRef} className="relative">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

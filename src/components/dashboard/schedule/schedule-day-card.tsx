@@ -93,7 +93,7 @@ function DayCardHeader({
   };
 
   return (
-    <header className="px-4 sm:px-5 py-3.5 bg-surface-container-lowest border-b border-border-stone/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <header className="px-4 sm:px-5 py-3.5 rounded-t-2xl bg-surface-container-lowest border-b border-border-stone/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div className="flex items-start sm:items-center gap-3 min-w-0">
         {onBackToAllDays && (
           <button
@@ -440,7 +440,7 @@ export function ScheduleDayCard({
   return (
     <section
       aria-label={isIdeasBacklog ? "Ideas Backlog" : `Day ${day.day} ${day.dateLabel}`}
-      className="rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/70 shadow-2xs overflow-hidden"
+      className="rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/70 shadow-2xs"
     >
       <DayCardHeader
         day={day}

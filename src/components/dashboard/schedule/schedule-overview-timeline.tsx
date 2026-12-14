@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   BedDouble,
@@ -11,6 +10,7 @@ import {
   Plus,
   TrainFront,
 } from "lucide-react";
+import { useDismissibleMenu } from "@/components/dashboard/schedule/use-dismissible-menu";
 import {
   hasDistinctDayLocation,
   sortActivitiesByLocalTime,
@@ -36,19 +36,7 @@ function InlineIdeaPicker({
   ideas: ItineraryActivity[];
   onPick: (activityId: string, toDay: number) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
-  }, [open]);
+  const { open, setOpen, containerRef } = useDismissibleMenu();
 
   if (ideas.length === 0) return null;
 
@@ -68,11 +56,11 @@ function InlineIdeaPicker({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-1.5 w-64 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/80 shadow-lg p-1.5 z-30 flex flex-col gap-0.5">
+        <div className="absolute right-0 top-full mt-1.5 w-64 max-h-60 overflow-y-auto rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/80 shadow-lg p-1.5 z-30 flex flex-col gap-0.5">
           <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
             Schedule onto Day {dayNumber}
           </div>
-          {ideas.slice(0, 6).map((idea) => (
+          {ideas.map((idea) => (
             <button
               key={idea.id}
               type="button"

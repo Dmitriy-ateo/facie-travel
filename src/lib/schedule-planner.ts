@@ -187,8 +187,15 @@ export function resolveTripDestinationLabel(
     Partial<Pick<TripRoom, "destinationCandidates" | "regionLabel">>
 ): string {
   if (isMeaningfulLabel(trip.locationSummary)) return trip.locationSummary.trim();
-  const topCandidate = [...(trip.destinationCandidates ?? [])].sort((a, b) => b.votes - a.votes)[0];
-  if (isMeaningfulLabel(topCandidate?.name)) return topCandidate.name.trim();
+  const candidates = trip.destinationCandidates ?? [];
+  const topCandidate = [...candidates].sort((a, b) => b.votes - a.votes)[0];
+  if (
+    topCandidate &&
+    (topCandidate.votes > 0 || candidates.length === 1) &&
+    isMeaningfulLabel(topCandidate.name)
+  ) {
+    return topCandidate.name.trim();
+  }
   if (isMeaningfulLabel(trip.regionLabel)) return trip.regionLabel.trim();
   return "";
 }
