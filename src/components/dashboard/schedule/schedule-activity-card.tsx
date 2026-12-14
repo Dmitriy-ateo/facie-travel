@@ -66,13 +66,16 @@ const CATEGORY_ICONS: Record<ScheduleCategory, LucideIcon> = {
   downtime: Coffee,
 };
 
-const CATEGORY_LABELS: Record<ScheduleCategory, string> = {
-  food: "Food & Drink",
-  sightseeing: "Sightseeing",
-  activity: "Activity",
-  transport: "Transit",
-  stay: "Stay",
-  downtime: "Free Time",
+const CATEGORY_KEYS: Record<
+  ScheduleCategory,
+  "catFood" | "catSightseeing" | "catActivity" | "catTransport" | "catStay" | "catDowntime"
+> = {
+  food: "catFood",
+  sightseeing: "catSightseeing",
+  activity: "catActivity",
+  transport: "catTransport",
+  stay: "catStay",
+  downtime: "catDowntime",
 };
 
 function ActivityOverflowMenu({
@@ -256,7 +259,7 @@ function ScheduleDayPickerMenu({
                 }`}
               >
                 <span className="truncate">
-                  Day {d.day} · {d.dateLabel}
+                  {t("dayNumber", { day: d.day })} · {d.dateLabel}
                 </span>
                 {isCurrent && <Check className="w-3.5 h-3.5 shrink-0 text-primary" aria-hidden="true" />}
               </button>
@@ -429,7 +432,7 @@ export function ScheduleActivityCard({
                   {activity.time}
                 </span>
               )}
-              <span>{CATEGORY_LABELS[category]}</span>
+              <span>{t(CATEGORY_KEYS[category])}</span>
               {activity.estimatedCostPerPerson !== undefined && (
                 <span className="font-semibold text-on-surface tabular-nums">
                   ~{activity.estimatedCostPerPerson} {currency}/pp
@@ -443,7 +446,7 @@ export function ScheduleActivityCard({
               )}
               {creatorLabel && (
                 <span className="text-on-surface-variant/80">
-                  {t("byAuthor", { name: creatorLabel })}
+                  {creatorLabel === "You" ? t("byYou") : t("byAuthor", { name: creatorLabel })}
                 </span>
               )}
               {safeHref && (

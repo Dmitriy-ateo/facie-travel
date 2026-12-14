@@ -48,10 +48,10 @@ export function BookingKpiStrip({
           </span>
           <div>
             <span className="font-display font-bold text-on-surface">
-              {bookingsCount} {bookingsCount === 1 ? "confirmed booking" : "confirmed bookings"}
+              {t("confirmedBookingsCount", { count: bookingsCount })}
             </span>
             <span className="text-on-surface-variant ml-1.5">
-              · {bookingsCount} {bookingsCount === 1 ? "voucher" : "vouchers"} offline-ready
+              · {t("vouchersOfflineReady", { count: bookingsCount })}
             </span>
           </div>
         </div>
@@ -80,10 +80,10 @@ export function BookingKpiStrip({
         />
         {hasCancelDate ? (
           <span className="font-semibold text-on-surface">
-            Free refund until {stay?.freeCancellationUntil}
+            {t("freeRefundUntil", { date: stay?.freeCancellationUntil ?? "" })}
             {typeof daysLeft === "number" && daysLeft > 0 ? (
               <span className="text-warning-ochre ml-1">
-                ({daysLeft} {daysLeft === 1 ? "day" : "days"} left)
+                ({t("daysLeft", { count: daysLeft })})
               </span>
             ) : null}
           </span>
@@ -110,6 +110,7 @@ function StayPolicyBar({
   freeCancellationUntil?: string;
   affiliateDealId?: string;
 }) {
+  const t = useTranslations("bookings");
   if (!freeCancellationUntil && !affiliateDealId) return null;
   return (
     <div className="px-3.5 py-2.5 rounded-xl bg-surface-container-low flex items-center justify-between flex-wrap gap-2">
@@ -119,15 +120,15 @@ function StayPolicyBar({
             <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
           </div>
           <div className="text-xs">
-            <span className="font-semibold text-on-surface">Free cancellation</span>
+            <span className="font-semibold text-on-surface">{t("freeCancellation")}</span>
             <span className="text-on-surface-variant ml-1.5">
-              · 100% refund eligible through {freeCancellationUntil}
+              · {t("fullRefundThrough", { date: freeCancellationUntil })}
             </span>
           </div>
         </div>
       ) : (
         <span className="text-xs text-on-surface-variant">
-          Check partner confirmation for cancellation terms
+          {t("checkPartnerCancelTerms")}
         </span>
       )}
       {affiliateDealId && (
@@ -137,7 +138,7 @@ function StayPolicyBar({
           rel="noopener noreferrer"
           className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
         >
-          Open Partner Listing <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+          {t("openPartnerListing")} <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
         </a>
       )}
     </div>
@@ -254,7 +255,7 @@ export function PrimaryStayCard({
             </span>
             {voteCount > 0 && (
               <span className="px-2.5 py-0.5 rounded-full bg-surface-sandstone/95 text-on-surface text-[10px] font-semibold">
-                {voteCount} {voteCount === 1 ? "group vote" : "group votes"}
+                {t("groupVotesCount", { count: voteCount })}
               </span>
             )}
           </div>

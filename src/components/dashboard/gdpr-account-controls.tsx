@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AlertTriangle, Download, Loader2, ShieldCheck, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { useFacieAuth } from "@/lib/auth-state";
 import { openCookieSettings } from "@/lib/cookie-consent";
@@ -39,6 +40,10 @@ function clearLocalFacieKeys(): void {
 
 export function GdprAccountControls() {
   const router = useRouter();
+  const t = useTranslations("settings");
+  const tCommon = useTranslations("common");
+  const tAuth = useTranslations("auth");
+  const tLegal = useTranslations("legal");
   const { exportMyData, deleteMyAccount } = useFacieStore();
   const { signOut } = useFacieAuth();
   const [exporting, setExporting] = useState(false);
@@ -56,7 +61,7 @@ export function GdprAccountControls() {
       const dateTag = new Date().toISOString().slice(0, 10);
       triggerJsonDownload(data, `facie-data-export-${dateTag}.json`);
     } catch (err) {
-      setExportError(formatActionError(err, "Could not export your data right now."));
+      setExportError(formatActionError(err, t("gdprExportError")));
     } finally {
       setExporting(false);
     }
@@ -78,7 +83,7 @@ export function GdprAccountControls() {
       setDeleteOpen(false);
       router.push("/");
     } catch (err) {
-      setDeleteError(formatActionError(err, "Could not delete your account right now."));
+      setDeleteError(formatActionError(err, t("gdprDeleteError")));
       setDeleting(false);
     }
   };
@@ -95,10 +100,10 @@ export function GdprAccountControls() {
           </div>
           <div>
             <h2 className="font-display text-base font-bold text-on-surface">
-              Data &amp; Privacy (GDPR)
+              {t("gdprTitle")}
             </h2>
             <p className="text-xs text-on-surface-variant mt-0.5">
-              Download a portable JSON copy of your data or permanently delete your account.
+              {t("gdprBody")}
             </p>
           </div>
         </div>
@@ -122,7 +127,7 @@ export function GdprAccountControls() {
           ) : (
             <Download className="w-3.5 h-3.5 text-primary" />
           )}
-          <span>{exporting ? "Preparing export..." : "Download my data (JSON)"}</span>
+          <span>{exporting ? t("gdprPreparingExport") : t("gdprDownloadData")}</span>
         </button>
 
         <button
@@ -135,26 +140,26 @@ export function GdprAccountControls() {
           className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl ring-1 ring-error/35 bg-error/5 text-xs font-semibold text-error hover:bg-error/10 transition-colors"
         >
           <Trash2 className="w-3.5 h-3.5" />
-          <span>Delete my account</span>
+          <span>{t("gdprDeleteAccount")}</span>
         </button>
       </div>
 
       <div className="flex items-center gap-4 flex-wrap pt-2 border-t border-border-stone/40 text-xs text-on-surface-variant">
         <Link href="/privacy" className="hover:text-on-surface hover:underline">
-          Privacy Policy
+          {tAuth("privacyPolicy")}
         </Link>
         <Link href="/terms" className="hover:text-on-surface hover:underline">
-          Terms of Use
+          {tAuth("termsOfUse")}
         </Link>
         <Link href="/imprint" className="hover:text-on-surface hover:underline">
-          Legal Notice
+          {tLegal("legalNotice")}
         </Link>
         <button
           type="button"
           onClick={openCookieSettings}
           className="hover:text-on-surface hover:underline cursor-pointer"
         >
-          Cookie Settings
+          {t("cookieSettings")}
         </button>
       </div>
 
@@ -163,18 +168,18 @@ export function GdprAccountControls() {
         onClose={() => {
           if (!deleting) setDeleteOpen(false);
         }}
-        title="Permanently Delete Account"
-        subtitle="This removes your login, private budgets, and solo trips."
+        title={t("gdprModalTitle")}
+        subtitle={t("gdprModalSubtitle")}
       >
         <form onSubmit={(e) => void handleDelete(e)} className="space-y-4">
           <div className="rounded-xl bg-error/8 ring-1 ring-error/25 p-3.5 flex items-start gap-2.5 text-xs text-on-surface-variant leading-relaxed">
             <AlertTriangle className="w-4 h-4 text-error shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <p className="font-semibold text-on-surface">What gets deleted vs. anonymized:</p>
+              <p className="font-semibold text-on-surface">{t("gdprModalListHeader")}</p>
               <ul className="list-disc pl-4 space-y-0.5">
-                <li>Your account, OTP login credentials, active sessions, and private budgets are permanently erased.</li>
-                <li>Solo trips where you are the only participant are permanently deleted.</li>
-                <li>In shared crew trips, your identity is anonymized to &ldquo;Deleted user&rdquo; so your friends&apos; expense splits stay intact.</li>
+                <li>{t("gdprModalBullet1")}</li>
+                <li>{t("gdprModalBullet2")}</li>
+                <li>{t("gdprModalBullet3")}</li>
               </ul>
             </div>
           </div>
@@ -184,7 +189,9 @@ export function GdprAccountControls() {
               htmlFor="confirm-delete-account"
               className="text-xs font-semibold text-on-surface block mb-1.5"
             >
-              Type <span className="font-mono font-bold text-error">DELETE</span> to confirm
+              {t("gdprTypeDeletePrefix")}{" "}
+              <span className="font-mono font-bold text-error">DELETE</span>{" "}
+              {t("gdprTypeDeleteSuffix")}
             </label>
             <input
               id="confirm-delete-account"
@@ -210,7 +217,7 @@ export function GdprAccountControls() {
               onClick={() => setDeleteOpen(false)}
               className="px-4 py-2 rounded-xl ring-1 ring-border-stone text-xs font-semibold text-on-surface hover:bg-surface-sandstone disabled:opacity-50"
             >
-              Cancel
+              {tCommon("cancel")}
             </button>
             <button
               type="submit"
@@ -218,7 +225,7 @@ export function GdprAccountControls() {
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-error text-white text-xs font-semibold hover:opacity-90 disabled:opacity-40"
             >
               {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-              <span>{deleting ? "Deleting..." : "Delete Permanently"}</span>
+              <span>{deleting ? t("gdprDeleting") : t("gdprDeletePermanently")}</span>
             </button>
           </div>
         </form>

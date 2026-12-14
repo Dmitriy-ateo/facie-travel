@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
   BedDouble,
@@ -53,11 +54,11 @@ interface ScheduleDayCardProps {
 
 const PERIOD_META: Record<
   HourlyTimelineBucket["period"],
-  { label: string; icon: typeof Sun }
+  { key: "periodMorning" | "periodAfternoon" | "periodEvening"; icon: typeof Sun }
 > = {
-  morning: { label: "Morning", icon: Sun },
-  afternoon: { label: "Afternoon", icon: Sunset },
-  evening: { label: "Evening", icon: Moon },
+  morning: { key: "periodMorning", icon: Sun },
+  afternoon: { key: "periodAfternoon", icon: Sunset },
+  evening: { key: "periodEvening", icon: Moon },
 };
 
 function DayCardHeader({
@@ -79,6 +80,9 @@ function DayCardHeader({
   onAddStop: () => void;
   onUpdateDayMeta: (patch: { title?: string; locationTag?: string }) => void;
 }) {
+  const t = useTranslations("schedule");
+  const tCommon = useTranslations("common");
+  const tNav = useTranslations("nav");
   const [editingMeta, setEditingMeta] = useState(false);
   const [titleDraft, setTitleDraft] = useState(day.title);
   const [locDraft, setLocDraft] = useState(day.locationTag);
@@ -102,7 +106,7 @@ function DayCardHeader({
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-lowest ring-1 ring-border-stone/70 text-xs font-semibold text-on-surface-variant hover:text-on-surface shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            Overview
+            {tNav("overview")}
           </button>
         )}
 
@@ -111,7 +115,7 @@ function DayCardHeader({
             isIdeasBacklog ? "bg-surface-container-highest text-on-surface" : "bg-primary text-white"
           }`}
         >
-          {isIdeasBacklog ? "IDEAS" : `DAY ${day.day}`}
+          {isIdeasBacklog ? t("ideasBadge") : t("dayBadge", { day: day.day })}
         </span>
 
         {editingMeta ? (
@@ -134,7 +138,7 @@ function DayCardHeader({
               type="submit"
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary text-white text-xs font-semibold"
             >
-              <Check className="w-3.5 h-3.5" /> Save
+              <Check className="w-3.5 h-3.5" /> {tCommon("save")}
             </button>
             <button
               type="button"
@@ -146,14 +150,14 @@ function DayCardHeader({
               aria-label="Cancel edit"
               className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-lowest ring-1 ring-border-stone/70 text-xs font-semibold text-on-surface-variant hover:text-on-surface"
             >
-              <X className="w-3.5 h-3.5" /> Cancel
+              <X className="w-3.5 h-3.5" /> {tCommon("cancel")}
             </button>
           </form>
         ) : (
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[11px] font-semibold text-on-surface-variant">
-                {day.dateLabel}
+                {isIdeasBacklog ? t("flexibleBacklog") : day.dateLabel}
               </span>
               {!isIdeasBacklog && hasDistinctDayLocation(day) && (
                 <span className="inline-flex items-center gap-1 text-[11px] text-tertiary font-semibold">
@@ -167,7 +171,7 @@ function DayCardHeader({
             </div>
             <div className="flex items-center gap-1.5">
               <h3 className="font-display text-sm sm:text-base font-bold text-on-surface truncate">
-                {day.title}
+                {isIdeasBacklog ? t("unscheduledIdeas") : day.title}
               </h3>
               {allowMetaEdit && (
                 <button
@@ -197,7 +201,7 @@ function DayCardHeader({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/70 text-xs font-semibold text-secondary hover:bg-surface-container-high transition-colors"
           >
             <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
-            Day Route
+            {t("dayRoute")}
           </a>
         )}
         <button
@@ -206,7 +210,7 @@ function DayCardHeader({
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold transition-colors"
         >
           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-          Add Stop
+          {t("addStop")}
         </button>
       </div>
     </header>
@@ -220,7 +224,8 @@ function PeriodDividerRow({
   period: HourlyTimelineBucket["period"];
   showConnector: boolean;
 }) {
-  const { label, icon: Icon } = PERIOD_META[period];
+  const t = useTranslations("schedule");
+  const { key, icon: Icon } = PERIOD_META[period];
   return (
     <div className="flex items-stretch gap-2 sm:gap-3">
       <span className="w-12 sm:w-14 shrink-0" aria-hidden="true" />
@@ -230,7 +235,7 @@ function PeriodDividerRow({
       <div className="flex-1 min-w-0 flex items-center gap-2 pt-2 pb-1">
         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-sandstone/75 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant shrink-0">
           <Icon className="w-3 h-3 text-primary" aria-hidden="true" />
-          {label}
+          {t(key)}
         </span>
         <span className="h-px flex-1 bg-border-stone/45" aria-hidden="true" />
       </div>
@@ -249,6 +254,7 @@ function DayHourlyRow({
   renderActivity: (act: ItineraryActivity, canMoveUp: boolean, canMoveDown: boolean) => ReactNode;
   onAddAtHour: (hourLabel: string) => void;
 }) {
+  const t = useTranslations("schedule");
   const hasStops = bucket.activities.length > 0;
   return (
     <div className="flex items-stretch gap-2 sm:gap-3">
@@ -295,7 +301,7 @@ function DayHourlyRow({
               className="self-start inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold text-on-surface-variant hover:text-primary hover:bg-primary/10 transition-colors"
             >
               <Plus className="w-3 h-3" aria-hidden="true" />
-              Add another at {bucket.label}
+              {t("addAnotherAt", { time: bucket.label })}
             </button>
           </div>
         ) : (
@@ -329,6 +335,7 @@ function DayHourlyTimeline({
   renderActivity: (act: ItineraryActivity, canMoveUp: boolean, canMoveDown: boolean) => ReactNode;
   onAddAtHour: (hourLabel: string) => void;
 }) {
+  const t = useTranslations("schedule");
   const { hours, anytime } = buildDayHourlyTimeline(day);
 
   return (
@@ -356,7 +363,7 @@ function DayHourlyTimeline({
         <div className="rounded-xl bg-surface-sandstone/35 p-3.5 ring-1 ring-border-stone/60 flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-              Anytime · Flexible Timing ({anytime.length})
+              {t("anytimeFlexible", { count: anytime.length })}
             </span>
             <button
               type="button"
@@ -364,7 +371,7 @@ function DayHourlyTimeline({
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
             >
               <Plus className="w-3 h-3" aria-hidden="true" />
-              Add Flexible
+              {t("addFlexible")}
             </button>
           </div>
           <div className="flex flex-col gap-2">
@@ -376,7 +383,7 @@ function DayHourlyTimeline({
       ) : (
         <div className="rounded-xl border border-dashed border-border-stone/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-surface-sandstone/20">
           <span className="text-xs text-on-surface-variant">
-            No flexible stops yet — add an untimed stop for this day
+            {t("noFlexibleStops")}
           </span>
           <button
             type="button"
@@ -384,7 +391,7 @@ function DayHourlyTimeline({
             className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline shrink-0"
           >
             <Plus className="w-3 h-3" aria-hidden="true" />
-            Add Flexible
+            {t("addFlexible")}
           </button>
         </div>
       )}
@@ -410,6 +417,7 @@ export function ScheduleDayCard({
   onToggleLock,
   onUpdateDayMeta,
 }: ScheduleDayCardProps) {
+  const t = useTranslations("schedule");
   const isIdeasBacklog = day.day === 0;
   const allowMetaEdit = canEditDayMeta(isOrganizer) && !isIdeasBacklog;
   const mapsUrl = isIdeasBacklog ? null : buildDayGoogleMapsUrl(day);
@@ -476,8 +484,7 @@ export function ScheduleDayCard({
         {isIdeasBacklog ? (
           day.activities.length === 0 ? (
             <p className="text-xs text-on-surface-variant py-1">
-              No unscheduled ideas yet. Drop restaurants, markets, or backup spots here before
-              assigning them to a specific day.
+              {t("noIdeasYet")}
             </p>
           ) : (
             <div className="flex flex-col gap-2.5">

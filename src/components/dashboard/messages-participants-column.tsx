@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   ArrowUpRight,
   CalendarDays,
@@ -37,6 +38,8 @@ function CompactParticipantCard({
   currency: string;
   votedName?: string;
 }) {
+  const tPart = useTranslations("participants");
+  const tExp = useTranslations("expenses");
   const isDeparted = member.leftAt !== undefined;
   return (
     <div
@@ -57,17 +60,17 @@ function CompactParticipantCard({
             <span className="text-xs font-bold text-on-surface truncate">{member.name}</span>
             {isSelf && (
               <span className="px-1.5 py-0.5 rounded-full bg-surface-sandstone text-on-surface-variant text-[9px] font-semibold">
-                You
+                {tExp("youBadge")}
               </span>
             )}
             {member.role === "organizer" && (
               <span className="px-1.5 py-0.5 rounded-full bg-primary-fixed/80 text-primary text-[9px] font-bold">
-                Host
+                {tPart("hostBadge")}
               </span>
             )}
             {isDeparted && (
               <span className="px-1.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[9px] font-semibold">
-                Departed
+                {tPart("departedBadge")}
               </span>
             )}
           </div>
@@ -75,10 +78,10 @@ function CompactParticipantCard({
             <Lock className="w-2.5 h-2.5 text-secondary shrink-0" />
             <span>
               {member.budgetVisibility === "self" && typeof member.budgetMaxPrivate === "number"
-                ? `Your cap: ${formatCurrencyAmount(member.budgetMaxPrivate, currency)}`
+                ? tPart("yourCap", { amount: formatCurrencyAmount(member.budgetMaxPrivate, currency) })
                 : member.quizCompleted
-                  ? "Private budget set"
-                  : "Onboarding pending"}
+                  ? tPart("privateBudgetSet")
+                  : tPart("onboardingPending")}
             </span>
           </div>
         </div>
@@ -116,6 +119,9 @@ export function MessagesParticipantsColumn({
   currentUser: ViewerIdentity;
   onCloseDrawer?: () => void;
 }) {
+  const t = useTranslations("messages");
+  const tPart = useTranslations("participants");
+  const tDash = useTranslations("dashboard");
   const [copiedInvite, setCopiedInvite] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
@@ -156,7 +162,7 @@ export function MessagesParticipantsColumn({
         <div className="flex items-center gap-2 min-w-0">
           <Users className="w-4 h-4 text-primary shrink-0" />
           <h2 className="font-display text-sm font-bold text-on-surface truncate">
-            Participants
+            {tPart("title")}
           </h2>
           <span className="px-2 py-0.5 rounded-full bg-surface-sandstone text-on-surface-variant text-[10px] font-bold tabular-nums">
             {summary.joinedCount}/{summary.targetSize}
@@ -185,15 +191,15 @@ export function MessagesParticipantsColumn({
           <div className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
             <Wallet className="w-3.5 h-3.5 text-primary shrink-0" />
             <span className="font-semibold text-on-surface tabular-nums">
-              ≤ {summary.budgetLabel}/pp
+              ≤ {summary.budgetLabel}{tDash("perPerson")}
             </span>
-            <span className="truncate">· group budget</span>
+            <span className="truncate">· {t("groupBudget")}</span>
           </div>
           <Link
             href={roomHref}
             className="mt-0.5 w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-surface-sandstone/75 hover:bg-surface-sandstone text-on-surface text-xs font-semibold transition-colors"
           >
-            <span>Open trip room</span>
+            <span>{tDash("openTripRoom")}</span>
             <ArrowUpRight className="w-3.5 h-3.5 text-primary" />
           </Link>
         </div>
@@ -202,13 +208,13 @@ export function MessagesParticipantsColumn({
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between px-0.5">
             <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-              In this room
+              {t("inThisRoom")}
             </span>
             <Link
               href={`${roomHref}/participants`}
               className="text-[11px] font-semibold text-primary hover:underline"
             >
-              Details
+              {t("details")}
             </Link>
           </div>
 
@@ -237,7 +243,7 @@ export function MessagesParticipantsColumn({
                   </div>
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-on-surface">
-                      Waiting on {summary.missingCount} more
+                      {t("waitingMore", { count: summary.missingCount })}
                     </div>
                     <div className="text-[10px] text-on-surface-variant font-mono truncate">
                       {inviteUrl.replace(/^https?:\/\//, "")}
@@ -258,7 +264,7 @@ export function MessagesParticipantsColumn({
                   ) : (
                     <Link2 className="w-3.5 h-3.5" />
                   )}
-                  <span>{copiedInvite ? "Invite link copied!" : "Copy invite link"}</span>
+                  <span>{copiedInvite ? tPart("inviteCopied") : tDash("copyInviteLink")}</span>
                 </button>
               </div>
             )}
@@ -274,8 +280,7 @@ export function MessagesParticipantsColumn({
             <div className="min-w-0">
               <div className="text-xs font-bold text-on-surface">Facie AI · @facie</div>
               <p className="text-[11px] text-on-surface-variant leading-relaxed mt-0.5">
-                Stays quiet until mentioned. Type <span className="font-semibold">@facie</span> for
-                suggestions or spending splits.
+                {t("aiTeammateBody")}
               </p>
             </div>
           </div>

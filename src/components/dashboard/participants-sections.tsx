@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   CalendarDays,
   Car,
@@ -28,6 +29,8 @@ export function ParticipantRow({
   currency: string;
   destinationNamesById: Map<string, string>;
 }) {
+  const t = useTranslations("participants");
+  const tExp = useTranslations("expenses");
   const votedNames = member.votedDestinationIds
     .map((id) => destinationNamesById.get(id))
     .filter((name): name is string => Boolean(name));
@@ -55,22 +58,22 @@ export function ParticipantRow({
             </span>
             {isSelf && (
               <span className="px-2 py-0.5 rounded-full bg-surface-sandstone text-on-surface-variant text-[10px] font-semibold">
-                You
+                {tExp("youBadge")}
               </span>
             )}
             {member.role === "organizer" && (
               <span className="px-2 py-0.5 rounded-full bg-primary-fixed/80 text-primary text-[10px] font-bold">
-                Host
+                {t("hostBadge")}
               </span>
             )}
             {isDeparted && (
               <span className="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[10px] font-semibold">
-                Departed
+                {t("departedBadge")}
               </span>
             )}
             {member.departureCity && (
               <span className="text-[11px] text-on-surface-variant truncate">
-                · from {member.departureCity}
+                · {t("fromCity", { city: member.departureCity })}
               </span>
             )}
           </div>
@@ -108,7 +111,7 @@ export function ParticipantRow({
             {member.isDriver && (
               <span className="inline-flex items-center gap-1 text-on-surface font-medium">
                 <Car className="w-3 h-3 text-primary shrink-0" />
-                Driver
+                {t("driverBadge")}
               </span>
             )}
           </div>
@@ -118,29 +121,29 @@ export function ParticipantRow({
       <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1.5 pl-[54px] sm:pl-0 shrink-0">
         {member.depositPaid > 0 && (
           <span className="px-2.5 py-0.5 rounded-full bg-secondary-container/70 text-on-secondary-container text-[11px] font-semibold tabular-nums whitespace-nowrap">
-            Paid {formatCurrencyAmount(member.depositPaid, currency)}
+            {t("paidDeposit", { amount: formatCurrencyAmount(member.depositPaid, currency) })}
           </span>
         )}
 
         {member.budgetVisibility === "self" && typeof member.budgetMaxPrivate === "number" ? (
           <span
-            title="Only visible to you and Facie AI"
+            title={t("onlyVisibleToYou")}
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-sandstone/75 text-[11px] text-on-surface font-semibold tabular-nums whitespace-nowrap"
           >
             <Lock className="w-3 h-3 text-secondary shrink-0" />
-            <span>Your cap: {formatCurrencyAmount(member.budgetMaxPrivate, currency)}</span>
+            <span>{t("yourCap", { amount: formatCurrencyAmount(member.budgetMaxPrivate, currency) })}</span>
           </span>
         ) : (
           <span
             title={
               member.quizCompleted
-                ? "Individual budget ceilings stay strictly private (Self + AI only)"
-                : "Traveler has not submitted preferences yet"
+                ? t("privateBudgetTooltip")
+                : t("onboardingPendingTooltip")
             }
             className="inline-flex items-center gap-1 text-[11px] text-on-surface-variant font-medium whitespace-nowrap"
           >
             <Lock className="w-3 h-3 text-secondary shrink-0" />
-            <span>{member.quizCompleted ? "Private budget set" : "Onboarding pending"}</span>
+            <span>{member.quizCompleted ? t("privateBudgetSet") : t("onboardingPending")}</span>
           </span>
         )}
       </div>
@@ -159,6 +162,9 @@ export function PendingInviteRow({
   copiedInvite: boolean;
   onCopyInvite: () => void;
 }) {
+  const t = useTranslations("participants");
+  const tDash = useTranslations("dashboard");
+  const tNav = useTranslations("nav");
   const shortDisplay = inviteUrl.replace(/^https?:\/\//, "");
   return (
     <div className="p-4 sm:px-5 bg-surface-sandstone/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -168,10 +174,10 @@ export function PendingInviteRow({
         </div>
         <div className="min-w-0">
           <div className="text-xs sm:text-sm font-semibold text-on-surface">
-            Waiting on {missingCount} more {missingCount === 1 ? "friend" : "friends"}
+            {t("waitingOnFriends", { count: missingCount })}
           </div>
           <p className="text-[11px] text-on-surface-variant truncate">
-            Share your 60-second link so they can add dates, picks, and a private budget.
+            {t("shareInviteHint")}
           </p>
         </div>
       </div>
@@ -190,7 +196,7 @@ export function PendingInviteRow({
           }`}
         >
           {copiedInvite ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
-          <span>{copiedInvite ? "Copied!" : "Copy invite"}</span>
+          <span>{copiedInvite ? tNav("copiedBang") : tDash("copyInvite")}</span>
         </button>
       </div>
     </div>
@@ -198,15 +204,17 @@ export function PendingInviteRow({
 }
 
 export function GroupAlignmentCard({ summary }: { summary: ParticipantsPageSummary }) {
+  const t = useTranslations("participants");
+  const tDash = useTranslations("dashboard");
   return (
     <section
       aria-label="Group alignment summary"
       className="rounded-2xl bg-surface-container-lowest p-5 shadow-xs ring-1 ring-border-stone/50 flex flex-col gap-5"
     >
       <div>
-        <h2 className="font-display text-base font-bold text-on-surface">Group alignment</h2>
+        <h2 className="font-display text-base font-bold text-on-surface">{t("groupAlignment")}</h2>
         <p className="text-xs text-on-surface-variant mt-0.5">
-          Where everyone overlaps on dates, destinations, budget, and trip style.
+          {t("groupAlignmentSubtitle")}
         </p>
       </div>
 
@@ -217,7 +225,7 @@ export function GroupAlignmentCard({ summary }: { summary: ParticipantsPageSumma
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-on-surface">
                 <CalendarDays className="w-3.5 h-3.5 text-secondary" />
-                <span>Candidate dates</span>
+                <span>{t("candidateDates")}</span>
               </div>
               <div className="flex flex-col gap-2">
                 {summary.windows.map((win) => (
@@ -228,7 +236,7 @@ export function GroupAlignmentCard({ summary }: { summary: ParticipantsPageSumma
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="font-semibold text-on-surface">{win.label}</span>
                       <span className="text-[11px] font-semibold text-secondary tabular-nums whitespace-nowrap">
-                        {win.availableCount} of {win.targetSize} available
+                        {t("availableOfTotal", { available: win.availableCount, total: win.targetSize })}
                       </span>
                     </div>
                     <div className="h-1.5 w-full rounded-full bg-surface-sandstone overflow-hidden">
@@ -247,7 +255,7 @@ export function GroupAlignmentCard({ summary }: { summary: ParticipantsPageSumma
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-on-surface">
                 <MapPin className="w-3.5 h-3.5 text-primary" />
-                <span>Destination votes</span>
+                <span>{t("destinationVotes")}</span>
               </div>
               <div className="flex flex-col gap-1.5">
                 {summary.destinations.map((dest) => (
@@ -266,7 +274,7 @@ export function GroupAlignmentCard({ summary }: { summary: ParticipantsPageSumma
                       </span>
                     </div>
                     <span className="text-[11px] font-semibold text-secondary tabular-nums whitespace-nowrap shrink-0">
-                      {dest.votes} {dest.votes === 1 ? "vote" : "votes"}
+                      {tDash("votesCount", { count: dest.votes })}
                     </span>
                   </div>
                 ))}
@@ -281,22 +289,22 @@ export function GroupAlignmentCard({ summary }: { summary: ParticipantsPageSumma
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-on-surface">
                 <Wallet className="w-3.5 h-3.5 text-primary" />
-                <span>Group budget target</span>
+                <span>{t("groupBudgetTarget")}</span>
               </span>
               <span className="font-display text-sm font-bold text-on-surface tabular-nums whitespace-nowrap">
                 ≤ {summary.budgetLabel}
-                <span className="text-[11px] font-normal text-on-surface-variant">/pp</span>
+                <span className="text-[11px] font-normal text-on-surface-variant">{tDash("perPerson")}</span>
               </span>
             </div>
             <p className="text-[11px] text-on-surface-variant leading-relaxed">
-              Anchored to keep the trip comfortable for everyone. Individual ceilings stay private.
+              {t("groupBudgetAnchoredNote")}
             </p>
           </div>
 
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-on-surface">
               <Sparkles className="w-3.5 h-3.5 text-secondary" />
-              <span>Travel vibe</span>
+              <span>{t("travelVibe")}</span>
             </div>
             {summary.vibes.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
@@ -311,7 +319,7 @@ export function GroupAlignmentCard({ summary }: { summary: ParticipantsPageSumma
               </div>
             ) : (
               <p className="text-xs text-on-surface-variant">
-                Vibe preferences will appear as friends join.
+                {t("vibesEmptyHint")}
               </p>
             )}
           </div>
@@ -319,7 +327,7 @@ export function GroupAlignmentCard({ summary }: { summary: ParticipantsPageSumma
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-on-surface">
               <Leaf className="w-3.5 h-3.5 text-warning-ochre" />
-              <span>Dietary notes</span>
+              <span>{t("dietaryNotes")}</span>
             </div>
             {summary.dietaryNotes.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
@@ -333,7 +341,7 @@ export function GroupAlignmentCard({ summary }: { summary: ParticipantsPageSumma
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-on-surface-variant">No dietary restrictions noted yet.</p>
+              <p className="text-xs text-on-surface-variant">{t("dietaryEmptyHint")}</p>
             )}
           </div>
         </div>

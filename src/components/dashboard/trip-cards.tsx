@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Archive,
   ArchiveRestore,
@@ -50,6 +51,8 @@ export function ActiveTripCard({
   onDelete?: (slug: string) => void;
   onArchive?: (slug: string) => void;
 }) {
+  const t = useTranslations("dashboard");
+  const tCommon = useTranslations("common");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [copiedInvite, setCopiedInvite] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
@@ -66,7 +69,12 @@ export function ActiveTripCard({
   const isBooked = trip.status === "booked" && openVotes === 0;
   const canDelete = Boolean(onDelete && DELETABLE_PLANNING_STATUSES.has(trip.status));
 
-  const { hostLabel, participants } = resolveHostDisplay(trip, currentUser);
+  const { isSelfHost, hostLabel, participants } = resolveHostDisplay(trip, currentUser);
+  const localizedHostLabel = isSelfHost
+    ? t("hostedByYou")
+    : hostLabel.startsWith("Host: ")
+      ? t("hostedBy", { name: hostLabel.slice(6) })
+      : t("groupTrip");
   const nextStep = pickTripNextStep(trip);
   const coverGradient = pickCoverGradient(trip.slug, trip.coverGradient);
   const dateLine = formatTripDateLine(trip.dateRangeLabel, trip.nightsCount);
@@ -107,8 +115,8 @@ export function ActiveTripCard({
               <span className="w-2 h-2 rounded-full bg-warning-ochre" />
             )}
             {isBooked
-              ? "Booked & Confirmed"
-              : `Planning · ${joinedCount} of ${trip.expectedGroupSize} joined`}
+              ? t("bookedAndConfirmed")
+              : t("planningJoined", { joined: joinedCount, total: trip.expectedGroupSize })}
           </span>
 
           <TripCardOverflowMenu
@@ -162,18 +170,17 @@ export function ActiveTripCard({
               </div>
               <div className="min-w-0">
                 <div className="font-display text-sm font-semibold text-on-surface truncate">
-                  {trip.expectedGroupSize}{" "}
-                  {trip.expectedGroupSize === 1 ? "Traveler" : "Travelers"}
+                  {tCommon("travelersCount", { count: trip.expectedGroupSize })}
                 </div>
-                <div className="text-[11px] text-on-surface-variant truncate">{hostLabel}</div>
+                <div className="text-[11px] text-on-surface-variant truncate">{localizedHostLabel}</div>
               </div>
             </div>
 
             <div className="text-right shrink-0">
-              <span className="text-[11px] text-on-surface-variant block">Budget target</span>
+              <span className="text-[11px] text-on-surface-variant block">{t("budgetTarget")}</span>
               <span className="font-display text-sm font-bold text-on-surface tabular-nums">
                 ≤ {budgetLabel}
-                <span className="text-[11px] font-normal text-on-surface-variant">/pp</span>
+                <span className="text-[11px] font-normal text-on-surface-variant">{t("perPerson")}</span>
               </span>
             </div>
           </div>
@@ -189,14 +196,14 @@ export function ActiveTripCard({
         <div className="flex flex-col gap-2 pt-1">
           {confirmingDelete && canDelete ? (
             <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-error-container/30 border border-error/30 text-xs">
-              <span className="font-semibold text-error">Delete this trip permanently?</span>
+              <span className="font-semibold text-error">{t("deleteTripConfirm")}</span>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setConfirmingDelete(false)}
                   className="px-2.5 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-medium hover:bg-surface-container transition-colors"
                 >
-                  Cancel
+                  {tCommon("cancel")}
                 </button>
                 <button
                   type="button"
@@ -206,7 +213,7 @@ export function ActiveTripCard({
                   }}
                   className="px-2.5 py-1.5 rounded-lg bg-error text-white font-semibold hover:opacity-90 transition-opacity"
                 >
-                  Delete
+                  {tCommon("remove")}
                 </button>
               </div>
             </div>
@@ -215,7 +222,7 @@ export function ActiveTripCard({
               href={roomHref}
               className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary text-white hover:bg-on-primary-fixed-variant transition-colors font-display text-sm font-semibold shadow-xs"
             >
-              <span>Open trip room</span>
+              <span>{t("openTripRoom")}</span>
               <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
           )}
@@ -226,6 +233,7 @@ export function ActiveTripCard({
 }
 
 export function PlanNextTripCard() {
+  const t = useTranslations("dashboard");
   return (
     <Link
       href="/"
@@ -235,14 +243,14 @@ export function PlanNextTripCard() {
         <Plus className="w-5 h-5" />
       </div>
       <div className="space-y-1 max-w-[240px]">
-        <h3 className="font-display text-base font-bold text-on-surface">Plan another trip</h3>
+        <h3 className="font-display text-base font-bold text-on-surface">{t("planAnotherTrip")}</h3>
         <p className="text-xs text-on-surface-variant leading-relaxed">
-          Drop an idea and align dates, places, and private budgets with friends in 60 seconds.
+          {t("planAnotherBody")}
         </p>
       </div>
       <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary group-hover:gap-1.5 transition-all">
         <Compass className="w-3.5 h-3.5" />
-        <span>Start with Facie AI</span>
+        <span>{t("startWithFacieAi")}</span>
         <ArrowRight className="w-3.5 h-3.5" />
       </span>
     </Link>
@@ -258,6 +266,8 @@ export function PastTripCard({
   onArchive?: (slug: string) => void;
   onRestore?: (slug: string) => void;
 }) {
+  const t = useTranslations("dashboard");
+  const tCommon = useTranslations("common");
   const isArchived = trip.status === "archived";
   const coverGradient = pickCoverGradient(trip.slug, trip.coverGradient);
   const dateLine = formatTripDateLine(trip.dateRangeLabel, trip.nightsCount);
@@ -291,7 +301,7 @@ export function PastTripCard({
               ) : (
                 <CheckCircle2 className="w-3.5 h-3.5 text-secondary" />
               )}
-              {isArchived ? "Archived" : "Completed"}
+              {isArchived ? t("statusArchived") : t("statusCompleted")}
             </span>
             {trip.rating && (
               <div className="flex items-center gap-1 text-warning-ochre text-xs font-bold">
@@ -313,15 +323,15 @@ export function PastTripCard({
 
           <div className="grid grid-cols-2 gap-2 px-3 py-2 rounded-xl bg-surface-sandstone/65 text-xs">
             <div>
-              <span className="text-[10px] text-on-surface-variant block">Budget target</span>
+              <span className="text-[10px] text-on-surface-variant block">{t("budgetTarget")}</span>
               <span className="font-display font-bold text-on-surface tabular-nums">
-                {budgetLabel}/pp
+                {budgetLabel}{t("perPerson")}
               </span>
             </div>
             <div>
-              <span className="text-[10px] text-on-surface-variant block">Travelers</span>
+              <span className="text-[10px] text-on-surface-variant block">{t("travelersLabel")}</span>
               <span className="font-display font-bold text-on-surface">
-                {trip.expectedGroupSize} {trip.expectedGroupSize === 1 ? "person" : "people"}
+                {tCommon("travelersCount", { count: trip.expectedGroupSize })}
               </span>
             </div>
           </div>
@@ -339,7 +349,7 @@ export function PastTripCard({
             href={roomHref}
             className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3.5 rounded-xl bg-surface-container-high text-on-surface hover:bg-surface-sandstone transition-colors font-display text-xs sm:text-sm font-semibold"
           >
-            <span>View trip recap</span>
+            <span>{t("viewTripRecap")}</span>
             <Receipt className="w-3.5 h-3.5" />
           </Link>
 
@@ -350,7 +360,7 @@ export function PastTripCard({
               className="inline-flex items-center gap-1.5 py-2 px-3 rounded-xl bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors text-xs font-semibold"
             >
               <Archive className="w-3.5 h-3.5" />
-              <span>Archive</span>
+              <span>{t("archiveAction")}</span>
             </button>
           )}
 
@@ -361,7 +371,7 @@ export function PastTripCard({
               className="inline-flex items-center gap-1.5 py-2 px-3 rounded-xl bg-secondary-container text-on-secondary-container hover:opacity-90 transition-opacity text-xs font-semibold"
             >
               <ArchiveRestore className="w-3.5 h-3.5" />
-              <span>Restore</span>
+              <span>{t("restoreAction")}</span>
             </button>
           )}
         </div>

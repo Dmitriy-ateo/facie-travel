@@ -11,7 +11,6 @@ import {
 } from "@/components/dashboard/trip-cards";
 import { triggerBrowserDownload } from "@/lib/client-download";
 import { useFacieStore } from "@/lib/store";
-import { buildTripsOverviewSubtitle } from "@/lib/trip-card-display";
 
 type TripTab = "active" | "past" | "archived";
 
@@ -117,10 +116,26 @@ export default function DashboardHomePage() {
     );
   }, [tab, activeTripsAll, pastTripsAll, archivedTripsAll, query]);
 
-  const overviewSubtitle = useMemo(
-    () => buildTripsOverviewSubtitle(activeTripsAll),
-    [activeTripsAll]
-  );
+  const overviewSubtitle = useMemo(() => {
+    if (activeTripsAll.length === 0) return t("subtitleEmpty");
+    const openVotes = activeTripsAll.reduce(
+      (sum, item) => sum + item.polls.filter((p) => p.status === "open").length,
+      0
+    );
+    const waitingFriends = activeTripsAll.reduce((sum, item) => {
+      if (item.status === "booked") return sum;
+      const joined = item.participants.filter((p) => p.quizCompleted && !p.leftAt).length;
+      return sum + Math.max(0, item.expectedGroupSize - joined);
+    }, 0);
+    const base = t("activeTripsCount", { count: activeTripsAll.length });
+    const suffix =
+      openVotes > 0
+        ? t("openVotesCount", { count: openVotes })
+        : waitingFriends > 0
+          ? t("waitingFriendsCount", { count: waitingFriends })
+          : t("allCaughtUp");
+    return `${base} · ${suffix}`;
+  }, [activeTripsAll, t]);
 
   const showInlineFilter = trips.length >= 4 || Boolean(query.trim());
   const canExportHistory = (tab === "past" || tab === "archived") && tabTrips.length > 0;

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -44,6 +45,8 @@ function MessagesLoadingSkeleton() {
 }
 
 function EmptyMessagesState() {
+  const t = useTranslations("messages");
+  const tDash = useTranslations("dashboard");
   return (
     <main className="flex-1 flex items-center justify-center p-6 sm:p-10 bg-background">
       <div className="max-w-md w-full rounded-2xl border border-dashed border-border-stone/80 bg-surface-container-lowest p-10 text-center flex flex-col items-center gap-4">
@@ -51,10 +54,9 @@ function EmptyMessagesState() {
           <MessageSquare className="w-6 h-6" />
         </div>
         <div className="space-y-1.5">
-          <h1 className="font-display text-xl font-bold text-on-surface">No trip chats yet</h1>
+          <h1 className="font-display text-xl font-bold text-on-surface">{t("emptyTitle")}</h1>
           <p className="text-sm text-on-surface-variant leading-relaxed">
-            Every trip room gets a live group chat where your crew can plan together and mention{" "}
-            <span className="font-semibold text-secondary">@facie</span> anytime.
+            {t("emptyBody")}
           </p>
         </div>
         <Link
@@ -62,7 +64,7 @@ function EmptyMessagesState() {
           className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-white hover:bg-on-primary-fixed-variant transition-colors font-display text-sm font-semibold shadow-xs"
         >
           <PlusCircle className="w-4 h-4" />
-          <span>Plan your first trip</span>
+          <span>{tDash("planFirstTrip")}</span>
         </Link>
       </div>
     </main>
@@ -70,6 +72,7 @@ function EmptyMessagesState() {
 }
 
 export default function MessagesInboxPage() {
+  const t = useTranslations("messages");
   const {
     trips,
     currentUser,
@@ -184,10 +187,10 @@ export default function MessagesInboxPage() {
             <>
               <Link
                 href={roomHref}
-                title="Open full trip room"
+                title={t("openFullRoom")}
                 className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-lowest ring-1 ring-border-stone/60 text-[11px] font-semibold text-on-surface hover:bg-surface-sandstone/70 transition-colors"
               >
-                <span>Room</span>
+                <span>{t("roomShort")}</span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-primary" />
               </Link>
               <button

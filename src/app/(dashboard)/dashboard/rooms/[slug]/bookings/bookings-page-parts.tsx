@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { ExtraServicesStrip } from "@/components/dashboard/bookings/extra-services-strip";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import {
@@ -63,12 +64,13 @@ export function CancelBookingModal({
   onClose: () => void;
   onConfirm: (bookingId: string) => void;
 }) {
+  const t = useTranslations("bookings");
   return (
     <ModalDialog
       open={Boolean(booking)}
       onClose={onClose}
-      title="Cancel this reservation?"
-      subtitle="It's removed from the plan for the crew. Any shared-ledger entry for it stays untouched."
+      title={t("cancelBookingTitle")}
+      subtitle={t("cancelBookingSubtitle")}
     >
       {booking && (
         <p className="text-xs text-on-surface-variant">
@@ -83,7 +85,7 @@ export function CancelBookingModal({
           onClick={onClose}
           className="px-4 py-2 rounded-lg bg-surface-container text-on-surface text-xs font-semibold"
         >
-          Keep It
+          {t("keepIt")}
         </button>
         <button
           type="button"
@@ -93,7 +95,7 @@ export function CancelBookingModal({
           }}
           className="px-4 py-2 rounded-lg bg-error text-white text-xs font-semibold hover:opacity-90"
         >
-          Cancel Reservation
+          {t("cancelReservation")}
         </button>
       </div>
     </ModalDialog>
@@ -101,12 +103,13 @@ export function CancelBookingModal({
 }
 
 export function BookingsFooter({ destination }: { destination: string }) {
+  const t = useTranslations("bookings");
   return (
     <>
       <ExtraServicesStrip destination={destination} />
 
       <p className="text-[11px] text-on-surface-variant/85 text-center pt-1">
-        Partner links may earn Facie a small commission at no extra cost to you.
+        {t("affiliateDisclaimer")}
       </p>
     </>
   );

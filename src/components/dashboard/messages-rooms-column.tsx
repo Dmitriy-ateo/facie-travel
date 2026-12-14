@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Compass, Search, Vote, X } from "lucide-react";
 import {
   pickCoverGradient,
@@ -11,9 +12,14 @@ import type { TripRoom } from "@/lib/types";
 
 type RoomFilter = "active" | "past";
 
-function formatLastMessagePreview(trip: TripRoom, currentUser: ViewerIdentity): string {
+function formatLastMessagePreview(
+  trip: TripRoom,
+  currentUser: ViewerIdentity,
+  youLabel: string,
+  emptyLabel: string
+): string {
   const last = trip.messages[trip.messages.length - 1];
-  if (!last) return "No messages yet — say hi to your crew";
+  if (!last) return emptyLabel;
 
   const selfId =
     trip.participants.find((p) => p.budgetVisibility === "self")?.userId ?? currentUser.userId;
@@ -21,7 +27,7 @@ function formatLastMessagePreview(trip: TripRoom, currentUser: ViewerIdentity): 
 
   let senderLabel = last.senderName;
   if (isMe) {
-    senderLabel = "You";
+    senderLabel = youLabel;
   } else if (last.senderId === "ai_agent") {
     senderLabel = "Facie";
   } else {
@@ -44,6 +50,9 @@ export function MessagesRoomsColumn({
   currentUser: ViewerIdentity;
   onSelectRoom: (slug: string) => void;
 }) {
+  const t = useTranslations("messages");
+  const tDash = useTranslations("dashboard");
+  const tExp = useTranslations("expenses");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<RoomFilter>("active");
 
@@ -86,7 +95,7 @@ export function MessagesRoomsColumn({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h1 className="font-display text-lg font-bold text-on-surface tracking-tight">
-              Messages
+              {t("title")}
             </h1>
             <span className="px-2 py-0.5 rounded-full bg-surface-sandstone text-on-surface-variant text-[11px] font-bold tabular-nums">
               {trips.length}
@@ -100,13 +109,13 @@ export function MessagesRoomsColumn({
                   key={tab}
                   type="button"
                   onClick={() => setFilter(tab)}
-                  className={`px-2 py-0.5 rounded-md capitalize transition-colors ${
+                  className={`px-2 py-0.5 rounded-md transition-colors ${
                     effectiveFilter === tab
                       ? "bg-surface-container-lowest text-on-surface shadow-2xs"
                       : "text-on-surface-variant hover:text-on-surface"
                   }`}
                 >
-                  {tab}
+                  {tab === "active" ? tDash("tabActive") : tDash("tabPast")}
                 </button>
               ))}
             </div>
@@ -119,8 +128,8 @@ export function MessagesRoomsColumn({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter rooms..."
-            aria-label="Filter trip rooms"
+            placeholder={t("filterPlaceholder")}
+            aria-label={t("filterPlaceholder")}
             className="w-full pl-8.5 pr-7 py-1.5 rounded-xl bg-surface-container-lowest/90 ring-1 ring-border-stone/60 text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
           {query && (
@@ -141,7 +150,9 @@ export function MessagesRoomsColumn({
           <div className="py-12 px-4 text-center flex flex-col items-center gap-2">
             <Compass className="w-5 h-5 text-on-surface-variant/70" />
             <p className="text-xs text-on-surface-variant">
-              {query.trim() ? `No rooms matching "${query.trim()}".` : "No rooms in this list."}
+              {query.trim()
+                ? t("noRoomsMatching", { query: query.trim() })
+                : t("noRoomsInList")}
             </p>
           </div>
         ) : (
@@ -151,7 +162,12 @@ export function MessagesRoomsColumn({
             const openPolls = trip.polls.filter((p) => p.status === "open").length;
             const gradient = pickCoverGradient(trip.slug, trip.coverGradient);
             const isBooked = trip.status === "booked" || trip.status === "settled";
-            const preview = formatLastMessagePreview(trip, currentUser);
+            const preview = formatLastMessagePreview(
+              trip,
+              currentUser,
+              tExp("youBadge"),
+              t("noMessagesYet")
+            );
 
             return (
               <button
@@ -200,13 +216,15 @@ export function MessagesRoomsColumn({
 
                   <div className="flex items-center gap-2 mt-1.5 text-[10px] text-on-surface-variant">
                     <span>
-                      {trip.participants.filter((p) => !p.leftAt).length}/
-                      {Math.max(1, trip.expectedGroupSize)} joined
+                      {t("joinedRatio", {
+                        joined: trip.participants.filter((p) => !p.leftAt).length,
+                        total: Math.max(1, trip.expectedGroupSize),
+                      })}
                     </span>
                     {openPolls > 0 && (
                       <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-warning-ochre/15 text-warning-ochre font-semibold">
                         <Vote className="w-2.5 h-2.5" />
-                        {openPolls} {openPolls === 1 ? "vote" : "votes"}
+                        {tDash("votesCount", { count: openPolls })}
                       </span>
                     )}
                   </div>

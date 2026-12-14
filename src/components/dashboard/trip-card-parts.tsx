@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Archive,
   Bell,
@@ -34,6 +35,7 @@ export function TripCardOverflowMenu({
   onArchive?: () => void;
   onRequestDelete: () => void;
 }) {
+  const t = useTranslations("dashboard");
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -85,7 +87,7 @@ export function TripCardOverflowMenu({
             ) : (
               <Link2 className="w-3.5 h-3.5 text-on-surface-variant shrink-0" />
             )}
-            <span>{copied ? "Invite link copied" : "Copy invite link"}</span>
+            <span>{copied ? t("inviteLinkCopied") : t("copyInviteLink")}</span>
           </button>
 
           {canArchive && onArchive && (
@@ -99,7 +101,7 @@ export function TripCardOverflowMenu({
               className="w-full px-3 py-2 text-left text-xs font-medium hover:bg-surface-sandstone/70 flex items-center gap-2.5 transition-colors"
             >
               <Archive className="w-3.5 h-3.5 text-on-surface-variant shrink-0" />
-              <span>Archive trip</span>
+              <span>{t("archiveTrip")}</span>
             </button>
           )}
 
@@ -116,7 +118,7 @@ export function TripCardOverflowMenu({
                 className="w-full px-3 py-2 text-left text-xs font-medium text-error hover:bg-error-container/30 flex items-center gap-2.5 transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                <span>Delete trip</span>
+                <span>{t("deleteTrip")}</span>
               </button>
             </>
           )}
@@ -137,6 +139,8 @@ export function TripNextStepSection({
   copied: boolean;
   onCopyInvite: () => void;
 }) {
+  const t = useTranslations("dashboard");
+  const tNav = useTranslations("nav");
   if (nextStep.kind === "invite") {
     return (
       <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-border-stone/50">
@@ -144,7 +148,9 @@ export function TripNextStepSection({
           <div className="w-7 h-7 rounded-lg bg-warning-ochre/15 text-warning-ochre flex items-center justify-center shrink-0">
             <UserPlus className="w-3.5 h-3.5" />
           </div>
-          <span className="text-xs font-medium text-on-surface truncate">{nextStep.message}</span>
+          <span className="text-xs font-medium text-on-surface truncate">
+            {t("waitingFriendsStep", { count: nextStep.missingCount })}
+          </span>
         </div>
         <button
           type="button"
@@ -156,7 +162,7 @@ export function TripNextStepSection({
           }`}
         >
           {copied ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
-          <span>{copied ? "Copied!" : "Copy invite"}</span>
+          <span>{copied ? tNav("copiedBang") : t("copyInvite")}</span>
         </button>
       </div>
     );
@@ -172,7 +178,7 @@ export function TripNextStepSection({
           <span className="text-xs font-medium text-on-surface truncate">{nextStep.message}</span>
         </div>
         <span className="shrink-0 px-2 py-0.5 rounded-full bg-warning-ochre/15 text-warning-ochre text-[11px] font-semibold">
-          {nextStep.openVotes} {nextStep.openVotes === 1 ? "vote" : "votes"}
+          {t("votesCount", { count: nextStep.openVotes })}
         </span>
       </div>
     );
@@ -197,12 +203,17 @@ export function TripNextStepSection({
               <div className="text-xs font-semibold text-on-surface truncate">{bk.title}</div>
               <div className="text-[11px] text-on-surface-variant truncate">{bk.checkInLabel}</div>
             </div>
-            <span className="text-[11px] font-semibold text-secondary shrink-0">Booked</span>
+            <span className="text-[11px] font-semibold text-secondary shrink-0">{t("bookedBadge")}</span>
           </div>
         ))}
       </div>
     );
   }
+
+  const fallbackMessage =
+    nextStep.kind === "itinerary"
+      ? t("itineraryReadyOffline", { count: nextStep.daysCount })
+      : t("everyoneAlignedStep");
 
   return (
     <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-border-stone/50">
@@ -214,7 +225,7 @@ export function TripNextStepSection({
         )}
       </div>
       <span className="text-xs font-medium text-on-surface-variant truncate">
-        {nextStep.message}
+        {fallbackMessage}
       </span>
     </div>
   );

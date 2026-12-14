@@ -45,6 +45,18 @@ export function ExtraServicesStrip({ destination }: ExtraServicesStripProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {EXTRA_TRAVEL_SERVICES.map((service) => {
           const Icon = SERVICE_ICONS[service.icon];
+          const categoryLabel =
+            service.icon === "esim"
+              ? t("extraEsimCategory")
+              : t("extraActivitiesCategory");
+          const tagline =
+            service.icon === "esim"
+              ? t("extraEsimTagline")
+              : t("extraActivitiesTagline");
+          const highlight =
+            service.icon === "esim"
+              ? t("extraEsimHighlight")
+              : t("extraActivitiesHighlight");
           return (
             <a
               key={service.dealId}
@@ -63,14 +75,14 @@ export function ExtraServicesStrip({ destination }: ExtraServicesStripProps) {
                       {service.name}
                     </span>
                     <span className="px-2 py-0.5 rounded-full bg-surface-container-lowest ring-1 ring-border-stone/70 text-[10px] font-semibold text-on-surface-variant">
-                      {service.categoryLabel}
+                      {categoryLabel}
                     </span>
                   </div>
                   <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
-                    {service.tagline}
+                    {tagline}
                   </p>
                   <p className="text-[11px] font-semibold text-primary mt-1.5">
-                    {service.highlight}
+                    {highlight}
                   </p>
                 </div>
               </div>

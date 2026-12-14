@@ -1,6 +1,7 @@
 "use client";
 
 import { Car, Pencil, PlaneTakeoff, QrCode, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { canEditOrRemoveBooking } from "@/lib/stay-shortlist";
 import { formatCurrencyExact } from "@/lib/trip-card-display";
 import type { TripBooking } from "@/lib/types";
@@ -18,6 +19,7 @@ export function BookingActions({
   onEdit: (booking: TripBooking) => void;
   onCancel: (booking: TripBooking) => void;
 }) {
+  const tCommon = useTranslations("common");
   if (!canEditOrRemoveBooking(booking, currentUserId, isOrganizer)) return null;
   return (
     <div className="flex items-center gap-1.5">
@@ -27,7 +29,7 @@ export function BookingActions({
         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-sandstone text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors"
       >
         <Pencil className="w-3.5 h-3.5" />
-        Edit
+        {tCommon("edit")}
       </button>
       <button
         type="button"
@@ -35,7 +37,7 @@ export function BookingActions({
         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-error text-xs font-semibold hover:bg-error/10 transition-colors"
       >
         <Trash2 className="w-3.5 h-3.5" />
-        Cancel
+        {tCommon("cancel")}
       </button>
     </div>
   );
@@ -60,6 +62,7 @@ export function FlightCard({
   onEditBooking,
   onCancelBooking,
 }: CardProps & { flight: TripBooking; activeCount: number }) {
+  const t = useTranslations("bookings");
   return (
     <div className="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-border-stone/40 flex flex-col justify-between gap-3">
       <div className="flex items-start justify-between gap-2">
@@ -89,7 +92,7 @@ export function FlightCard({
         onClick={() => onOpenQr(flight)}
         className="self-start px-3 py-1.5 rounded-lg bg-surface-sandstone text-on-surface text-xs font-semibold hover:bg-surface-container-high inline-flex items-center gap-1.5"
       >
-        <QrCode className="w-3.5 h-3.5" /> View {activeCount} Boarding Passes
+        <QrCode className="w-3.5 h-3.5" /> {t("viewBoardingPasses", { count: activeCount })}
       </button>
       <BookingActions
         booking={flight}
@@ -111,6 +114,7 @@ export function VehicleCard({
   onEditBooking,
   onCancelBooking,
 }: CardProps & { vehicle: TripBooking }) {
+  const t = useTranslations("bookings");
   return (
     <div className="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-border-stone/40 flex flex-col justify-between gap-3">
       <div className="flex items-start justify-between gap-2">
@@ -132,15 +136,15 @@ export function VehicleCard({
         </span>
       </div>
       <div className="text-xs text-on-surface-variant space-y-1">
-        <div>Pick-up: {vehicle.checkInLabel}</div>
-        {vehicle.checkOutLabel && <div>Drop-off: {vehicle.checkOutLabel}</div>}
+        <div>{t("pickUp")}: {vehicle.checkInLabel}</div>
+        {vehicle.checkOutLabel && <div>{t("dropOff")}: {vehicle.checkOutLabel}</div>}
       </div>
       <button
         type="button"
         onClick={() => onOpenQr(vehicle)}
         className="self-start px-3 py-1.5 rounded-lg bg-surface-sandstone text-on-surface text-xs font-semibold hover:bg-surface-container-high inline-flex items-center gap-1.5"
       >
-        <QrCode className="w-3.5 h-3.5" /> Rental Agreement &amp; QR
+        <QrCode className="w-3.5 h-3.5" /> {t("rentalAgreementQr")}
       </button>
       <BookingActions
         booking={vehicle}

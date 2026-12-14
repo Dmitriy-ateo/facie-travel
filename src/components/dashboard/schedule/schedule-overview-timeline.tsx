@@ -242,7 +242,7 @@ function OverviewTimelineRow({
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                Stop
+                {t("stopShort")}
               </button>
               <button
                 type="button"
@@ -290,8 +290,7 @@ function OverviewTimelineRow({
                     onClick={() => onSelectDay(day.day)}
                     className="text-left text-[11px] font-semibold text-primary hover:underline px-2.5 pt-1"
                   >
-                    +{remainingCount} more {remainingCount === 1 ? "stop" : "stops"} in Day {day.day}{" "}
-                    timeline →
+                    {t("moreStopsInDay", { count: remainingCount, day: day.day })} →
                   </button>
                 )}
               </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   ArrowRight,
   CalendarDays,
@@ -39,7 +40,15 @@ export function RoomOverviewHero({
   copiedInvite: boolean;
   onCopyInvite: () => void;
 }) {
-  const { hostLabel, participants } = resolveHostDisplay(trip, currentUser);
+  const t = useTranslations("overview");
+  const tDash = useTranslations("dashboard");
+  const tPart = useTranslations("participants");
+  const { isSelfHost, hostLabel, participants } = resolveHostDisplay(trip, currentUser);
+  const localizedHostLabel = isSelfHost
+    ? tDash("hostedByYou")
+    : hostLabel.startsWith("Host: ")
+      ? tDash("hostedBy", { name: hostLabel.slice(6) })
+      : tDash("groupTrip");
   const coverGradient = pickCoverGradient(trip.slug, trip.coverGradient);
   const dateLine = formatTripDateLine(trip.dateRangeLabel, trip.nightsCount);
   const budgetLabel = formatCurrencyAmount(trip.budgetRule.floorCapComputed, trip.currency);
@@ -74,7 +83,7 @@ export function RoomOverviewHero({
               ) : (
                 <span className="w-2 h-2 rounded-full bg-warning-ochre" />
               )}
-              {isBooked ? "Confirmed & Booked" : "In Planning"}
+              {isBooked ? t("confirmedAndBooked") : t("inPlanning")}
             </span>
 
             <button
@@ -87,7 +96,7 @@ export function RoomOverviewHero({
               }`}
             >
               {copiedInvite ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
-              <span>{copiedInvite ? "Invite link copied!" : "Copy invite link"}</span>
+              <span>{copiedInvite ? tPart("inviteCopied") : tDash("copyInviteLink")}</span>
             </button>
           </div>
 
@@ -132,9 +141,9 @@ export function RoomOverviewHero({
           </div>
           <div className="min-w-0">
             <div className="text-xs font-bold text-on-surface">
-              {joinedCount} of {targetSize} joined
+              {t("joinedOfTotal", { joined: joinedCount, total: targetSize })}
             </div>
-            <div className="text-[11px] text-on-surface-variant truncate">{hostLabel}</div>
+            <div className="text-[11px] text-on-surface-variant truncate">{localizedHostLabel}</div>
           </div>
         </div>
 
@@ -143,20 +152,20 @@ export function RoomOverviewHero({
             <span className="font-display text-base font-bold text-on-surface tabular-nums">
               ≤ {budgetLabel}
             </span>
-            <span className="text-[11px] text-on-surface-variant font-medium">/pp</span>
+            <span className="text-[11px] text-on-surface-variant font-medium">{tDash("perPerson")}</span>
           </div>
           <span className="text-[11px] text-on-surface-variant truncate">
-            Group budget · private caps hidden
+            {t("groupBudgetHidden")}
           </span>
         </div>
 
         <div className="px-5 py-3.5 flex flex-col justify-center gap-1.5">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="text-on-surface-variant font-medium">Trip readiness</span>
+            <span className="text-on-surface-variant font-medium">{t("tripReadiness")}</span>
             <span className="font-bold text-on-surface tabular-nums">
               {checklist.allReady
-                ? "All set"
-                : `${checklist.completedCount} of ${checklist.totalCount}`}
+                ? t("allSet")
+                : t("readinessOf", { done: checklist.completedCount, total: checklist.totalCount })}
             </span>
           </div>
           <div className="h-1.5 w-full rounded-full bg-surface-sandstone overflow-hidden">
@@ -190,6 +199,8 @@ function ActiveChecklistStepRow({
   copiedInvite: boolean;
   onCopyInvite: () => void;
 }) {
+  const t = useTranslations("overview");
+  const tNav = useTranslations("nav");
   return (
     <div className="rounded-xl bg-surface-sandstone/65 ring-1 ring-primary/25 p-4 flex flex-col gap-3">
       <div className="flex items-start gap-3">
@@ -202,7 +213,7 @@ function ActiveChecklistStepRow({
               {step.title}
             </h3>
             <span className="px-2 py-0.5 rounded-full bg-primary-fixed/80 text-primary text-[10px] font-bold uppercase tracking-wide">
-              Up next
+              {t("upNext")}
             </span>
           </div>
           <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">{step.guidance}</p>
@@ -222,7 +233,7 @@ function ActiveChecklistStepRow({
               }`}
             >
               {copiedInvite ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
-              <span>{copiedInvite ? "Copied!" : step.ctaLabel}</span>
+              <span>{copiedInvite ? tNav("copiedBang") : step.ctaLabel}</span>
             </button>
             <span className="px-2.5 py-1.5 rounded-lg bg-surface-container-lowest text-[11px] font-mono text-on-surface-variant ring-1 ring-border-stone/60 truncate max-w-[240px]">
               {inviteUrl.replace(/^https?:\/\//, "")}
@@ -272,6 +283,7 @@ export function RoomGuidedChecklist({
   copiedInvite: boolean;
   onCopyInvite: () => void;
 }) {
+  const t = useTranslations("overview");
   if (checklist.allReady) {
     return (
       <section className="rounded-2xl bg-secondary-container/40 ring-1 ring-secondary/25 px-5 py-4 flex items-center justify-between gap-3">
@@ -281,15 +293,15 @@ export function RoomGuidedChecklist({
           </div>
           <div>
             <h2 className="font-display text-sm font-bold text-on-surface">
-              Your trip plan is all set
+              {t("allSetTitle")}
             </h2>
             <p className="text-xs text-on-surface-variant">
-              Crew aligned, bookings saved, and daily schedule ready offline.
+              {t("allSetBody")}
             </p>
           </div>
         </div>
         <span className="px-2.5 py-1 rounded-full bg-surface-container-lowest text-secondary text-xs font-bold shrink-0">
-          {checklist.completedCount}/{checklist.totalCount} done
+          {t("checklistDoneShort", { done: checklist.completedCount, total: checklist.totalCount })}
         </span>
       </section>
     );
@@ -305,14 +317,14 @@ export function RoomGuidedChecklist({
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2 className="font-display text-base font-bold text-on-surface">
-            {checklist.completedCount === 0 ? "Where to start" : "Next steps"}
+            {checklist.completedCount === 0 ? t("whereToStart") : t("nextSteps")}
           </h2>
           <p className="text-xs text-on-surface-variant">
-            Follow these steps in order — or jump straight to any tab above.
+            {t("checklistSubtitle")}
           </p>
         </div>
         <span className="px-2.5 py-1 rounded-full bg-surface-sandstone text-on-surface-variant text-[11px] font-semibold tabular-nums shrink-0">
-          {checklist.completedCount} of {checklist.totalCount} done
+          {t("checklistDoneFull", { done: checklist.completedCount, total: checklist.totalCount })}
         </span>
       </div>
 

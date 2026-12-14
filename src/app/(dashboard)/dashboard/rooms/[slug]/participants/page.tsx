@@ -63,7 +63,15 @@ export default function RoomParticipantsPage() {
           <h1 className="font-display text-2xl font-bold text-on-surface tracking-tight">
             {t("title")}
           </h1>
-          <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5">{summary.subtitle}</p>
+          <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5">
+            {summary.missingCount === 0
+              ? t("allAligned", { count: summary.joinedCount })
+              : t("joinedWaiting", {
+                  joined: summary.joinedCount,
+                  total: summary.targetSize,
+                  missing: summary.missingCount,
+                })}
+          </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -101,11 +109,11 @@ export default function RoomParticipantsPage() {
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4 text-primary" />
             <h2 className="font-display text-sm font-bold text-on-surface">
-              Travelers ({summary.joinedCount}/{summary.targetSize})
+              {t("travelersHeader", { joined: summary.joinedCount, total: summary.targetSize })}
             </h2>
           </div>
           <span className="text-[11px] text-on-surface-variant">
-            Only your own budget cap is visible to you
+            {t("budgetPrivacyNote")}
           </span>
         </div>
 

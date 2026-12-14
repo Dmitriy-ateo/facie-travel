@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ArrowRight, Home, PlaneTakeoff, Route, Vote, Zap } from "lucide-react";
 import { buildDestinationShortlist } from "@/lib/room-overview-guide";
 import type { TripRoom } from "@/lib/types";
 
 export function RoomHighlightsSection({ trip, basePath }: { trip: TripRoom; basePath: string }) {
+  const t = useTranslations("overview");
+  const tCommon = useTranslations("common");
+  const tDash = useTranslations("dashboard");
   const openPolls = trip.polls.filter((p) => p.status === "open");
   const shortlist = buildDestinationShortlist(trip);
   const totalKm = trip.transportLegs.reduce((s, l) => s + l.distanceKm, 0);
@@ -17,10 +21,10 @@ export function RoomHighlightsSection({ trip, basePath }: { trip: TripRoom; base
       {hasActionItems && (
         <section className="rounded-2xl bg-surface-container-lowest p-5 shadow-xs ring-1 ring-border-stone/50 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-sm font-bold text-on-surface">Needs group input</h2>
+            <h2 className="font-display text-sm font-bold text-on-surface">{t("needsGroupInput")}</h2>
             {openPolls.length > 0 && (
               <span className="px-2.5 py-0.5 rounded-full bg-warning-ochre/15 text-warning-ochre text-[11px] font-semibold">
-                {openPolls.length} open {openPolls.length === 1 ? "vote" : "votes"}
+                {tDash("openVotesCount", { count: openPolls.length })}
               </span>
             )}
           </div>
@@ -54,7 +58,7 @@ export function RoomHighlightsSection({ trip, basePath }: { trip: TripRoom; base
                         onClick={() => window.dispatchEvent(new Event("facie:open-coorganizer"))}
                         className="shrink-0 px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant transition-colors"
                       >
-                        Vote
+                        {t("voteAction")}
                       </a>
                     )}
                   </div>
@@ -82,7 +86,7 @@ export function RoomHighlightsSection({ trip, basePath }: { trip: TripRoom; base
                       onClick={() => window.dispatchEvent(new Event("facie:open-coorganizer"))}
                       className="shrink-0 px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant transition-colors"
                     >
-                      Vote
+                      {t("voteAction")}
                     </a>
                   </div>
                 ))}
@@ -93,12 +97,12 @@ export function RoomHighlightsSection({ trip, basePath }: { trip: TripRoom; base
       {trip.bookings.length > 0 && (
         <section className="rounded-2xl bg-surface-container-lowest p-5 shadow-xs ring-1 ring-border-stone/50 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-sm font-bold text-on-surface">Confirmed bookings</h2>
+            <h2 className="font-display text-sm font-bold text-on-surface">{t("confirmedBookings")}</h2>
             <Link
               href={`${basePath}/bookings`}
               className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
             >
-              <span>All bookings</span>
+              <span>{t("allBookings")}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -132,17 +136,17 @@ export function RoomHighlightsSection({ trip, basePath }: { trip: TripRoom; base
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Route className="w-4 h-4 text-primary" />
-              <h2 className="font-display text-sm font-bold text-on-surface">Planned route</h2>
+              <h2 className="font-display text-sm font-bold text-on-surface">{t("plannedRoute")}</h2>
               <span className="text-[11px] text-on-surface-variant">
                 {totalKm > 0 ? `~${totalKm} km · ` : ""}
-                {trip.itinerary.length} {trip.itinerary.length === 1 ? "day" : "days"}
+                {tCommon("daysCount", { count: trip.itinerary.length })}
               </span>
             </div>
             <Link
               href={`${basePath}/schedule`}
               className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
             >
-              <span>Open schedule</span>
+              <span>{t("openSchedule")}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -165,17 +169,17 @@ export function RoomHighlightsSection({ trip, basePath }: { trip: TripRoom; base
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="font-display text-sm font-bold text-on-surface">
-                  Destination shortlist
+                  {t("destinationShortlist")}
                 </h2>
                 <p className="text-[11px] text-on-surface-variant">
-                  Friends vote on these during their 60-second invite
+                  {t("destinationShortlistHint")}
                 </p>
               </div>
               <Link
                 href={`${basePath}/participants`}
                 className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 shrink-0"
               >
-                <span>Compare votes</span>
+                <span>{t("compareVotes")}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -195,7 +199,7 @@ export function RoomHighlightsSection({ trip, basePath }: { trip: TripRoom; base
                     </span>
                     {dest.votes > 0 && (
                       <span className="px-1.5 py-0.5 rounded-full bg-surface-container-lowest text-secondary text-[10px] font-bold shrink-0">
-                        {dest.votes} {dest.votes === 1 ? "vote" : "votes"}
+                        {tDash("votesCount", { count: dest.votes })}
                       </span>
                     )}
                   </div>

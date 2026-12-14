@@ -141,6 +141,7 @@ function DesktopSidebar({
   currentUser: UserProfile;
   onToggleCollapse: () => void;
 }) {
+  const tNav = useTranslations("nav");
   return (
     <aside
       className={`hidden lg:flex fixed left-0 top-0 h-screen bg-surface-container-lowest/95 backdrop-blur-md border-r border-border-stone/60 z-50 flex-col justify-between transition-all duration-300 motion-reduce:transition-none ${
@@ -201,8 +202,8 @@ function DesktopSidebar({
         <Link
           href="/dashboard/settings"
           aria-current={pathname.startsWith("/dashboard/settings") ? "page" : undefined}
-          title={collapsed ? `${currentUser.name} · Profile & Settings` : undefined}
-          aria-label={collapsed ? `${currentUser.name} profile and settings` : undefined}
+          title={collapsed ? `${currentUser.name} · ${tNav("profileAndSettings")}` : undefined}
+          aria-label={collapsed ? `${currentUser.name} · ${tNav("profileAndSettings")}` : undefined}
           className={`group relative flex items-center rounded-xl transition-all ${
             collapsed
               ? pathname.startsWith("/dashboard/settings")
@@ -237,7 +238,7 @@ function DesktopSidebar({
               role="tooltip"
               className="pointer-events-none absolute left-full ml-3 px-2.5 py-1 rounded-lg bg-inverse-surface text-inverse-on-surface text-xs font-semibold whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-150 shadow-md z-50"
             >
-              {currentUser.name} · Settings
+              {currentUser.name} · {tNav("settings")}
             </span>
           )}
         </Link>
@@ -356,7 +357,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   {currentUser.name}
                 </div>
                 <div className="text-[11px] text-on-surface-variant truncate">
-                  {currentUser.email || "Profile & Settings"}
+                  {currentUser.email || tNav("profileAndSettings")}
                 </div>
               </div>
             </Link>
@@ -391,7 +392,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-container text-on-primary font-display text-xs sm:text-sm font-semibold hover:brightness-105 transition-all shadow-xs"
                 >
                   <Plus className="w-4 h-4" />
-                  <span className="hidden sm:inline">New trip</span>
+                  <span className="hidden sm:inline">{tNav("newTrip")}</span>
                 </Link>
                 <NotificationsButton />
               </div>
