@@ -200,6 +200,7 @@
     "stopsPlanned": "{count, plural, one {# stop} other {# stops}} planned",
     "addStop": "Add Stop",
     "export": "Export",
+    "exportDisabledHint": "Add at least one scheduled stop to export",
     "syncCalendar": "Sync Calendar (.ics)",
     "printPdf": "Print / Save PDF",
     "overviewDays": "Overview ({count}d)",

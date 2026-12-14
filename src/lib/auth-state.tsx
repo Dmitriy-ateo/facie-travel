@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { getMeRef } from "./convex-sync";
+import { isSupportedLocale, type SupportedLocale } from "./i18n/config";
 
 const LOCAL_AUTH_KEY = "facie_local_auth_email_v1";
 const CLOUD_EMAIL_KEY = "facie_cloud_auth_email_v1";
@@ -26,6 +27,8 @@ export interface FacieAuthContextValue {
   paymentHandle: string | null;
   /** Server-side default currency from the user profile (null when unset). */
   defaultCurrency: string | null;
+  /** Server-side preferred UI locale from the user profile (null when unset). */
+  locale: SupportedLocale | null;
   isLocalDemoAuth: boolean;
   requestEmailOtp: (email: string) => Promise<void>;
   verifyEmailOtp: (email: string, code: string) => Promise<void>;
@@ -70,6 +73,9 @@ export function ConvexBackedAuthProvider({ children }: { children: ReactNode }) 
   const userName = remoteMe?.name ?? null;
   const paymentHandle = remoteMe?.paymentHandle ?? null;
   const defaultCurrency = remoteMe?.currency ?? null;
+  const locale: SupportedLocale | null = isSupportedLocale(remoteMe?.locale)
+    ? remoteMe.locale
+    : null;
 
   const requestEmailOtp = useCallback(
     async (email: string) => {
@@ -108,12 +114,25 @@ export function ConvexBackedAuthProvider({ children }: { children: ReactNode }) 
       userName,
       paymentHandle,
       defaultCurrency,
+      locale,
       isLocalDemoAuth: false,
       requestEmailOtp,
       verifyEmailOtp,
       signOut,
     }),
-    [isAuthenticated, isLoading, userId, userEmail, userName, paymentHandle, defaultCurrency, requestEmailOtp, verifyEmailOtp, signOut]
+    [
+      isAuthenticated,
+      isLoading,
+      userId,
+      userEmail,
+      userName,
+      paymentHandle,
+      defaultCurrency,
+      locale,
+      requestEmailOtp,
+      verifyEmailOtp,
+      signOut,
+    ]
   );
 
   return <FacieAuthContext.Provider value={value}>{children}</FacieAuthContext.Provider>;
@@ -158,6 +177,7 @@ export function LocalDemoAuthProvider({ children }: { children: ReactNode }) {
       userName: null,
       paymentHandle: null,
       defaultCurrency: null,
+      locale: null,
       isLocalDemoAuth: true,
       requestEmailOtp,
       verifyEmailOtp,

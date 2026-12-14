@@ -49,7 +49,7 @@ function ScheduleExportMenu({
       <button
         type="button"
         disabled={disabled}
-        title={disabled ? "Add at least one scheduled stop to export" : t("export")}
+        title={disabled ? t("exportDisabledHint") : t("export")}
         onClick={() => setOpen((v) => !v)}
         className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-sandstone/70 text-xs font-semibold ring-1 ring-border-stone/70 disabled:opacity-45 transition-colors"
       >

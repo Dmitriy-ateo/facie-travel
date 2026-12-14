@@ -30,6 +30,7 @@ export interface StayQueryInput {
   currency: string;
   propertyType?: "any" | "apartment_villa" | "hotel" | "boutique" | "hostel";
   maxTotalPerPerson?: number;
+  language?: "en" | "uk";
 }
 
 const PARTNER_DOMAINS: ReadonlyArray<{ suffix: string; partner: AffiliatePartner; label: string }> =
@@ -212,6 +213,7 @@ function buildBookingUrl(
   url.searchParams.set("group_adults", String(Math.max(1, Math.round(query.guests))));
   url.searchParams.set("no_rooms", String(Math.max(1, query.rooms ?? Math.ceil(query.guests / 2))));
   url.searchParams.set("selected_currency", (query.currency || "EUR").toUpperCase());
+  if (query.language === "uk") url.searchParams.set("lang", "uk");
   if (query.checkIn) url.searchParams.set("checkin", query.checkIn);
   if (query.checkOut) url.searchParams.set("checkout", query.checkOut);
   if (query.propertyType === "apartment_villa") {

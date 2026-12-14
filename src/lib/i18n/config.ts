@@ -54,10 +54,29 @@ export function resolveLocaleFromAcceptLanguage(
   return DEFAULT_LOCALE;
 }
 
+export function readLocaleCookie(): SupportedLocale | null {
+  if (typeof document === "undefined") return null;
+  try {
+    const parts = document.cookie.split(";");
+    for (const part of parts) {
+      const [rawKey, ...rest] = part.trim().split("=");
+      if (rawKey === LOCALE_COOKIE_NAME) {
+        const val = decodeURIComponent(rest.join("=").trim());
+        return isSupportedLocale(val) ? val : null;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export function writeLocaleCookie(locale: SupportedLocale): void {
   if (typeof document === "undefined") return;
   try {
-    document.cookie = `${LOCALE_COOKIE_NAME}=${encodeURIComponent(locale)}; Path=/; Max-Age=${LOCALE_COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`;
+    const secureFlag =
+      typeof window !== "undefined" && window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${LOCALE_COOKIE_NAME}=${encodeURIComponent(locale)}; Path=/; Max-Age=${LOCALE_COOKIE_MAX_AGE_SECONDS}; SameSite=Lax${secureFlag}`;
   } catch {
     // Ignore restricted cookie storage environments
   }

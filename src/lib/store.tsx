@@ -63,8 +63,10 @@ import {
   syncUpdateTripDatesToConvex,
   syncVoteStayOptionToConvex,
 } from "./convex-sync";
+import { useRouter } from "next/navigation";
 import {
   isSupportedLocale,
+  readLocaleCookie,
   writeLocaleCookie,
   type SupportedLocale,
 } from "./i18n/config";
@@ -900,6 +902,39 @@ function useTripLifecycleActions(
   return { deleteTrip, archiveTrip, restoreTrip, exportMyData, deleteMyAccount };
 }
 
+function useLocaleSync(
+  isAuthenticated: boolean,
+  remoteLocale: SupportedLocale | null,
+  convexRef: MutableRefObject<ConvexReactClient | null>,
+  setCurrentUser: Dispatch<SetStateAction<UserProfile>>
+) {
+  const router = useRouter();
+  const manualSwitchRef = useRef(false);
+  const hydratedLocaleRef = useRef<SupportedLocale | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated || !remoteLocale || manualSwitchRef.current) return;
+    if (hydratedLocaleRef.current === remoteLocale) return;
+    hydratedLocaleRef.current = remoteLocale;
+    setCurrentUser((prev) => ({ ...prev, locale: remoteLocale }));
+    if (readLocaleCookie() !== remoteLocale) {
+      writeLocaleCookie(remoteLocale);
+      router.refresh();
+    }
+  }, [isAuthenticated, remoteLocale, router, setCurrentUser]);
+
+  return useCallback(
+    (locale: SupportedLocale) => {
+      if (!isSupportedLocale(locale)) return;
+      manualSwitchRef.current = true;
+      writeLocaleCookie(locale);
+      setCurrentUser((prev) => ({ ...prev, locale }));
+      syncLocaleToConvex(convexRef.current, locale);
+    },
+    [convexRef, setCurrentUser]
+  );
+}
+
 export function FacieStoreProvider({ children }: { children: ReactNode }) {
   const {
     isAuthenticated,
@@ -908,6 +943,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     userName,
     paymentHandle: remotePaymentHandle,
     defaultCurrency: remoteCurrency,
+    locale: remoteLocale,
   } = useFacieAuth();
   const [trips, setTrips] = useState<TripRoom[]>([]);
   const [currentUser, setCurrentUser] = useState<UserProfile>(DEFAULT_USER);
@@ -916,6 +952,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   const convexRef = useRef<ConvexReactClient | null>(null);
   const tripsRef = useRef<TripRoom[]>(trips);
   const settlementsFetchedRef = useRef<Set<string>>(new Set());
+  const updateUserLocale = useLocaleSync(isAuthenticated, remoteLocale, convexRef, setCurrentUser);
 
   useEffect(() => {
     tripsRef.current = trips;
@@ -1034,13 +1071,6 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     },
     []
   );
-
-  const updateUserLocale = useCallback((locale: SupportedLocale) => {
-    if (!isSupportedLocale(locale)) return;
-    writeLocaleCookie(locale);
-    setCurrentUser((prev) => ({ ...prev, locale }));
-    syncLocaleToConvex(convexRef.current, locale);
-  }, []);
 
   const createRoomFromOrganizerSetup = useCallback((room: TripRoom) => {
     setTrips((prev) => {

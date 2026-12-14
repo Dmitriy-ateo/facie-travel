@@ -111,7 +111,7 @@ const getAnonymizedRoomContextRef = makeFunctionReference<
 const getMeRef = makeFunctionReference<
   "query",
   Record<string, never>,
-  { userId: string; email: string | null; name: string | null } | null
+  { userId: string; email: string | null; name: string | null; locale?: "en" | "uk" | null } | null
 >("users:getMe");
 
 export const createAffiliateDealsRef = makeFunctionReference<
@@ -469,6 +469,7 @@ function resolveStayQuery(
       currency: (overrides.currency || defaults.currency).toUpperCase(),
       propertyType: overrides.propertyType ?? "any",
       maxTotalPerPerson: overrides.maxTotalPerPerson ?? room.floorCapPerPerson,
+      language: overrides.language,
     },
   };
 }
@@ -585,7 +586,10 @@ export const searchStays = actionGeneric({
   },
   handler: async (ctx, args): Promise<StaySearchOutput> => {
     const tripId = args.tripId as unknown as string;
-    const room = await ctx.runQuery(getAnonymizedRoomContextRef, { tripId });
+    const [room, me] = await Promise.all([
+      ctx.runQuery(getAnonymizedRoomContextRef, { tripId }),
+      ctx.runQuery(getMeRef, {}),
+    ]);
     return runStaySearchForRoom(
       (deals) => ctx.runMutation(createAffiliateDealsRef, { deals }),
       tripId,
@@ -597,6 +601,7 @@ export const searchStays = actionGeneric({
         guests: args.guests,
         rooms: args.rooms,
         propertyType: args.propertyType,
+        language: me?.locale === "uk" ? "uk" : "en",
       }
     );
   },

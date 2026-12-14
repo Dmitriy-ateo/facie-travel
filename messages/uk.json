@@ -200,6 +200,7 @@
     "stopsPlanned": "{count, plural, one {# зупинка} few {# зупинки} many {# зупинок} other {# зупинок}} заплановано",
     "addStop": "Додати подію",
     "export": "Експорт",
+    "exportDisabledHint": "Додайте хоча б одну заплановану подію для експорту",
     "syncCalendar": "Календар (.ics)",
     "printPdf": "Друк / Зберегти PDF",
     "overviewDays": "Огляд ({count} дн.)",
