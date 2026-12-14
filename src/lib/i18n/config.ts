@@ -14,7 +14,7 @@ export interface LocaleOption {
 
 export const LOCALE_OPTIONS: ReadonlyArray<LocaleOption> = [
   { code: "en", shortLabel: "EN", nativeLabel: "English", englishLabel: "English" },
-  { code: "uk", shortLabel: "UK", nativeLabel: "Українська", englishLabel: "Ukrainian" },
+  { code: "uk", shortLabel: "UA", nativeLabel: "Українська", englishLabel: "Ukrainian" },
 ];
 
 export function isSupportedLocale(value: unknown): value is SupportedLocale {

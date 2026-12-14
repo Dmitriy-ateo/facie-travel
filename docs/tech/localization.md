@@ -62,7 +62,7 @@ Namespaces mirror the app structure (keeping keys discoverable and diffs small):
 - Add `cyrillic` subset to `Inter` and `Plus_Jakarta_Sans` in `src/app/layout.tsx`, and wrap the tree in `NextIntlClientProvider` with dynamic `<html lang={locale}>`.
 - Add `src/lib/i18n/config.ts` (`SUPPORTED_LOCALES`, `DEFAULT_LOCALE`, `resolveLocaleFromHeader`) and `src/i18n/request.ts`.
 - Add `locale` to `userProfiles` in `convex/schema.ts` + `updateLocale` mutation in `convex/users.ts` + sync in `src/lib/store.tsx`.
-- Add a clean **Language Switcher** (`EN / UK`) in `/dashboard/settings`, the dashboard sidebar/profile menu, and the public header (`/`, `/join/[slug]`, `/login`).
+- Add a clean **Language Switcher** (`EN / UA`, backed by BCP-47 `en` / `uk`) in `/dashboard/settings`, the dashboard sidebar/profile menu, and the public header (`/`, `/join/[slug]`, `/login`).
 - Add `tests/i18n-parity.test.ts` to Vitest asserting 100% key parity and matching ICU `{placeholders}` between `messages/en.json` and `messages/uk.json`.
 
 ### Slice 2 — Public Flows, Auth & Dashboard Shell
