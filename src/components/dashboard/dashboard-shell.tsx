@@ -20,7 +20,6 @@ import {
   NotificationsButton,
   WorkspaceSearchBox,
 } from "@/components/dashboard/workspace-header-tools";
-import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { useTranslations } from "next-intl";
 import { useFacieStore, type UserProfile } from "@/lib/store";
 
@@ -142,7 +141,6 @@ function DesktopSidebar({
   currentUser: UserProfile;
   onToggleCollapse: () => void;
 }) {
-  const tNav = useTranslations("nav");
   return (
     <aside
       className={`hidden lg:flex fixed left-0 top-0 h-screen bg-surface-container-lowest/95 backdrop-blur-md border-r border-border-stone/60 z-50 flex-col justify-between transition-all duration-300 motion-reduce:transition-none ${
@@ -198,16 +196,8 @@ function DesktopSidebar({
         />
       </div>
 
-      {/* Bottom Language + Profile Card */}
-      <div className="pt-3 border-t border-surface-container flex flex-col gap-2.5">
-        <div className={collapsed ? "flex justify-center" : "flex items-center justify-between px-1"}>
-          {!collapsed && (
-            <span className="text-[11px] font-semibold text-on-surface-variant">
-              {tNav("language")}
-            </span>
-          )}
-          <LanguageSwitcher variant="pill" collapsed={collapsed} />
-        </div>
+      {/* Bottom Profile Card */}
+      <div className="pt-4 border-t border-surface-container">
         <Link
           href="/dashboard/settings"
           aria-current={pathname.startsWith("/dashboard/settings") ? "page" : undefined}

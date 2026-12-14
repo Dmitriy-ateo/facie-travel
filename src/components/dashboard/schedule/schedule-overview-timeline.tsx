@@ -11,6 +11,7 @@ import {
   TrainFront,
 } from "lucide-react";
 import { useDismissibleMenu } from "@/components/dashboard/schedule/use-dismissible-menu";
+import { useTranslations } from "next-intl";
 import {
   hasDistinctDayLocation,
   sortActivitiesByLocalTime,
@@ -36,6 +37,7 @@ function InlineIdeaPicker({
   ideas: ItineraryActivity[];
   onPick: (activityId: string, toDay: number) => void;
 }) {
+  const t = useTranslations("schedule");
   const { open, setOpen, containerRef } = useDismissibleMenu();
 
   if (ideas.length === 0) return null;
@@ -51,14 +53,14 @@ function InlineIdeaPicker({
         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-sandstone/70 transition-colors"
       >
         <Lightbulb className="w-3 h-3 text-primary" aria-hidden="true" />
-        <span>Pick idea ({ideas.length})</span>
+        <span>{t("pickIdea", { count: ideas.length })}</span>
         <ChevronDown className="w-3 h-3 opacity-70" aria-hidden="true" />
       </button>
 
       {open && (
         <div className="absolute right-0 top-full mt-1.5 w-64 max-h-60 overflow-y-auto rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/80 shadow-lg p-1.5 z-30 flex flex-col gap-0.5">
           <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-            Schedule onto Day {dayNumber}
+            {t("scheduleOntoDay", { day: dayNumber })}
           </div>
           {ideas.map((idea) => (
             <button
@@ -90,6 +92,7 @@ function OverviewStopPreviewRow({
   activity: ItineraryActivity;
   onClick: () => void;
 }) {
+  const t = useTranslations("schedule");
   return (
     <button
       type="button"
@@ -97,7 +100,7 @@ function OverviewStopPreviewRow({
       className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left hover:bg-surface-sandstone/55 transition-colors group"
     >
       <span className="w-12 shrink-0 font-mono text-[11px] font-semibold tabular-nums text-primary">
-        {activity.time || "Flex"}
+        {activity.time || t("flex")}
       </span>
       <span
         className={`w-1.5 h-1.5 rounded-full shrink-0 ${
@@ -138,6 +141,7 @@ function OverviewTimelineRow({
   onAddStop: (dayNumber: number) => void;
   onQuickAssignIdea?: (activityId: string, toDay: number) => void;
 }) {
+  const t = useTranslations("schedule");
   const sorted = sortActivitiesByLocalTime(day.activities);
   const preview = sorted.slice(0, 5);
   const remainingCount = sorted.length - preview.length;
@@ -177,9 +181,9 @@ function OverviewTimelineRow({
           >
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-                Day {day.day} · {day.dateLabel}
+                {t("dayNumber", { day: day.day })} · {day.dateLabel}
               </span>
-              <span className="text-[11px] text-on-surface-variant/75">· Open day</span>
+              <span className="text-[11px] text-on-surface-variant/75">· {t("openDay")}</span>
             </div>
             <h3 className="font-display text-sm font-semibold text-on-surface/85 group-hover:text-primary transition-colors truncate mt-0.5">
               {day.title}
@@ -200,7 +204,7 @@ function OverviewTimelineRow({
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-primary hover:bg-primary/10 transition-colors"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              Add stop
+              {t("addStop")}
             </button>
           </div>
         </article>
@@ -214,7 +218,7 @@ function OverviewTimelineRow({
             >
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
-                  Day {day.day}
+                  {t("dayNumber", { day: day.day })}
                 </span>
                 <span className="text-[11px] font-semibold text-on-surface-variant">
                   · {day.dateLabel}
@@ -245,7 +249,7 @@ function OverviewTimelineRow({
                 onClick={() => onSelectDay(day.day)}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-sandstone/70 transition-colors"
               >
-                <span>Hours</span>
+                <span>{t("hours")}</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>

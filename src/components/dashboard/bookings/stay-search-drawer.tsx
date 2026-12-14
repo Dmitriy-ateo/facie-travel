@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   ArrowUpRight,
   BedDouble,
@@ -160,22 +160,21 @@ function StayResultsHeader({
   onToggleHideSaved: () => void;
   onSyncSso: () => void;
 }) {
+  const t = useTranslations("bookings");
   const ssoLabel = ssoPending
-    ? "Signing in..."
+    ? t("signingIn")
     : ssoSynced
-      ? "Member CUG rates active"
-      : "Sign in for member rates";
+      ? t("memberRatesActive")
+      : t("signInMemberRates");
 
   return (
     <div className="flex items-center justify-between gap-2 flex-wrap">
       <div className="flex items-center gap-2 flex-wrap">
         <h3 className="font-display text-sm font-bold text-on-surface">
-          Stays in {destination}
+          {t("staysIn", { destination })}
         </h3>
         {isSandbox ? (
-          <span className="text-[11px] text-on-surface-variant">
-            Preview rates · verify live dates when booking
-          </span>
+          <span className="text-[11px] text-on-surface-variant">{t("previewRates")}</span>
         ) : (
           <button
             type="button"
@@ -196,7 +195,11 @@ function StayResultsHeader({
           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-sandstone/75 text-[11px] font-semibold text-on-surface-variant hover:text-on-surface transition-colors"
         >
           {hideSaved ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
-          <span>{hideSaved ? `Show saved (${savedCount})` : `Hide saved (${savedCount})`}</span>
+          <span>
+            {hideSaved
+              ? t("showSaved", { count: savedCount })
+              : t("hideSaved", { count: savedCount })}
+          </span>
         </button>
       )}
     </div>
@@ -214,6 +217,7 @@ function LiveStayResultsList({
   isSaved: (c: StayCandidate) => boolean;
   onSave: (c: StayCandidate) => void;
 }) {
+  const t = useTranslations("bookings");
   const { ssoSynced, ssoPending, openWithSso } = useWhitelabelSsoHandoff(trip.slug);
   const [hideSaved, setHideSaved] = useState(false);
   const [sortMode, setSortMode] = useState<StaySortMode>("fit");
@@ -369,7 +373,9 @@ function LiveStayResultsList({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/70 text-xs font-semibold text-on-surface hover:bg-surface-sandstone/60 transition-colors cursor-pointer"
               >
                 <span>
-                  {showAll ? "Show fewer stays" : `Show ${hiddenMoreCount} more stays`}
+                  {showAll
+                    ? t("showFewerStays")
+                    : t("showMoreStays", { count: hiddenMoreCount })}
                 </span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 text-on-surface-variant transition-transform ${showAll ? "rotate-180" : ""}`}
@@ -454,6 +460,7 @@ function StaySearchStudioForm({
   onPropertyTypeChange: (v: StayPropertyType) => void;
   onSubmit: (e: FormEvent) => void;
 }) {
+  const t = useTranslations("bookings");
   return (
     <form
       onSubmit={onSubmit}
@@ -462,7 +469,7 @@ function StaySearchStudioForm({
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-[1.5fr_1.15fr_1.15fr_0.75fr_0.75fr] gap-2.5">
         <div className="col-span-2 sm:col-span-4 lg:col-span-1 relative">
           <label className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block mb-1">
-            Where
+            {t("where")}
           </label>
           <div className="relative">
             <MapPin className="w-3.5 h-3.5 text-primary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -567,7 +574,7 @@ function StaySearchStudioForm({
           ) : (
             <Search className="w-3.5 h-3.5" />
           )}
-          <span>{loading ? "Checking rates..." : "Update search"}</span>
+          <span>{loading ? t("checkingRates") : t("updateSearch")}</span>
         </button>
       </div>
     </form>
@@ -597,6 +604,8 @@ function StaySearchSummaryBar({
   onOpenPasteLink?: () => void;
   onClose?: () => void;
 }) {
+  const t = useTranslations("bookings");
+  const tCommon = useTranslations("common");
   return (
     <div className="flex items-center justify-between gap-2 flex-wrap">
       <div className="flex items-center gap-2 flex-wrap min-w-0 text-xs">
@@ -627,7 +636,7 @@ function StaySearchSummaryBar({
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container-lowest ring-1 ring-border-stone/70 text-[11px] font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-sandstone/60 transition-colors cursor-pointer"
           >
             <Link2 className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
-            <span>Paste link</span>
+            <span>{t("pasteLink")}</span>
           </button>
         )}
         <button
@@ -641,7 +650,7 @@ function StaySearchSummaryBar({
           }`}
         >
           <SlidersHorizontal className="w-3 h-3" aria-hidden="true" />
-          <span>{editFormOpen ? "Done" : "Edit search"}</span>
+          <span>{editFormOpen ? tCommon("done") : t("editSearch")}</span>
         </button>
         {onClose && (
           <button
@@ -776,6 +785,7 @@ export function StaySearchStudio({
   onOpenPasteLink,
   onClose,
 }: StaySearchStudioProps) {
+  const t = useTranslations("bookings");
   const partnerLang = toPartnerLanguage(useLocale());
   const defaults = deriveDefaultStaySearchParams(trip);
   const [destination, setDestination] = useState(defaults.destination);
@@ -960,9 +970,9 @@ export function StaySearchStudio({
       <div className="flex flex-col gap-2 pt-3 border-t border-border-stone/45">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-            Search directly on partner sites
+            {t("searchPartnersDirect")}
           </span>
-          <span className="text-[10px] text-on-surface-variant">Dates &amp; guests prefilled</span>
+          <span className="text-[10px] text-on-surface-variant">{t("datesGuestsPrefilled")}</span>
         </div>
         <BrandedPartnerStrip links={instantPartnerLinks} />
       </div>

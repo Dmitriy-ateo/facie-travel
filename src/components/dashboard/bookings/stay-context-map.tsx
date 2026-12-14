@@ -3,6 +3,7 @@
 import "leaflet/dist/leaflet.css";
 import type * as LeafletTypes from "leaflet";
 import { Compass, MapPin, Plane } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import type { RankedStayCandidate, StayMapAnchor } from "@/lib/stay-decision";
 
@@ -248,6 +249,7 @@ export function StayContextMap({
     });
   }, [mapReady, selectedCandidateId, hoveredCandidateId]);
 
+  const t = useTranslations("bookings");
   const hasHubs = anchors.some((a) => a.kind === "hub");
 
   return (
@@ -255,7 +257,7 @@ export function StayContextMap({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ebe6dc] bg-[#f8f6f1] px-3 py-2">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1f302c]">
           <Compass className="h-3.5 w-3.5 text-[#3e8a7e]" />
-          <span>Trip Context Map</span>
+          <span>{t("mapTitle")}</span>
         </div>
         {hasHubs && (
           <button
@@ -268,7 +270,7 @@ export function StayContextMap({
             }`}
           >
             <Plane className="h-3 w-3" />
-            {includeHubsInBounds ? "Showing transit hubs" : "Include transit hubs"}
+            {includeHubsInBounds ? t("showingTransitHubs") : t("includeTransitHubs")}
           </button>
         )}
       </div>
@@ -278,19 +280,19 @@ export function StayContextMap({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#ebe6dc] bg-[#f8f6f1] px-3 py-2 text-[11px] text-[#5c6a66]">
         <span className="inline-flex items-center gap-1">
           <span className="h-2 w-2 rounded-full bg-[#184f44]" />
-          Fits cap
+          {t("legendFitsCap")}
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="h-2 w-2 rounded-full bg-[#9a5d11]" />
-          Close
+          {t("legendClose")}
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="h-2 w-2 rounded-full bg-[#7f2920]" />
-          Over cap
+          {t("legendOverCap")}
         </span>
         <span className="inline-flex items-center gap-1">
           <MapPin className="h-3 w-3 text-[#9c3b1e]" />
-          Hub / Schedule
+          {t("legendHubSchedule")}
         </span>
       </div>
     </div>

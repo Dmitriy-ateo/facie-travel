@@ -22,10 +22,10 @@ import { useFacieStore } from "@/lib/store";
 import type { TripRoom } from "@/lib/types";
 
 const QUICK_ASK_CHIPS = [
-  { label: "Find stays", prompt: "@facie Find places to stay for our dates and group size" },
-  { label: "Dinner ideas", prompt: "@facie Suggest a great dinner spot within our group budget" },
-  { label: "Trip recap", prompt: "@facie Summarize where our group stands right now" },
-  { label: "Spending check", prompt: "@facie Please calculate our shared spending so far" },
+  { key: "chipFindStays", prompt: "@facie Find places to stay for our dates and group size" },
+  { key: "chipDinnerIdeas", prompt: "@facie Suggest a great dinner spot within our group budget" },
+  { key: "chipTripRecap", prompt: "@facie Summarize where our group stands right now" },
+  { key: "chipSpendingCheck", prompt: "@facie Please calculate our shared spending so far" },
 ] as const;
 
 function RoomChatComposer({
@@ -53,6 +53,7 @@ function RoomChatComposer({
   onInsertMention: () => void;
   onQuickAsk: (prompt: string) => void;
 }) {
+  const tChat = useTranslations("chat");
   return (
     <div className="relative p-3 bg-surface-container-lowest border-t border-border-stone/50 flex flex-col gap-2">
       {showMentionHint && (
@@ -72,7 +73,7 @@ function RoomChatComposer({
               <div>
                 <div className="text-xs font-bold text-on-surface">@facie</div>
                 <div className="text-[10px] text-on-surface-variant">
-                  Ask for ideas, recaps, or spending calculations
+                  {tChat("mentionHintDesc")}
                 </div>
               </div>
             </div>
@@ -92,21 +93,21 @@ function RoomChatComposer({
       {mentionsFacie && (
         <div className="flex items-center gap-1.5 px-1 text-[11px] font-semibold text-secondary">
           <Sparkles className="w-3 h-3" />
-          <span>Facie AI will reply to this message</span>
+          <span>{tChat("aiWillReply")}</span>
         </div>
       )}
 
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         {QUICK_ASK_CHIPS.map((chip) => (
           <button
-            key={chip.label}
+            key={chip.key}
             type="button"
             disabled={aiThinking}
             onClick={() => onQuickAsk(chip.prompt)}
             className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-sandstone/75 hover:bg-secondary-container/60 text-[11px] font-medium text-on-surface transition-colors disabled:opacity-50"
           >
             <AtSign className="w-3 h-3 text-secondary" />
-            <span>{chip.label}</span>
+            <span>{tChat(chip.key)}</span>
           </button>
         ))}
       </div>
@@ -118,8 +119,8 @@ function RoomChatComposer({
           value={chatInput}
           onChange={(e) => onInputChange(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Message your crew, or type @facie..."
-          aria-label="Trip chat message"
+          placeholder={tChat("placeholder")}
+          aria-label={tChat("title")}
           className={`flex-1 px-3 py-2 rounded-xl bg-surface-container-low text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none transition-all ${
             mentionsFacie
               ? "ring-2 ring-secondary/50 bg-surface-container-lowest"
@@ -141,9 +142,9 @@ function RoomChatComposer({
       </form>
 
       <div className="flex items-center justify-between px-1 text-[10px] text-on-surface-variant">
-        <span>Type @facie to ask AI</span>
+        <span>{tChat("footerAskAi")}</span>
         <span className="text-secondary font-medium inline-flex items-center gap-1">
-          <Lock className="w-3 h-3" /> Private budgets stay hidden
+          <Lock className="w-3 h-3" /> {tChat("footerPrivateBudgets")}
         </span>
       </div>
     </div>

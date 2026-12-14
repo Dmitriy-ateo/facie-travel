@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
   Bot,
@@ -65,6 +66,7 @@ export function RoomHeader({
   openPollCount: number;
   onOpenMobileCoOrganizer: () => void;
 }) {
+  const tNav = useTranslations("nav");
   const [copiedInvite, setCopiedInvite] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
@@ -97,7 +99,7 @@ export function RoomHeader({
             className="inline-flex items-center gap-1.5 px-2 py-1 -ml-2 rounded-lg text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-sandstone/70 transition-colors shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Trips</span>
+            <span>{tNav("trips")}</span>
           </Link>
           <ChevronRight
             className="w-3.5 h-3.5 text-on-surface-variant/50 shrink-0"
@@ -136,7 +138,9 @@ export function RoomHeader({
             ) : (
               <Link2 className="w-3.5 h-3.5 text-primary" />
             )}
-            <span className="hidden sm:inline">{copiedInvite ? "Copied!" : "Share"}</span>
+            <span className="hidden sm:inline">
+              {copiedInvite ? tNav("copiedBang") : tNav("share")}
+            </span>
           </button>
 
           <NotificationsButton compact />

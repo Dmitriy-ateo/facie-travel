@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CalendarDays, Check, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   formatIsoDateRangeLabel,
   previewTripDateReschedule,
@@ -29,18 +30,20 @@ function TripDatesActionFooter({
   onApply: () => void;
   onDismiss: () => void;
 }) {
+  const tChat = useTranslations("chat");
+  const tCommon = useTranslations("common");
   if (state === "applied") {
     return (
       <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-secondary">
         <Check className="w-3.5 h-3.5" aria-hidden="true" />
-        Dates updated to {dateRangeLabel}
+        {tChat("datesUpdatedTo", { range: dateRangeLabel })}
       </div>
     );
   }
   if (!isOrganizer) {
     return (
       <p className="text-[11px] text-on-surface-variant">
-        Only the trip organizer can apply trip date changes.
+        {tChat("onlyOrganizerReschedule")}
       </p>
     );
   }
@@ -53,7 +56,7 @@ function TripDatesActionFooter({
         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant disabled:opacity-45 transition-colors"
       >
         <Check className="w-3.5 h-3.5" aria-hidden="true" />
-        Apply dates
+        {tChat("applyDates")}
       </button>
       <button
         type="button"
@@ -61,7 +64,7 @@ function TripDatesActionFooter({
         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-on-surface-variant hover:text-on-surface transition-colors"
       >
         <X className="w-3.5 h-3.5" aria-hidden="true" />
-        Dismiss
+        {tCommon("dismiss")}
       </button>
     </div>
   );
@@ -101,6 +104,7 @@ export function TripDatesActionCard({
   isOrganizer: boolean;
   rawPayload: Record<string, unknown> | undefined;
 }) {
+  const tChat = useTranslations("chat");
   const { updateTripDates } = useFacieStore();
   const [state, setState] = useState<"idle" | "applied" | "dismissed">("idle");
 
@@ -117,7 +121,7 @@ export function TripDatesActionCard({
           <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <div className="text-xs font-bold text-on-surface">Reschedule trip dates</div>
+          <div className="text-xs font-bold text-on-surface">{tChat("rescheduleTitle")}</div>
           <div className="text-[11px] text-on-surface-variant">
             {parsed.currentRange} →{" "}
             <strong className="text-on-surface">{preview.dateRangeLabel}</strong> (

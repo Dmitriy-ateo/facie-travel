@@ -1,6 +1,7 @@
 "use client";
 
 import { ExternalLink, Smartphone, Sparkles, Ticket, type LucideIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { EXTRA_TRAVEL_SERVICES, type ExtraTravelService } from "@/lib/affiliate/extra-services";
 
 interface ExtraServicesStripProps {
@@ -17,11 +18,12 @@ const SERVICE_ICONS: Record<ExtraTravelService["icon"], LucideIcon> = {
  * routing through Edge `/api/go/:dealId` for reliable affiliate attribution.
  */
 export function ExtraServicesStrip({ destination }: ExtraServicesStripProps) {
+  const t = useTranslations("bookings");
   const cleanDest = destination?.trim();
 
   return (
     <section
-      aria-label="Trip Extras and Essentials"
+      aria-label={t("extrasTitle")}
       className="rounded-3xl bg-surface-container-lowest/90 ring-1 ring-border-stone/70 p-4 sm:p-5 shadow-2xs"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-3">
@@ -30,13 +32,13 @@ export function ExtraServicesStrip({ destination }: ExtraServicesStripProps) {
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
           </div>
           <h2 className="font-display text-sm sm:text-base font-bold text-on-surface">
-            Trip Extras &amp; Essentials
+            {t("extrasTitle")}
           </h2>
         </div>
         <p className="text-xs text-on-surface-variant">
           {cleanDest
-            ? `Optional add-ons for your group trip to ${cleanDest}`
-            : "Optional eSIM connectivity & activities for your group"}
+            ? t("extrasSubtitleDest", { destination: cleanDest })
+            : t("extrasSubtitleDefault")}
         </p>
       </div>
 
@@ -74,7 +76,7 @@ export function ExtraServicesStrip({ destination }: ExtraServicesStripProps) {
               </div>
 
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary shrink-0 mt-0.5">
-                Open
+                {t("open")}
                 <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </a>

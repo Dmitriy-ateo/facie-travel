@@ -24,6 +24,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useDismissibleMenu } from "@/components/dashboard/schedule/use-dismissible-menu";
+import { useTranslations } from "next-intl";
 import { sanitizeExternalHttpUrl } from "@/lib/affiliate/deeplinks";
 import {
   canLockScheduleItem,
@@ -99,6 +100,8 @@ function ActivityOverflowMenu({
   onReorder: (direction: "up" | "down") => void;
   onRemove: () => void;
 }) {
+  const t = useTranslations("schedule");
+  const tCommon = useTranslations("common");
   const { open, setOpen, containerRef } = useDismissibleMenu();
 
   const showReorder = !isIdeasBacklog && canEdit && (canMoveUp || canMoveDown);
@@ -129,7 +132,7 @@ function ActivityOverflowMenu({
               className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-surface-sandstone/70 font-medium text-on-surface flex items-center gap-2"
             >
               <Pencil className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
-              Edit details
+              {t("editDetails")}
             </button>
           )}
           {showReorder && canMoveUp && (
@@ -142,7 +145,7 @@ function ActivityOverflowMenu({
               className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-surface-sandstone/70 font-medium text-on-surface flex items-center gap-2"
             >
               <ArrowUp className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
-              Move up
+              {t("moveUp")}
             </button>
           )}
           {showReorder && canMoveDown && (
@@ -155,7 +158,7 @@ function ActivityOverflowMenu({
               className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-surface-sandstone/70 font-medium text-on-surface flex items-center gap-2"
             >
               <ArrowDown className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
-              Move down
+              {t("moveDown")}
             </button>
           )}
           {showLock && (
@@ -172,7 +175,7 @@ function ActivityOverflowMenu({
               ) : (
                 <Lock className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
               )}
-              {isLocked ? "Unlock stop" : "Lock stop"}
+              {isLocked ? t("unlockStop") : t("lockStop")}
             </button>
           )}
           {canRemove && (
@@ -185,7 +188,7 @@ function ActivityOverflowMenu({
               className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-error/10 font-medium text-error flex items-center gap-2"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-              Remove
+              {tCommon("remove")}
             </button>
           )}
         </div>
@@ -203,9 +206,10 @@ function ScheduleDayPickerMenu({
   days: ItineraryDay[];
   onMoveDay: (toDay: number) => void;
 }) {
+  const t = useTranslations("schedule");
   const { open, setOpen, containerRef } = useDismissibleMenu();
   const isIdeasBacklog = dayNumber === 0;
-  const triggerLabel = isIdeasBacklog ? "Schedule" : `Day ${dayNumber}`;
+  const triggerLabel = isIdeasBacklog ? t("scheduleAction") : t("dayNumber", { day: dayNumber });
 
   return (
     <div ref={containerRef} className="relative">
@@ -271,7 +275,7 @@ function ScheduleDayPickerMenu({
                 className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-surface-sandstone/70 font-medium text-on-surface-variant hover:text-on-surface flex items-center gap-2 transition-colors"
               >
                 <Lightbulb className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                Move to Ideas
+                {t("moveToIdeas")}
               </button>
             </>
           )}
@@ -373,6 +377,7 @@ export function ScheduleActivityCard({
   onToggleVote,
   onToggleLock,
 }: ScheduleActivityCardProps) {
+  const t = useTranslations("schedule");
   const isIdeasBacklog = dayNumber === 0;
   const category: ScheduleCategory = activity.category ?? "sightseeing";
   const CategoryIcon = CATEGORY_ICONS[category] ?? Compass;
@@ -406,7 +411,7 @@ export function ScheduleActivityCard({
               {isLocked && !isIdeasBacklog && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-semibold shrink-0">
                   <Lock className="w-2.5 h-2.5" aria-hidden="true" />
-                  Locked
+                  {t("locked")}
                 </span>
               )}
             </div>
@@ -437,7 +442,9 @@ export function ScheduleActivityCard({
                 </span>
               )}
               {creatorLabel && (
-                <span className="text-on-surface-variant/80">by {creatorLabel}</span>
+                <span className="text-on-surface-variant/80">
+                  {t("byAuthor", { name: creatorLabel })}
+                </span>
               )}
               {safeHref && (
                 <a
@@ -446,7 +453,7 @@ export function ScheduleActivityCard({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-primary font-semibold hover:underline"
                 >
-                  Tickets
+                  {t("tickets")}
                   <ExternalLink className="w-3 h-3" aria-hidden="true" />
                 </a>
               )}

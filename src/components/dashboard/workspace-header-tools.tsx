@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Bell, CalendarDays, CheckCircle2, Search, Vote, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useFacieStore } from "@/lib/store";
 
 export function WorkspaceSearchBox({
@@ -13,6 +14,7 @@ export function WorkspaceSearchBox({
   compact?: boolean;
   enableShortcut?: boolean;
 }) {
+  const tNav = useTranslations("nav");
   const { trips } = useFacieStore();
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
@@ -74,8 +76,8 @@ export function WorkspaceSearchBox({
             inputRef.current?.blur();
           }
         }}
-        placeholder={compact ? "Search trips..." : "Search trips, itineraries, flights..."}
-        aria-label="Search trips, itineraries, flights"
+        placeholder={compact ? tNav("searchTripsCompact") : tNav("searchTripsFull")}
+        aria-label={tNav("searchTripsFull")}
         className={`w-full pl-8.5 ${
           query ? "pr-8" : enableShortcut ? "pr-12" : "pr-3.5"
         } ${
@@ -114,7 +116,7 @@ export function WorkspaceSearchBox({
         >
           {matches.length === 0 ? (
             <p className="px-3.5 py-3 text-xs text-on-surface-variant">
-              No matching trips for &ldquo;{query.trim()}&rdquo;.
+              {tNav("noMatchingTripsQuery", { query: query.trim() })}
             </p>
           ) : (
             <ul className="divide-y divide-surface-container">

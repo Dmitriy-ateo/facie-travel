@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, Plus, Ticket, WifiOff } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   BookingActions,
   FlightCard,
@@ -42,6 +43,7 @@ export function ConfirmedReservationsView({
   onEditBooking,
   onCancelBooking,
 }: ConfirmedReservationsViewProps) {
+  const t = useTranslations("bookings");
   const totalBooked = confirmedBookings.reduce((s, b) => s + b.totalCost, 0);
   const ppBooked = activeCount > 0 ? totalBooked / activeCount : totalBooked;
   const stay = confirmedBookings.find((b) => b.category === "accommodation");
@@ -80,11 +82,10 @@ export function ConfirmedReservationsView({
           </div>
           <div className="space-y-1 max-w-md">
             <h2 className="font-display text-base font-bold text-on-surface">
-              No confirmed reservations yet
+              {t("noConfirmedTitle")}
             </h2>
             <p className="text-xs text-on-surface-variant leading-relaxed">
-              Shortlist &amp; vote on stays with your crew first, or add an
-              existing booking so vouchers are cached offline for everyone.
+              {t("noConfirmedBody")}
             </p>
           </div>
           <button
@@ -93,7 +94,7 @@ export function ConfirmedReservationsView({
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Add Confirmed Reservation</span>
+            <span>{t("addConfirmedReservation")}</span>
           </button>
         </section>
       ) : (
@@ -202,7 +203,7 @@ export function ConfirmedReservationsView({
                     </div>
                     <div className="flex items-center justify-between text-xs pt-1">
                       <span className="text-secondary font-semibold flex items-center gap-1">
-                        <WifiOff className="w-3.5 h-3.5" /> Ready offline
+                        <WifiOff className="w-3.5 h-3.5" /> {t("readyOffline")}
                       </span>
                       <button
                         type="button"
