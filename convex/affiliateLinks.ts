@@ -15,6 +15,8 @@ export interface AffiliateEnvConfig {
   cjWebsitePid?: string;
   cjAgodaLinkId?: string;
   cjBookingLinkId?: string;
+  cjBookingUkLinkId?: string;
+  cjBookingDachLinkId?: string;
   bookingAid?: string;
   vrboCamref?: string;
   expediaAffcid?: string;
@@ -203,6 +205,40 @@ function wrapTravelpayouts(targetUrl: string, marker?: string, subId?: string): 
   return tp.toString();
 }
 
+const UK_DESTINATION_RE =
+  /\b(united kingdom|uk|england|scotland|wales|northern ireland|london|edinburgh|manchester|liverpool|glasgow|belfast|bristol|oxford|cambridge|bath|york|brighton|cornwall|cotswolds|lake district)\b/i;
+
+const DACH_DESTINATION_RE =
+  /\b(germany|deutschland|austria|österreich|osterreich|switzerland|schweiz|suisse|berlin|munich|münchen|munchen|hamburg|frankfurt|cologne|köln|koln|stuttgart|dresden|düsseldorf|dusseldorf|leipzig|nuremberg|heidelberg|bavaria|vienna|wien|salzburg|innsbruck|graz|hallstatt|tyrol|tirol|zurich|zürich|geneva|genf|basel|bern|lucerne|luzern|interlaken|zermatt|st\.?\s*moritz|lausanne)\b/i;
+
+function resolveBookingCjLink(
+  query: StayQueryInput,
+  config: AffiliateEnvConfig
+): { linkId: string; clickHost: string } | null {
+  const dest = query.destination || "";
+  const currency = (query.currency || "").trim().toUpperCase();
+  const ukId = config.cjBookingUkLinkId?.trim();
+  const dachId = config.cjBookingDachLinkId?.trim();
+  const defaultId = config.cjBookingLinkId?.trim();
+
+  if (UK_DESTINATION_RE.test(dest) && ukId) {
+    return { linkId: ukId, clickHost: "www.dpbolvw.net" };
+  }
+  if (DACH_DESTINATION_RE.test(dest) && dachId) {
+    return { linkId: dachId, clickHost: "www.anrdoezrs.net" };
+  }
+  if (currency === "GBP" && ukId) {
+    return { linkId: ukId, clickHost: "www.dpbolvw.net" };
+  }
+  if (currency === "CHF" && dachId) {
+    return { linkId: dachId, clickHost: "www.anrdoezrs.net" };
+  }
+  if (defaultId) {
+    return { linkId: defaultId, clickHost: "www.jdoqocy.com" };
+  }
+  return null;
+}
+
 function buildBookingUrl(
   query: StayQueryInput,
   config: AffiliateEnvConfig,
@@ -223,12 +259,15 @@ function buildBookingUrl(
     url.searchParams.set("aid", config.bookingAid.trim());
     return url.toString();
   }
-  const cjWrapped = wrapCjDeepLink(url.toString(), {
-    pid: config.cjWebsitePid,
-    linkId: config.cjBookingLinkId,
-    clickHost: "www.jdoqocy.com",
-    subId,
-  });
+  const bookingCj = resolveBookingCjLink(query, config);
+  const cjWrapped = bookingCj
+    ? wrapCjDeepLink(url.toString(), {
+        pid: config.cjWebsitePid,
+        linkId: bookingCj.linkId,
+        clickHost: bookingCj.clickHost,
+        subId,
+      })
+    : null;
   if (cjWrapped) return cjWrapped;
   if (config.useLinksApi) {
     return url.toString();

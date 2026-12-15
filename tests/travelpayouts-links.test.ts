@@ -289,4 +289,38 @@ describe("CJ Affiliate Evergreen Deep Links", () => {
 
     expect(expedia?.targetUrl).toMatch(/^https:\/\/www\.expedia\.com\/Hotel-Search\?/);
   });
+
+  it("routes Booking.com CJ Evergreen links regionally for UK, DACH, currency fallbacks, and default EU", () => {
+    const config = {
+      useLinksApi: true,
+      cjWebsitePid: "101952823",
+      cjBookingLinkId: "15734352",
+      cjBookingUkLinkId: "15734754",
+      cjBookingDachLinkId: "15734849",
+    };
+
+    const pickBooking = (destination: string, currency: string) =>
+      buildPartnerSearchLinks(
+        { destination, guests: 2, currency },
+        config,
+        "regional-test"
+      ).find((l) => l.partner === "booking")!.targetUrl;
+
+    const ukUrl = pickBooking("London, United Kingdom", "EUR");
+    expect(ukUrl).toMatch(/^https:\/\/www\.dpbolvw\.net\/click-101952823-15734754\?/);
+    expect(isAllowedPartnerRedirect(ukUrl)).toBe(true);
+
+    const dachUrl = pickBooking("Vienna, Austria", "GBP");
+    expect(dachUrl).toMatch(/^https:\/\/www\.anrdoezrs\.net\/click-101952823-15734849\?/);
+    expect(isAllowedPartnerRedirect(dachUrl)).toBe(true);
+
+    const gbpFallback = pickBooking("Lisbon", "GBP");
+    expect(gbpFallback).toMatch(/^https:\/\/www\.dpbolvw\.net\/click-101952823-15734754\?/);
+
+    const chfFallback = pickBooking("Lisbon", "CHF");
+    expect(chfFallback).toMatch(/^https:\/\/www\.anrdoezrs\.net\/click-101952823-15734849\?/);
+
+    const euDefault = pickBooking("Madrid", "EUR");
+    expect(euDefault).toMatch(/^https:\/\/www\.jdoqocy\.com\/click-101952823-15734352\?/);
+  });
 });

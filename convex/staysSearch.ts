@@ -156,6 +156,8 @@ function readAffiliateEnvConfig(): AffiliateEnvConfig {
     cjWebsitePid: process.env.CJ_WEBSITE_PID,
     cjAgodaLinkId: process.env.CJ_AGODA_LINK_ID,
     cjBookingLinkId: process.env.CJ_BOOKING_LINK_ID,
+    cjBookingUkLinkId: process.env.CJ_BOOKING_UK_LINK_ID,
+    cjBookingDachLinkId: process.env.CJ_BOOKING_DACH_LINK_ID,
     bookingAid: process.env.BOOKING_AFFILIATE_AID,
     vrboCamref: process.env.VRBO_CAMREF,
     expediaAffcid: process.env.EXPEDIA_AFFCID,

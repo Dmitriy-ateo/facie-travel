@@ -1,6 +1,6 @@
 # Facie Travel — Affiliate Programs & Monetization Tracker
 
-> **Last Updated:** 2026-12-14  
+> **Last Updated:** 2026-12-15  
 > **Purpose:** Single source of truth tracking all affiliate networks, applied/approved programs, advertiser IDs, and server-side Convex integration readiness (`facie.to/go/:dealId`). Append new applications, approvals, and IDs here so code wiring stays in sync.
 
 ---
@@ -11,7 +11,7 @@
 | --- | --- | --- | --- |
 | **Travelpayouts** | Marker `818222` · TRS `613072` | Active (Site Verified · 25 Connected) | Server-side Partner Links API wired in `convex/travelpayouts.ts` (`TRAVELPAYOUTS_API_TOKEN`, `TRAVELPAYOUTS_MARKER`, `TRAVELPAYOUTS_TRS`) **plus** client-side Drive script (`https://tpembars.com/NjEzMDcy.js?t=613072`). **25 active programs** connected across activities, flights, car rentals, airport transfers, eSIMs, storage & flight claims. Site verification is **completed**, so `tpembars.com` is strictly gated behind EU cookie consent by default (`NEXT_PUBLIC_TP_VERIFIED !== "false"`). 20 strict programs require revalidation once `facie.name` reaches 3+ months of steady traffic & content. |
 | **Awin** | Publisher ID `3180044` (`Facie`) | Active (EUR SEPA · 1 Joined, 25 Pending) | Ready to wire `https://www.awin1.com/cread.php` server-side wrapper in `convex/affiliateLinks.ts` (`Simbye` active on `awinmid=107814`). Zero browser scripts needed. |
-| **CJ Affiliate** | Account `Facie` · CID `8148746` · Website PID `101952823` | Active (EUR · 2 Approved) | Server-side CJ Evergreen Deep-Link wrapper wired in `convex/affiliateLinks.ts` (`CJ_WEBSITE_PID`, `CJ_AGODA_LINK_ID`, `CJ_BOOKING_LINK_ID`) with `sid=<tripSlug>` attribution and Travelpayouts double-wrap guard. Zero browser scripts needed. |
+| **CJ Affiliate** | Account `Facie` · CID `8148746` · Website PID `101952823` | Active (EUR · 4 Approved) | Server-side CJ Evergreen Deep-Link wrapper wired in `convex/affiliateLinks.ts` (`CJ_WEBSITE_PID`, `CJ_AGODA_LINK_ID`, `CJ_BOOKING_LINK_ID`, `CJ_BOOKING_UK_LINK_ID`, `CJ_BOOKING_DACH_LINK_ID`) with destination/currency-aware Booking.com routing, `sid=<tripSlug>` attribution, and Travelpayouts double-wrap guard. Zero browser scripts needed. |
 | **LiteAPI / Nuitee** | `LITEAPI_API_KEY` + `LITEAPI_WHITELABEL_URL` *(Convex Prod)* | Active (Production API + Whitelabel `stays.facie.name` · CUG Pending Verification) | Live hotel search and member-only Closed User Group (CUG) rates feed + hosted Nuitée Merchant-of-Record Whitelabel (`https://stays.facie.name/`). Strictly gated behind Email OTP login + room membership (`assertRoomAccess`) inside private trip rooms; never exposed on public/SEO routes. |
 | **Stay22** | — | Rejected / Removed (`67b67c3`) | Cannot add bank payout details. `STAY22_AID`, Let Me Allez client script, and legal copy removed. |
 
@@ -28,8 +28,9 @@
 | Booking.com Central and Eastern Europe | CJ Affiliate | `5096493` | CEE (EUR) | Lead 4% | Pending | Needs CJ wrapper (or direct `BOOKING_AFFILIATE_AID`) |
 | Booking.com France | CJ Affiliate | `4297313` | FR (EUR) | Lead 4% | Pending | Needs CJ wrapper |
 | Booking.com Italy | CJ Affiliate | `4347401` | IT (EUR) | Lead 4% | Pending | Needs CJ wrapper |
-| Booking.com Spain & Portugal | CJ Affiliate | `4347393` | ES/PT (EUR) | Lead 4% | **Active** | Wired (`CJ_BOOKING_LINK_ID=15734352` · `jdoqocy.com`) |
-| Booking.com United Kingdom | CJ Affiliate | `4297311` | UK (GBP) | Lead 4% | Pending | Needs CJ wrapper |
+| Booking.com DACH (DE/AT/CH) | CJ Affiliate | `4297289` | DACH (EUR/CHF) | Lead 4% | **Active** | Wired (`CJ_BOOKING_DACH_LINK_ID=15734849` · `anrdoezrs.net`; skip Cashback link `13397410`) |
+| Booking.com Spain & Portugal | CJ Affiliate | `4347393` | ES/PT (EUR) | Lead 4% | **Active** | Wired (`CJ_BOOKING_LINK_ID=15734352` · `jdoqocy.com` · default fallback) |
+| Booking.com United Kingdom | CJ Affiliate | `4297311` | UK (GBP) | Lead 4% | **Active** | Wired (`CJ_BOOKING_UK_LINK_ID=15734754` · `dpbolvw.net`) |
 | Hotels.com | CJ Affiliate | `1702763` | Global / US (USD) | Dynamic | Pending | Needs CJ wrapper |
 | Hotels.com Denmark | CJ Affiliate | `5275615` | DK (DKK) | Dynamic | Pending | Needs CJ wrapper |
 | Hotels.com France | CJ Affiliate | `5275603` | FR (EUR) | Dynamic | Pending | Needs CJ wrapper |
@@ -145,9 +146,8 @@ All server-side affiliate attribution in Facie runs through Edge `facie.to/go/:d
 - [ ] **Awin Dynamic Deep-Link Wrapper:**
   - Add `AWIN_PUBLISHER_ID=3180044` and per-partner `awinmid` mapping (`https://www.awin1.com/cread.php?awinmid=<MID>&awinaffid=3180044&ued=<ENCODED_URL>`).
   - Add `awin1.com` to `ALLOWED_REDIRECT_SUFFIXES` / `ALLOWED_AFFILIATE_HOST_SUFFIXES`.
-- [ ] **CJ Affiliate Server-Side Wrapper:**
-  - Retrieve Website `PID` from CJ **Account → Websites** (`CJ_WEBSITE_PID=<PID>`).
-  - Add CJ deep-link domain allowlist entries (e.g. `anrdoezrs.net`, `dpbolvw.net`, `jdoqocy.com`, `kqzyfj.com`, `tkqlhce.com`) and per-advertiser/regional link routing.
+- [x] **CJ Affiliate Server-Side Wrapper:**
+  - Website `PID` (`CJ_WEBSITE_PID=101952823`), Agoda UK (`CJ_AGODA_LINK_ID=15735402`), and regional Booking.com Evergreen Deep Links (`CJ_BOOKING_LINK_ID=15734352`, `CJ_BOOKING_UK_LINK_ID=15734754`, `CJ_BOOKING_DACH_LINK_ID=15734849`) wired in `convex/affiliateLinks.ts` & `convex/staysSearch.ts` with CJ click-domain allowlist (`anrdoezrs.net`, `dpbolvw.net`, `jdoqocy.com`, `kqzyfj.com`, `tkqlhce.com`).
 - [ ] **Travelpayouts Revalidation Milestone:**
   - Re-submit / revalidate the `facie.name` project in Travelpayouts for the 20 restricted programs once the site reaches 3+ months of steady traffic (and/or public destination guides are live).
 
@@ -166,3 +166,4 @@ All server-side affiliate attribution in Facie runs through Edge `facie.to/go/:d
 - **2026-12-08:** Elected **Closed User Group (CUG)** rate access in Nuitee / LiteAPI onboarding (pending Nuitee verification) and codified strict CUG rate isolation across `AGENTS.md`, the code-review edge-cases checklist, user-facing legal copy (`/terms` & `/privacy` in `src/lib/legal-content.ts`), and this tracker.
 - **2026-12-08:** Connected production Nuitée Whitelabel storefront (`https://stays.facie.name/`) and switched `LITEAPI_API_KEY` to production; allowlisted `stays.facie.name` across Edge & Convex redirects, wired live Stay Search Studio cards to open `https://stays.facie.name/hotels/:hotelId` as the primary **Facie Stays** booking CTA via `/api/go/:dealId`, and added `LITEAPI_WHITELABEL_URL` to `.env.example`.
 - **2026-12-08:** Implemented Nuitée External Auth SSO (`createWhitelabelSsoUrl` in `convex/staysSearch.ts` + `convex/staysSsoHelpers.ts`, wired in `stay-search-drawer.tsx` and disclosed in `/privacy`) so signed-in Facie members authenticate seamlessly onto `stays.facie.name` for CUG member pricing.
+- **2026-12-15:** Approved and wired **Booking.com UK** (`4297311`, Evergreen Link `15734754` on `dpbolvw.net`) and **Booking.com DACH** (`4297289`, Evergreen Link `15734849` on `anrdoezrs.net`; Cashback text link `13397410` intentionally skipped) with destination/currency-aware regional routing in `convex/affiliateLinks.ts` and `convex/staysSearch.ts`.
