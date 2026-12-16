@@ -6,6 +6,10 @@ import { extractTripAnchorsForDay } from "../src/lib/schedule-planner";
 import { resolveCityContextAnchors } from "../src/lib/stay-decision";
 import { findCityTransitGuide } from "../src/lib/transport/city-transit-guide";
 import {
+  buildVoucherDownloadFilename,
+  resolveVoucherQrPayload,
+} from "../src/lib/voucher-qr";
+import {
   applyAddTransportLeg,
   applyDeleteTransportLeg,
   applyUpdateTransportLeg,
@@ -335,5 +339,31 @@ describe("transport cross-tab sync and route legs", () => {
     expect(afterDelete.transportLegs).toHaveLength(1);
     expect(afterDelete.transportLegs[0]?.id).toBe("leg_200");
     expect(afterDelete.transportLegs[0]?.order).toBe(1);
+  });
+
+  it("resolves scannable QR voucher payloads and safe PNG download filenames", () => {
+    const withExternal = resolveVoucherQrPayload(
+      makeBooking({
+        bookingRef: "5801218463",
+        qrCodeData: "FACIE-VOUCHER:5801218463:DANUBIUS",
+        externalUrl: "https://booking.com/confirmation/5801218463",
+      })
+    );
+    expect(withExternal.payload).toBe("https://booking.com/confirmation/5801218463");
+    expect(withExternal.copyValue).toBe("5801218463");
+    expect(withExternal.isUrl).toBe(true);
+
+    const refOnly = resolveVoucherQrPayload(
+      makeBooking({
+        bookingRef: "5801218463",
+        qrCodeData: "FACIE-VOUCHER:5801218463:DANUBIUS",
+      })
+    );
+    expect(refOnly.payload).toBe("5801218463");
+    expect(refOnly.isUrl).toBe(false);
+
+    expect(
+      buildVoucherDownloadFilename({ title: "Danubius Hotel Arena", bookingRef: "5801218463" })
+    ).toBe("facie-voucher-5801218463.png");
   });
 });

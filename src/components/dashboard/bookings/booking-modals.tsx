@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { QrCode } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Check, Copy, Download, ExternalLink } from "lucide-react";
+import { useTranslations } from "next-intl";
+import QRCode from "qrcode";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import {
   buildBookingFromDraft,
   computeDateRange,
   seedBookingDraft,
 } from "@/components/dashboard/bookings/booking-form-helpers";
+import { sanitizeExternalHttpUrl } from "@/lib/affiliate/deeplinks";
+import { copyToClipboard } from "@/lib/clipboard";
+import {
+  buildVoucherDownloadFilename,
+  resolveVoucherQrPayload,
+} from "@/lib/voucher-qr";
 import type { TripBooking } from "@/lib/types";
 
 interface AddBookingModalProps {
@@ -290,35 +298,169 @@ interface VoucherQrModalProps {
   onClose: () => void;
 }
 
+function resolveVoucherOpenHref(booking: TripBooking | null): string | undefined {
+  if (!booking) return undefined;
+  if (booking.affiliateDealId) {
+    return `/api/go/${encodeURIComponent(booking.affiliateDealId)}?src=voucher`;
+  }
+  return sanitizeExternalHttpUrl(booking.externalUrl);
+}
+
+function VoucherQrActions({
+  copied,
+  qrDataUrl,
+  downloadFilename,
+  openHref,
+  onCopy,
+}: {
+  copied: boolean;
+  qrDataUrl: string | null;
+  downloadFilename: string;
+  openHref?: string;
+  onCopy: () => void;
+}) {
+  const t = useTranslations("bookings");
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-2 pt-2 border-t border-outline-variant w-full">
+      <button
+        type="button"
+        onClick={onCopy}
+        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface text-xs font-bold transition-colors cursor-pointer"
+      >
+        {copied ? (
+          <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" />
+        ) : (
+          <Copy className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+        )}
+        <span>{copied ? t("voucherCodeCopied") : t("voucherCopyCode")}</span>
+      </button>
+
+      {qrDataUrl && (
+        <a
+          href={qrDataUrl}
+          download={downloadFilename}
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-on-primary hover:bg-primary-container text-xs font-bold transition-colors"
+        >
+          <Download className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>{t("voucherDownloadPng")}</span>
+        </a>
+      )}
+
+      {openHref && (
+        <a
+          href={openHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-primary text-xs font-bold transition-colors"
+        >
+          <span>{t("openPartnerListing")}</span>
+          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+        </a>
+      )}
+    </div>
+  );
+}
+
 export function VoucherQrModal({
   booking,
   participantCount,
   onClose,
 }: VoucherQrModalProps) {
+  const t = useTranslations("bookings");
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  const resolved = booking ? resolveVoucherQrPayload(booking) : null;
+  const payload = resolved?.payload ?? "";
+
+  useEffect(() => {
+    if (!booking || !payload) {
+      setQrDataUrl(null);
+      return;
+    }
+    let cancelled = false;
+    void QRCode.toDataURL(payload, {
+      width: 240,
+      margin: 2,
+      errorCorrectionLevel: "M",
+      color: { dark: "#0D1C2E", light: "#FFFFFF" },
+    })
+      .then((url) => {
+        if (!cancelled) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setQrDataUrl(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [booking, payload]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const handleCopyCode = async () => {
+    if (!resolved) return;
+    const ok = await copyToClipboard(resolved.copyValue);
+    if (!ok) return;
+    setCopied(true);
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  const openHref = resolveVoucherOpenHref(booking);
+  const refLabel = booking?.pnr || booking?.bookingRef || "";
+
   return (
     <ModalDialog
       open={Boolean(booking)}
       onClose={onClose}
-      title={booking?.title || "Offline Voucher"}
-      subtitle={`Ref ${booking?.bookingRef || ""} • Cached in PWA storage for offline check-in`}
+      title={booking?.title || t("offlineVoucher")}
+      subtitle={
+        refLabel
+          ? t("voucherSubtitleWithRef", { ref: refLabel })
+          : t("voucherSubtitleNoRef")
+      }
     >
-      {booking && (
+      {booking && resolved && (
         <div className="flex flex-col items-center gap-4 text-center">
-          <div className="w-48 h-48 rounded-2xl bg-surface-sandstone border-2 border-dashed border-border-stone flex flex-col items-center justify-center gap-2 p-4">
-            <QrCode className="w-24 h-24 text-on-surface" />
-            <span className="font-mono text-[10px] text-on-surface-variant break-all">
-              {booking.qrCodeData}
+          <div className="p-3 rounded-2xl bg-white border border-outline-variant flex flex-col items-center justify-center gap-2">
+            {qrDataUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={qrDataUrl}
+                alt={t("voucherQrAlt", { title: booking.title })}
+                width={208}
+                height={208}
+                className="w-52 h-52 rounded-lg"
+              />
+            ) : (
+              <div className="w-52 h-52 rounded-lg bg-surface-container-low animate-pulse" />
+            )}
+            <span className="font-mono text-[11px] text-on-surface-variant max-w-[220px] break-all">
+              {refLabel || resolved.payload}
             </span>
           </div>
+
           <div className="text-xs text-on-surface-variant space-y-1">
-            <div className="font-semibold text-on-surface">
-              {booking.checkInLabel}
-            </div>
-            <div>{booking.locationLabel}</div>
-            <div className="text-tertiary font-semibold">
-              Available offline · Verified for {participantCount} guests
+            <div className="font-bold text-on-surface">{booking.checkInLabel}</div>
+            {booking.locationLabel && <div>{booking.locationLabel}</div>}
+            <div className="text-success font-bold">
+              {t("voucherVerifiedGuests", { count: participantCount })}
             </div>
           </div>
+
+          <VoucherQrActions
+            copied={copied}
+            qrDataUrl={qrDataUrl}
+            downloadFilename={buildVoucherDownloadFilename(booking)}
+            openHref={openHref}
+            onCopy={() => void handleCopyCode()}
+          />
         </div>
       )}
     </ModalDialog>
