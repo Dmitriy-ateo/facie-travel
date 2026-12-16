@@ -364,9 +364,11 @@ function TransportSubTabBar({
         return (
           <button
             key={tab.id}
+            id={`transport-tab-${tab.id}`}
             type="button"
             role="tab"
             aria-selected={isActive}
+            aria-controls={`transport-panel-${tab.id}`}
             onClick={() => onChange(tab.id)}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
               isActive
@@ -500,7 +502,12 @@ export default function RoomTransportPage() {
       />
 
       {activeSubTab === "booked" && (
-        <div className="flex flex-col gap-6">
+        <div
+          id="transport-panel-booked"
+          role="tabpanel"
+          aria-labelledby="transport-tab-booked"
+          className="flex flex-col gap-6"
+        >
           <IntercityBookingsSection
             items={intercity}
             currency={trip.currency}
@@ -541,7 +548,12 @@ export default function RoomTransportPage() {
       )}
 
       {activeSubTab === "compare" && (
-        <div className="flex flex-col gap-6">
+        <div
+          id="transport-panel-compare"
+          role="tabpanel"
+          aria-labelledby="transport-tab-compare"
+          className="flex flex-col gap-6"
+        >
           <TransportPartnersStrip
             heading={t("compareIntercityPartners")}
             subtitle={t("compareIntercitySubtitle")}
@@ -557,10 +569,16 @@ export default function RoomTransportPage() {
       )}
 
       {activeSubTab === "guide" && (
-        <CityTransitGuideCard
-          destination={trip.locationSummary}
-          onAskAiForTransit={(prompt) => askCoOrganizer(trip.slug, prompt)}
-        />
+        <div
+          id="transport-panel-guide"
+          role="tabpanel"
+          aria-labelledby="transport-tab-guide"
+        >
+          <CityTransitGuideCard
+            destination={trip.locationSummary}
+            onAskAiForTransit={(prompt) => askCoOrganizer(trip.slug, prompt)}
+          />
+        </div>
       )}
 
       <TransportPageModals

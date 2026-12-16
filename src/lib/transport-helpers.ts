@@ -193,18 +193,21 @@ export function computeRouteDurationLabel(
 ): string {
   if (!departureTimeLocal || !arrivalTimeLocal) return "";
   const parse = (raw: string): number | null => {
-    const m = raw.trim().match(/^(\d{1,2}):(\d{2})$/);
+    const m = raw.trim().match(/(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
     if (!m) return null;
-    const h = Number(m[1]);
+    let h = Number(m[1]);
     const min = Number(m[2]);
+    const meridiem = m[3]?.toUpperCase();
+    if (meridiem === "PM" && h < 12) h += 12;
+    if (meridiem === "AM" && h === 12) h = 0;
     if (h < 0 || h > 23 || min < 0 || min > 59) return null;
     return h * 60 + min;
   };
   const dep = parse(departureTimeLocal);
   const arr = parse(arrivalTimeLocal);
-  if (dep === null || arr === null) return "";
+  if (dep === null || arr === null || dep === arr) return "";
   let diff = arr - dep;
-  if (diff <= 0) diff += 24 * 60;
+  if (diff < 0) diff += 24 * 60;
   return formatDurationMinutes(diff);
 }
 

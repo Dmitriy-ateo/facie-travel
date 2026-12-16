@@ -272,6 +272,8 @@ describe("transport cross-tab sync and route legs", () => {
     expect(formatDurationMinutes(135)).toBe("2h 15m");
     expect(computeRouteDurationLabel("15:00", "19:40")).toBe("4h 40m");
     expect(computeRouteDurationLabel("22:30", "01:10")).toBe("2h 40m");
+    expect(computeRouteDurationLabel("3:00 PM", "7:40 PM")).toBe("4h 40m");
+    expect(computeRouteDurationLabel("10:00", "10:00")).toBe("");
     expect(computeRouteDurationLabel("", "19:40")).toBe("");
     expect(parseDurationLabelToMinutes("2h 15m")).toBe(135);
     expect(parseDurationLabelToMinutes("45 min")).toBe(45);

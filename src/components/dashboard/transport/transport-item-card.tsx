@@ -39,6 +39,33 @@ const MODE_META: Record<
   transfer: { icon: Navigation, labelKey: "modeTransfer" },
 };
 
+function formatEndpointSubline(
+  time: string,
+  dateLabel: string,
+  place: string,
+  fallback: string
+): string {
+  if (time) return [dateLabel, place].filter(Boolean).join(" · ");
+  return place || fallback;
+}
+
+function resolveRouteCenterLabel(
+  mode: TransportBookingCategory,
+  booking: TripBooking,
+  meta: TransportMetadata,
+  directLabel: string,
+  localLabel: string
+): string {
+  const isMultiDay = Boolean(
+    booking.startDateIso && booking.endDateIso && booking.startDateIso !== booking.endDateIso
+  );
+  if (mode !== "vehicle" && !isMultiDay) {
+    const duration = computeRouteDurationLabel(meta.departureTimeLocal, meta.arrivalTimeLocal);
+    if (duration) return `${duration} · ${directLabel}`;
+  }
+  return mode === "vehicle" || mode === "transfer" ? localLabel : directLabel;
+}
+
 function TransportRouteTimeline({
   mode,
   booking,
@@ -50,14 +77,14 @@ function TransportRouteTimeline({
 }) {
   const t = useTranslations("transport");
   const isLocal = mode === "vehicle" || mode === "transfer";
-  const originText = meta.originLabel || booking.locationLabel;
-  const destText = meta.destinationLabel || "";
-  const duration = computeRouteDurationLabel(meta.departureTimeLocal, meta.arrivalTimeLocal);
-  const centerLabel = duration
-    ? `${duration} · ${t("directLabel")}`
-    : isLocal
-      ? `${t("pickupLabel")} → ${t("dropoffLabel")}`
-      : t("directLabel");
+  const centerLabel = resolveRouteCenterLabel(
+    mode,
+    booking,
+    meta,
+    t("directLabel"),
+    `${t("pickupLabel")} → ${t("dropoffLabel")}`
+  );
+  const endDateLabel = booking.checkOutLabel || booking.checkInLabel;
 
   return (
     <div className="py-2 grid grid-cols-3 items-center gap-3">
@@ -66,9 +93,12 @@ function TransportRouteTimeline({
           {meta.departureTimeLocal || booking.checkInLabel}
         </p>
         <p className="text-xs text-on-surface-variant truncate mt-0.5">
-          {meta.departureTimeLocal
-            ? [booking.checkInLabel, originText].filter(Boolean).join(" · ")
-            : originText || (isLocal ? t("pickupLabel") : t("departureLabel"))}
+          {formatEndpointSubline(
+            meta.departureTimeLocal,
+            booking.checkInLabel,
+            meta.originLabel || booking.locationLabel,
+            isLocal ? t("pickupLabel") : t("departureLabel")
+          )}
         </p>
       </div>
 
@@ -85,14 +115,15 @@ function TransportRouteTimeline({
 
       <div className="text-right min-w-0">
         <p className="font-display text-lg sm:text-xl font-bold text-on-surface tabular-nums leading-tight">
-          {meta.arrivalTimeLocal || booking.checkOutLabel || booking.checkInLabel}
+          {meta.arrivalTimeLocal || endDateLabel}
         </p>
         <p className="text-xs text-on-surface-variant truncate mt-0.5">
-          {meta.arrivalTimeLocal
-            ? [booking.checkOutLabel || booking.checkInLabel, destText]
-                .filter(Boolean)
-                .join(" · ")
-            : destText || (isLocal ? t("dropoffLabel") : t("arrivalLabel"))}
+          {formatEndpointSubline(
+            meta.arrivalTimeLocal,
+            endDateLabel,
+            meta.destinationLabel,
+            isLocal ? t("dropoffLabel") : t("arrivalLabel")
+          )}
         </p>
       </div>
     </div>
@@ -186,7 +217,12 @@ export function TransportItemCard({
     ? `/api/go/${encodeURIComponent(booking.affiliateDealId)}?src=transport`
     : sanitizeExternalHttpUrl(booking.externalUrl);
   const canEdit = canEditOrRemoveBooking(booking, currentUserId, isOrganizer);
-  const providerLine = [booking.provider, meta.carrierNumber].filter(Boolean).join(" · ");
+  const showCarrierInLine =
+    Boolean(meta.carrierNumber) &&
+    !booking.title.toLowerCase().includes(meta.carrierNumber.toLowerCase());
+  const providerLine = [booking.provider, showCarrierInLine ? meta.carrierNumber : ""]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <article className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 flex flex-col gap-3.5">
