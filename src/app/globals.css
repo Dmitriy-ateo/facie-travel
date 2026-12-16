@@ -1,71 +1,81 @@
 @import "tailwindcss";
 
 @theme {
-  /* Warm Mediterranean Palette (from docs/prototype/) */
-  --color-background: #f4fbfa;
-  --color-surface: #f4fbfa;
-  --color-surface-bright: #f4fbfa;
+  /* Facie Navy & Ice-Blue Design System (from docs/prototype/dashboard/room/transport/transport.html) */
+  --color-background: #f8f9ff;
+  --color-surface: #f8f9ff;
+  --color-surface-bright: #f8f9ff;
   --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #eef5f4;
-  --color-surface-container: #e8efef;
-  --color-surface-container-high: #e2eae9;
-  --color-surface-container-highest: #dde4e3;
-  --color-surface-variant: #dde4e3;
-  --color-surface-dim: #d4dbdb;
-  --color-surface-sandstone: #EFE9DD;
-  --color-canvas-ivory: #F7F3EC;
-  --color-border-stone: #DFD8CA;
+  --color-surface-container-low: #eff4ff;
+  --color-surface-container: #e6eeff;
+  --color-surface-container-high: #dce9ff;
+  --color-surface-container-highest: #d5e3fc;
+  --color-surface-variant: #dee2ed;
+  --color-surface-dim: #ccdbf3;
+  /* Legacy semantic aliases mapped to the cool ice-blue/slate surface scale */
+  --color-surface-sandstone: #eff4ff;
+  --color-canvas-ivory: #f8f9ff;
+  --color-border-stone: #c2c7d1;
 
-  --color-on-surface: #161d1d;
-  --color-on-background: #161d1d;
-  --color-on-surface-variant: #57423d;
-  --color-inverse-surface: #2b3232;
-  --color-inverse-on-surface: #ebf2f2;
+  --color-on-surface: #0d1c2e;
+  --color-on-background: #0d1c2e;
+  --color-on-surface-variant: #42474f;
+  --color-inverse-surface: #233144;
+  --color-inverse-on-surface: #eaf1ff;
 
-  /* Primary: Terracotta */
-  --color-primary: #a13e27;
+  /* Primary: Deep Navy */
+  --color-primary: #00355f;
   --color-on-primary: #ffffff;
-  --color-primary-container: #e47054;
-  --color-on-primary-container: #580e00;
-  --color-primary-fixed: #ffdad2;
-  --color-primary-fixed-dim: #ffb4a3;
-  --color-on-primary-fixed: #3d0700;
-  --color-on-primary-fixed-variant: #822712;
-  --color-inverse-primary: #ffb4a3;
-  --color-surface-tint: #a13e27;
+  --color-primary-container: #0f4c81;
+  --color-on-primary-container: #8ebdf9;
+  --color-primary-fixed: #d5e3fc;
+  --color-primary-fixed-dim: #a0c9ff;
+  --color-on-primary-fixed: #001c38;
+  --color-on-primary-fixed-variant: #0f4c81;
+  --color-inverse-primary: #a0c9ff;
+  --color-surface-tint: #00355f;
 
-  /* Secondary: Deep Sea Teal */
-  --color-secondary: #006b5d;
+  /* Secondary: Deep Emerald Teal */
+  --color-secondary: #006c53;
   --color-on-secondary: #ffffff;
-  --color-secondary-container: #8ef2dd;
-  --color-on-secondary-container: #006f61;
-  --color-secondary-fixed: #90f4e0;
-  --color-secondary-fixed-dim: #74d8c4;
-  --color-on-secondary-fixed: #00201b;
-  --color-on-secondary-fixed-variant: #005046;
+  --color-secondary-container: #95f1d0;
+  --color-on-secondary-container: #007057;
+  --color-secondary-fixed: #95f1d0;
+  --color-secondary-fixed-dim: #7cd8b8;
+  --color-on-secondary-fixed: #002117;
+  --color-on-secondary-fixed-variant: #00513d;
 
-  /* Tertiary: Coastal Emerald */
-  --color-tertiary: #006a61;
+  /* Tertiary: Warm Umber Accent */
+  --color-tertiary: #0f4c81;
   --color-on-tertiary: #ffffff;
-  --color-tertiary-container: #00a496;
-  --color-on-tertiary-container: #00312c;
-  --color-tertiary-fixed: #7cf7e6;
-  --color-tertiary-fixed-dim: #5ddaca;
-  --color-on-tertiary-fixed: #00201c;
-  --color-on-tertiary-fixed-variant: #005049;
+  --color-tertiary-container: #743b00;
+  --color-on-tertiary-container: #f9a767;
+  --color-tertiary-fixed: #ffdcc2;
+  --color-tertiary-fixed-dim: #ffb780;
+  --color-on-tertiary-fixed: #2e1500;
+  --color-on-tertiary-fixed-variant: #532800;
 
-  /* Semantic */
-  --color-warning-ochre: #C87D28;
+  /* Semantic Status */
+  --color-success: #15803d;
+  --color-on-success: #ffffff;
+  --color-success-container: #dcfce7;
+  --color-on-success-container: #14532d;
+  --color-warning: #b45309;
+  --color-on-warning: #ffffff;
+  --color-warning-container: #fef3c7;
+  --color-on-warning-container: #78350f;
+  --color-warning-ochre: #b45309;
   --color-error: #ba1a1a;
   --color-on-error: #ffffff;
   --color-error-container: #ffdad6;
   --color-on-error-container: #93000a;
-  --color-outline: #8a726c;
-  --color-outline-variant: #ddc0b9;
+  --color-outline: #727780;
+  --color-outline-variant: #c2c7d1;
 
-  /* Fonts */
-  --font-display: var(--font-plus-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-sans: var(--font-inter), "Inter", system-ui, sans-serif;
+  /* Fonts (Red Hat Text + Lato + Spline Sans Mono, with Inter Cyrillic fallback for UA) */
+  --font-display: var(--font-red-hat-text), var(--font-inter), system-ui, sans-serif;
+  --font-sans: var(--font-lato), var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-spline-sans-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
@@ -155,7 +165,7 @@ dialog.facie-dialog {
   max-width: min(560px, calc(100vw - 2rem));
   width: 100%;
   max-height: min(88dvh, 720px);
-  box-shadow: 0 24px 48px rgba(22, 29, 29, 0.16);
+  box-shadow: 0 24px 48px rgba(13, 28, 46, 0.16);
 }
 
 dialog.facie-dialog:modal {
@@ -163,7 +173,7 @@ dialog.facie-dialog:modal {
 }
 
 dialog.facie-dialog::backdrop {
-  background: rgba(22, 29, 29, 0.45);
+  background: rgba(13, 28, 46, 0.42);
   backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
@@ -180,12 +190,12 @@ dialog.facie-dialog::backdrop {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #dde4e3;
+  background: #d5e3fc;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #8a726c;
+  background: #727780;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -197,13 +207,13 @@ dialog.facie-dialog::backdrop {
   scrollbar-width: none;
 }
 
-/* Editorial sunlit Mediterranean ambient backdrop for public setup & invite flows */
+/* Crisp alpine ice-blue ambient backdrop for public setup & invite flows */
 .facie-ambient-canvas {
-  background-color: #f6f9f8;
+  background-color: #f8f9ff;
   background-image:
-    radial-gradient(62% 48% at 12% 8%, rgba(228, 112, 84, 0.09) 0%, rgba(228, 112, 84, 0) 68%),
-    radial-gradient(56% 46% at 88% 12%, rgba(0, 164, 150, 0.09) 0%, rgba(0, 164, 150, 0) 66%),
-    radial-gradient(50% 42% at 50% 96%, rgba(239, 233, 221, 0.55) 0%, rgba(239, 233, 221, 0) 70%);
+    radial-gradient(62% 48% at 12% 8%, rgba(15, 76, 129, 0.08) 0%, rgba(15, 76, 129, 0) 68%),
+    radial-gradient(56% 46% at 88% 12%, rgba(0, 108, 83, 0.07) 0%, rgba(0, 108, 83, 0) 66%),
+    radial-gradient(50% 42% at 50% 96%, rgba(213, 227, 252, 0.45) 0%, rgba(213, 227, 252, 0) 70%);
 }
 
 @keyframes facieFadeUp {

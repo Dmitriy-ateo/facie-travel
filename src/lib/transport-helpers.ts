@@ -187,6 +187,27 @@ export function formatDurationMinutes(minutes: number): string {
   return `${hours}h ${mins}m`;
 }
 
+export function computeRouteDurationLabel(
+  departureTimeLocal: string | undefined,
+  arrivalTimeLocal: string | undefined
+): string {
+  if (!departureTimeLocal || !arrivalTimeLocal) return "";
+  const parse = (raw: string): number | null => {
+    const m = raw.trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return null;
+    const h = Number(m[1]);
+    const min = Number(m[2]);
+    if (h < 0 || h > 23 || min < 0 || min > 59) return null;
+    return h * 60 + min;
+  };
+  const dep = parse(departureTimeLocal);
+  const arr = parse(arrivalTimeLocal);
+  if (dep === null || arr === null) return "";
+  let diff = arr - dep;
+  if (diff <= 0) diff += 24 * 60;
+  return formatDurationMinutes(diff);
+}
+
 export function parseDurationLabelToMinutes(label: string | undefined): number {
   if (!label) return 30;
   const clean = label.trim().toLowerCase();

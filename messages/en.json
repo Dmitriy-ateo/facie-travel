@@ -566,7 +566,17 @@
     "legTollPlaceholder": "e.g. e-Matrica vignette €16 · Garage €18/day",
     "saveRouteLeg": "Save Leg",
     "editLegAria": "Edit route leg {from} to {to}",
-    "deleteLegAria": "Delete route leg {from} to {to}"
+    "deleteLegAria": "Delete route leg {from} to {to}",
+    "subtabBooked": "Booked & Legs ({count})",
+    "subtabCompare": "Compare & Book",
+    "subtabGuide": "{destination} Local Guide",
+    "localMobilityAndRoutesTitle": "Local Mobility & Transit Routes",
+    "emptyLocalAndRoutesBody": "No car rentals, transfers, or local transit legs logged yet.",
+    "addTransitLegShort": "Transit Leg",
+    "compareIntercitySubtitle": "Trusted European carriers and multi-modal aggregators.",
+    "compareLocalSubtitle": "Pre-booked pickups and transparent local rentals.",
+    "directLabel": "Direct",
+    "summaryLine": "{dates} · {travelers} · {bookings} · {total} total ({perPerson}/pp)"
   },
   "legal": {
     "footerTagline": "Non-custodial group travel planner · Private budgets stay strictly yours",

@@ -6,8 +6,7 @@ import {
   ArrowRight,
   Bus,
   Car,
-  Check,
-  Clock,
+  CheckCircle2,
   ExternalLink,
   Navigation,
   PlaneTakeoff,
@@ -15,9 +14,10 @@ import {
   TrainFront,
   Wallet,
 } from "lucide-react";
-import { BookingActions } from "@/components/dashboard/bookings/confirmed-reservation-cards";
 import { sanitizeExternalHttpUrl } from "@/lib/affiliate/deeplinks";
+import { canEditOrRemoveBooking } from "@/lib/stay-shortlist";
 import {
+  computeRouteDurationLabel,
   isTransportCategory,
   readTransportMetadata,
   type TransportMetadata,
@@ -39,7 +39,7 @@ const MODE_META: Record<
   transfer: { icon: Navigation, labelKey: "modeTransfer" },
 };
 
-function TransportRouteStrip({
+function TransportRouteTimeline({
   mode,
   booking,
   meta,
@@ -51,47 +51,55 @@ function TransportRouteStrip({
   const t = useTranslations("transport");
   const isLocal = mode === "vehicle" || mode === "transfer";
   const originText = meta.originLabel || booking.locationLabel;
+  const destText = meta.destinationLabel || "";
+  const duration = computeRouteDurationLabel(meta.departureTimeLocal, meta.arrivalTimeLocal);
+  const centerLabel = duration
+    ? `${duration} · ${t("directLabel")}`
+    : isLocal
+      ? `${t("pickupLabel")} → ${t("dropoffLabel")}`
+      : t("directLabel");
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-xl bg-surface-sandstone/45 text-xs">
-      <div className="flex flex-col gap-0.5">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-          {isLocal ? t("pickupLabel") : t("departureLabel")}
-        </span>
-        <div className="font-semibold text-on-surface flex items-center gap-1.5 flex-wrap">
-          <span>{booking.checkInLabel}</span>
-          {meta.departureTimeLocal && (
-            <span className="inline-flex items-center gap-1 font-mono text-primary">
-              <Clock className="w-3 h-3" aria-hidden="true" />
-              {meta.departureTimeLocal}
-            </span>
-          )}
-        </div>
-        {originText && <span className="text-[11px] text-on-surface-variant truncate">{originText}</span>}
+    <div className="py-2 grid grid-cols-3 items-center gap-3">
+      <div className="min-w-0">
+        <p className="font-display text-lg sm:text-xl font-bold text-on-surface tabular-nums leading-tight">
+          {meta.departureTimeLocal || booking.checkInLabel}
+        </p>
+        <p className="text-xs text-on-surface-variant truncate mt-0.5">
+          {meta.departureTimeLocal
+            ? [booking.checkInLabel, originText].filter(Boolean).join(" · ")
+            : originText || (isLocal ? t("pickupLabel") : t("departureLabel"))}
+        </p>
       </div>
 
-      <div className="flex flex-col gap-0.5">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-          {isLocal ? t("dropoffLabel") : t("arrivalLabel")}
+      <div className="flex flex-col items-center gap-1.5 px-1">
+        <span className="text-[11px] text-on-surface-variant tabular-nums text-center">
+          {centerLabel}
         </span>
-        <div className="font-semibold text-on-surface flex items-center gap-1.5 flex-wrap">
-          <span>{booking.checkOutLabel || booking.checkInLabel}</span>
-          {meta.arrivalTimeLocal && (
-            <span className="inline-flex items-center gap-1 font-mono text-secondary">
-              <ArrowRight className="w-3 h-3" aria-hidden="true" />
-              {meta.arrivalTimeLocal}
-            </span>
-          )}
+        <div className="w-full flex items-center gap-1">
+          <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
+          <div className="h-px flex-1 bg-outline-variant" />
+          <ArrowRight className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
         </div>
-        {meta.destinationLabel && (
-          <span className="text-[11px] text-on-surface-variant truncate">{meta.destinationLabel}</span>
-        )}
+      </div>
+
+      <div className="text-right min-w-0">
+        <p className="font-display text-lg sm:text-xl font-bold text-on-surface tabular-nums leading-tight">
+          {meta.arrivalTimeLocal || booking.checkOutLabel || booking.checkInLabel}
+        </p>
+        <p className="text-xs text-on-surface-variant truncate mt-0.5">
+          {meta.arrivalTimeLocal
+            ? [booking.checkOutLabel || booking.checkInLabel, destText]
+                .filter(Boolean)
+                .join(" · ")
+            : destText || (isLocal ? t("dropoffLabel") : t("arrivalLabel"))}
+        </p>
       </div>
     </div>
   );
 }
 
-function TransportExpenseSyncBar({
+function TransportFooterExpenseStatus({
   booking,
   currency,
   isExpenseLogged,
@@ -105,44 +113,42 @@ function TransportExpenseSyncBar({
   const tBookings = useTranslations("bookings");
   const [logging, setLogging] = useState(false);
   const synced = isExpenseLogged || logging;
-  if (booking.totalCost <= 0 || (!synced && !onLogExpense)) return null;
+  if (booking.totalCost <= 0 || (!synced && !onLogExpense)) return <span />;
+
+  if (synced) {
+    return (
+      <span
+        role="status"
+        className="inline-flex items-center gap-1.5 text-xs font-bold text-success"
+      >
+        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <span>
+          {tBookings("syncedToExpenses", {
+            amount: formatCurrencyExact(booking.perPersonCost, currency),
+          })}
+        </span>
+      </span>
+    );
+  }
 
   return (
-    <div className="flex items-center justify-between gap-2 flex-wrap px-3 py-2 rounded-xl bg-surface-container-low/75 text-xs">
-      {synced ? (
-        <span className="inline-flex items-center gap-1.5 font-semibold text-secondary">
-          <Check className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>
-            {tBookings("syncedToExpenses", {
-              amount: formatCurrencyExact(booking.perPersonCost, currency),
-            })}
-          </span>
-        </span>
-      ) : (
-        <>
-          <span className="inline-flex items-center gap-1.5 text-on-surface-variant">
-            <Wallet className="w-3.5 h-3.5 text-tertiary" aria-hidden="true" />
-            <span>{tBookings("notYetSplit")}</span>
-          </span>
-          {onLogExpense && (
-            <button
-              type="button"
-              disabled={logging}
-              onClick={() => {
-                if (logging) return;
-                setLogging(true);
-                onLogExpense(booking);
-              }}
-              className="font-semibold text-primary hover:underline cursor-pointer disabled:opacity-55"
-            >
-              {tBookings("logExpense", {
-                amount: formatCurrencyExact(booking.totalCost, currency),
-              })}
-            </button>
-          )}
-        </>
-      )}
-    </div>
+    <button
+      type="button"
+      disabled={logging}
+      onClick={() => {
+        if (logging) return;
+        setLogging(true);
+        onLogExpense?.(booking);
+      }}
+      className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline cursor-pointer disabled:opacity-55"
+    >
+      <Wallet className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+      <span>
+        {tBookings("logExpense", {
+          amount: formatCurrencyExact(booking.totalCost, currency),
+        })}
+      </span>
+    </button>
   );
 }
 
@@ -168,79 +174,72 @@ export function TransportItemCard({
   onLogExpense?: (booking: TripBooking) => void;
 }) {
   const t = useTranslations("transport");
+  const tCommon = useTranslations("common");
   const tDash = useTranslations("dashboard");
   const mode: TransportBookingCategory = isTransportCategory(booking.category)
     ? booking.category
     : "flight";
-  const { icon: Icon, labelKey } = MODE_META[mode];
+  const { icon: Icon } = MODE_META[mode];
   const meta = readTransportMetadata(booking);
   const itemCurrency = booking.currency || currency;
   const ticketHref = booking.affiliateDealId
     ? `/api/go/${encodeURIComponent(booking.affiliateDealId)}?src=transport`
     : sanitizeExternalHttpUrl(booking.externalUrl);
+  const canEdit = canEditOrRemoveBooking(booking, currentUserId, isOrganizer);
+  const providerLine = [booking.provider, meta.carrierNumber].filter(Boolean).join(" · ");
 
   return (
-    <article className="rounded-2xl bg-surface-container-lowest p-4 sm:p-5 shadow-2xs ring-1 ring-border-stone/60 flex flex-col gap-3.5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-surface-sandstone text-primary flex items-center justify-center shrink-0">
-            <Icon className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2 py-0.5 rounded-full bg-surface-sandstone/80 text-primary text-[10px] font-bold uppercase tracking-wide">
-                {t(labelKey)}
-              </span>
-              {meta.carrierNumber && (
-                <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-on-surface font-mono text-[11px] font-semibold">
-                  {meta.carrierNumber}
-                </span>
-              )}
-              {booking.bookingRef && (
-                <span className="text-[11px] text-on-surface-variant font-mono">
-                  Ref: {booking.bookingRef}
-                </span>
-              )}
-            </div>
-            <h3 className="font-display text-base font-bold text-on-surface leading-snug mt-1">
+    <article className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 flex flex-col gap-3.5">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Icon className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+            <h3 className="font-display text-base font-bold text-on-surface leading-snug">
               {booking.title}
             </h3>
-            <p className="text-xs text-on-surface-variant mt-0.5">{booking.provider}</p>
+            {providerLine && (
+              <span className="text-xs text-on-surface-variant">{providerLine}</span>
+            )}
+            {booking.bookingRef && (
+              <span className="font-mono text-xs text-on-surface-variant">
+                #{booking.bookingRef}
+              </span>
+            )}
           </div>
         </div>
 
         <div className="text-right shrink-0">
-          <div className="font-display text-base font-bold text-on-surface tabular-nums">
+          <span className="font-display text-lg font-bold text-on-surface tabular-nums">
             {formatCurrencyExact(booking.totalCost, itemCurrency)}
-          </div>
+          </span>
           {booking.totalCost > 0 && (
-            <div className="text-[11px] text-on-surface-variant tabular-nums">
-              {formatCurrencyExact(booking.perPersonCost, itemCurrency)}
-              {tDash("perPerson")}
-            </div>
+            <span className="text-xs text-on-surface-variant tabular-nums ml-1.5">
+              ({formatCurrencyExact(booking.perPersonCost, itemCurrency)}
+              {tDash("perPerson")})
+            </span>
           )}
         </div>
-      </div>
+      </header>
 
-      <TransportRouteStrip mode={mode} booking={booking} meta={meta} />
+      <TransportRouteTimeline mode={mode} booking={booking} meta={meta} />
 
       {meta.notes && (
-        <p className="text-xs text-on-surface-variant leading-relaxed px-1">{meta.notes}</p>
+        <p className="text-xs text-on-surface-variant leading-relaxed">{meta.notes}</p>
       )}
 
-      <TransportExpenseSyncBar
-        booking={booking}
-        currency={itemCurrency}
-        isExpenseLogged={isExpenseLogged}
-        onLogExpense={onLogExpense}
-      />
+      <footer className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-outline-variant">
+        <TransportFooterExpenseStatus
+          booking={booking}
+          currency={itemCurrency}
+          isExpenseLogged={isExpenseLogged}
+          onLogExpense={onLogExpense}
+        />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border-stone/45">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={() => onOpenQr(booking)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-sandstone/80 text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container-low text-on-surface text-xs font-bold hover:bg-surface-container transition-colors cursor-pointer"
           >
             <QrCode className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
             <span>{t("voucherQr")}</span>
@@ -251,22 +250,33 @@ export function TransportItemCard({
               href={ticketHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-low ring-1 ring-border-stone/60 text-primary text-xs font-semibold hover:bg-surface-sandstone/60 transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-container-low text-primary text-xs font-bold hover:bg-surface-container transition-colors"
             >
               <span>{t("openTicketLink")}</span>
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
             </a>
           )}
-        </div>
 
-        <BookingActions
-          booking={booking}
-          currentUserId={currentUserId}
-          isOrganizer={isOrganizer}
-          onEdit={onEdit}
-          onCancel={onCancel}
-        />
-      </div>
+          {canEdit && (
+            <>
+              <button
+                type="button"
+                onClick={() => onEdit(booking)}
+                className="px-1.5 py-1 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+              >
+                {tCommon("edit")}
+              </button>
+              <button
+                type="button"
+                onClick={() => onCancel(booking)}
+                className="px-1.5 py-1 text-xs font-bold text-on-surface-variant hover:text-error transition-colors cursor-pointer"
+              >
+                {tCommon("cancel")}
+              </button>
+            </>
+          )}
+        </div>
+      </footer>
     </article>
   );
 }

@@ -51,30 +51,30 @@ function buildHotelPinHtml(
   const priceText = escapeHtml(formatPriceBadge(candidate.perPersonTotal, candidate.currency));
   const bg =
     isSelected
-      ? "#1f302c"
+      ? "#00355f"
       : candidate.fitStatus === "fits"
-        ? "#184f44"
+        ? "#006c53"
         : candidate.fitStatus === "close"
-          ? "#9a5d11"
-          : "#7f2920";
-  const border = isSelected || isHovered ? "2px solid #fdfcf9" : "1.5px solid rgba(255,255,255,0.9)";
+          ? "#b45309"
+          : "#ba1a1a";
+  const border = isSelected || isHovered ? "2px solid #ffffff" : "1.5px solid rgba(255,255,255,0.92)";
   const scale = isSelected ? "scale(1.12)" : isHovered ? "scale(1.07)" : "scale(1)";
   const shadow =
     isSelected || isHovered
-      ? "0 6px 14px rgba(31,48,44,0.32)"
-      : "0 2px 6px rgba(31,48,44,0.22)";
+      ? "0 6px 14px rgba(13,28,46,0.32)"
+      : "0 2px 6px rgba(13,28,46,0.22)";
 
-  return `<div style="display:inline-flex;align-items:center;justify-content:center;padding:3px 8px;border-radius:9999px;background:${bg};color:#fdfcf9;font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap;border:${border};box-shadow:${shadow};transform:translate(-50%,-50%) ${scale};transition:transform 120ms ease;">${priceText}/pp</div>`;
+  return `<div style="display:inline-flex;align-items:center;justify-content:center;padding:3px 8px;border-radius:9999px;background:${bg};color:#ffffff;font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap;border:${border};box-shadow:${shadow};transform:translate(-50%,-50%) ${scale};transition:transform 120ms ease;">${priceText}/pp</div>`;
 }
 
 function buildAnchorPinHtml(anchor: StayMapAnchor): string {
   const label = escapeHtml(anchor.label);
   const bg =
     anchor.kind === "hub"
-      ? "#9c3b1e"
+      ? "#00355f"
       : anchor.kind === "schedule"
-        ? "#b7791f"
-        : "#1f302c";
+        ? "#b45309"
+        : "#0d1c2e";
   const tag =
     anchor.kind === "hub"
       ? "Hub"
@@ -82,7 +82,7 @@ function buildAnchorPinHtml(anchor: StayMapAnchor): string {
         ? `D${anchor.dayNumber}`
         : "Center";
 
-  return `<div title="${label}" style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:8px;background:#fdfcf9;color:#1f302c;font-size:10px;font-weight:600;white-space:nowrap;border:1.5px solid ${bg};box-shadow:0 2px 6px rgba(31,48,44,0.18);transform:translate(-50%,-50%);"><span style="display:inline-block;padding:1px 4px;border-radius:4px;background:${bg};color:#fdfcf9;font-size:9px;font-weight:700;">${escapeHtml(tag)}</span><span>${escapeHtml(anchor.label.slice(0, 22))}</span></div>`;
+  return `<div title="${label}" style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:8px;background:#ffffff;color:#0d1c2e;font-size:10px;font-weight:600;white-space:nowrap;border:1.5px solid ${bg};box-shadow:0 2px 6px rgba(13,28,46,0.18);transform:translate(-50%,-50%);"><span style="display:inline-block;padding:1px 4px;border-radius:4px;background:${bg};color:#ffffff;font-size:9px;font-weight:700;">${escapeHtml(tag)}</span><span>${escapeHtml(anchor.label.slice(0, 22))}</span></div>`;
 }
 
 export function StayContextMap({
@@ -253,10 +253,10 @@ export function StayContextMap({
   const hasHubs = anchors.some((a) => a.kind === "hub");
 
   return (
-    <div className="relative z-0 isolate overflow-hidden rounded-2xl border border-[#e3ddd2] bg-[#fdfcf9]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ebe6dc] bg-[#f8f6f1] px-3 py-2">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1f302c]">
-          <Compass className="h-3.5 w-3.5 text-[#3e8a7e]" />
+    <div className="relative z-0 isolate overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/70 bg-surface-container-low px-3 py-2">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface">
+          <Compass className="h-3.5 w-3.5 text-secondary" />
           <span>{t("mapTitle")}</span>
         </div>
         {hasHubs && (
@@ -265,8 +265,8 @@ export function StayContextMap({
             onClick={() => setIncludeHubsInBounds((prev) => !prev)}
             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
               includeHubsInBounds
-                ? "bg-[#9c3b1e] text-white"
-                : "border border-[#dfd8cc] bg-white text-[#4f5d59] hover:border-[#9c3b1e]"
+                ? "bg-primary text-on-primary"
+                : "border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:border-primary"
             }`}
           >
             <Plane className="h-3 w-3" />
@@ -275,23 +275,23 @@ export function StayContextMap({
         )}
       </div>
 
-      <div ref={containerRef} className="h-[260px] sm:h-[310px] w-full bg-[#f4f1ea]" />
+      <div ref={containerRef} className="h-[260px] sm:h-[310px] w-full bg-surface-container-low" />
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#ebe6dc] bg-[#f8f6f1] px-3 py-2 text-[11px] text-[#5c6a66]">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-outline-variant/70 bg-surface-container-low px-3 py-2 text-[11px] text-on-surface-variant">
         <span className="inline-flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-[#184f44]" />
+          <span className="h-2 w-2 rounded-full bg-secondary" />
           {t("legendFitsCap")}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-[#9a5d11]" />
+          <span className="h-2 w-2 rounded-full bg-warning" />
           {t("legendClose")}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-[#7f2920]" />
+          <span className="h-2 w-2 rounded-full bg-error" />
           {t("legendOverCap")}
         </span>
         <span className="inline-flex items-center gap-1">
-          <MapPin className="h-3 w-3 text-[#9c3b1e]" />
+          <MapPin className="h-3 w-3 text-primary" />
           {t("legendHubSchedule")}
         </span>
       </div>

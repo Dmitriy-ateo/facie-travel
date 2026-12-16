@@ -566,7 +566,17 @@
     "legTollPlaceholder": "напр. Віньєтка €16 · Паркінг €18/день",
     "saveRouteLeg": "Зберегти відрізок",
     "editLegAria": "Редагувати відрізок {from} — {to}",
-    "deleteLegAria": "Видалити відрізок {from} — {to}"
+    "deleteLegAria": "Видалити відрізок {from} — {to}",
+    "subtabBooked": "Бронювання і маршрути ({count})",
+    "subtabCompare": "Порівняти й купити",
+    "subtabGuide": "Гід по транспорту: {destination}",
+    "localMobilityAndRoutesTitle": "Локальний транспорт і маршрути",
+    "emptyLocalAndRoutesBody": "Поки немає оренди авто, трансферів чи локальних маршрутів.",
+    "addTransitLegShort": "Відрізок маршруту",
+    "compareIntercitySubtitle": "Надійні європейські перевізники та агрегатори маршрутів.",
+    "compareLocalSubtitle": "Замовлені трансфери та прозора локальна оренда авто.",
+    "directLabel": "Прямий",
+    "summaryLine": "{dates} · {travelers} · {bookings} · {total} разом ({perPerson}/ос.)"
   },
   "legal": {
     "footerTagline": "Некастодіальний планувальник групових подорожей · Приватні бюджети залишаються лише вашими",

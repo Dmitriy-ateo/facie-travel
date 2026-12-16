@@ -1,932 +1,1032 @@
 <!DOCTYPE html>
-
 <html lang="en">
 
 <head>
-    <meta charset="utf-8" />
-    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
-    <meta content="web_dashboard" name="shell-type" />
-    <link href="https://fonts.googleapis.com" rel="preconnect" />
-    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap"
-        rel="stylesheet" />
-    <link
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
-        rel="stylesheet" />
-    <link
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
-        rel="stylesheet" />
-    <style>
-        @layer base {
-
-            html,
-            body {
-                margin: 0;
-                padding: 0;
-            }
-
-            body {
-                overscroll-behavior: none;
-            }
-
-            main>:first-child {
-                margin-top: 0 !important;
-            }
-
-            main>:last-child {
-                margin-bottom: 0 !important;
-            }
-        }
-
-        ::-webkit-scrollbar {
-            display: none;
-        }
-    </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transport — Budapest Winter Wonderland Family Trip | Facie</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <script id="tailwind-config">tailwind.config = {
-            darkMode: "class",
+    <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+        globalThis.tailwind = globalThis.tailwind || {};
+        globalThis.tailwind.config = {
+            darkMode: 'class',
             theme: {
                 extend: {
-                    "colors": {
-                        "on-tertiary-fixed": "#00201c",
-                        "surface-variant": "#dde4e3",
-                        "primary-fixed-dim": "#ffb4a3",
-                        "tertiary-container": "#00a496",
-                        "on-surface-variant": "#57423d",
-                        "tertiary": "#006a61",
-                        "primary": "#a13e27",
-                        "secondary-container": "#8ef2dd",
-                        "on-surface": "#161d1d",
-                        "secondary-fixed-dim": "#74d8c4",
-                        "canvas-ivory": "#F7F3EC",
-                        "inverse-on-surface": "#ebf2f2",
-                        "error-container": "#ffdad6",
-                        "surface-container-high": "#e2eae9",
-                        "on-secondary-container": "#006f61",
-                        "on-tertiary-fixed-variant": "#005049",
-                        "surface-sandstone": "#EFE9DD",
-                        "inverse-primary": "#ffb4a3",
-                        "secondary": "#006b5d",
-                        "on-secondary-fixed-variant": "#005046",
-                        "on-error": "#ffffff",
-                        "on-tertiary-container": "#00312c",
-                        "outline": "#8a726c",
-                        "on-primary": "#ffffff",
-                        "surface-container-low": "#eef5f4",
-                        "outline-variant": "#ddc0b9",
-                        "on-error-container": "#93000a",
-                        "on-background": "#161d1d",
-                        "error": "#ba1a1a",
-                        "surface": "#f4fbfa",
-                        "surface-container": "#e8efef",
-                        "on-tertiary": "#ffffff",
-                        "on-secondary": "#ffffff",
-                        "tertiary-fixed": "#7cf7e6",
-                        "on-primary-fixed": "#3d0700",
-                        "inverse-surface": "#2b3232",
-                        "background": "#f4fbfa",
-                        "surface-bright": "#f4fbfa",
-                        "on-primary-fixed-variant": "#822712",
-                        "border-stone": "#DFD8CA",
-                        "surface-container-highest": "#dde4e3",
-                        "secondary-fixed": "#90f4e0",
-                        "surface-tint": "#a13e27",
-                        "surface-dim": "#d4dbdb",
-                        "primary-fixed": "#ffdad2",
-                        "on-secondary-fixed": "#00201b",
-                        "tertiary-fixed-dim": "#5ddaca",
-                        "on-primary-container": "#580e00",
-                        "primary-container": "#e47054",
-                        "surface-container-lowest": "#ffffff",
-                        "warning-ochre": "#C87D28"
+                    colors: {
+                        'success': '#15803D',
+                        'on-success': '#FFFFFF',
+                        'success-container': '#DCFCE7',
+                        'on-success-container': '#14532D',
+                        'warning': '#B45309',
+                        'on-warning': '#FFFFFF',
+                        'warning-container': '#FEF3C7',
+                        'on-warning-container': '#78350F',
+                        'light-primary': '#00355F',
+                        'light-on-primary': '#FFFFFF',
+                        'light-primary-container': '#0F4C81',
+                        'light-on-primary-container': '#8EBDF9',
+                        'light-secondary': '#006C53',
+                        'light-on-secondary': '#FFFFFF',
+                        'light-secondary-container': '#95F1D0',
+                        'light-on-secondary-container': '#007057',
+                        'light-tertiary': '#532800',
+                        'light-on-tertiary': '#FFFFFF',
+                        'light-tertiary-container': '#743B00',
+                        'light-on-tertiary-container': '#F9A767',
+                        'light-error': '#BA1A1A',
+                        'light-on-error': '#FFFFFF',
+                        'light-error-container': '#FFDAD6',
+                        'light-on-error-container': '#93000A',
+                        'light-background': '#F8F9FF',
+                        'light-on-background': '#0D1C2E',
+                        'light-surface': '#F8F9FF',
+                        'light-surface-dim': '#CCDBF3',
+                        'light-surface-bright': '#F8F9FF',
+                        'light-surface-container-lowest': '#FFFFFF',
+                        'light-surface-container-low': '#EFF4FF',
+                        'light-surface-container': '#E6EEFF',
+                        'light-surface-container-high': '#DCE9FF',
+                        'light-surface-container-highest': '#D5E3FC',
+                        'light-on-surface': '#0D1C2E',
+                        'light-surface-variant': '#DEE2ED',
+                        'light-on-surface-variant': '#42474F',
+                        'light-outline': '#727780',
+                        'light-outline-variant': '#C2C7D1',
+                        'light-inverse-surface': '#233144',
+                        'light-inverse-on-surface': '#EAF1FF',
+                        'light-inverse-primary': '#A0C9FF',
+                        'light-shadow': '#000000',
+                        'light-scrim': '#000000',
+                        'dark-primary': '#A0C9FF',
+                        'dark-on-primary': '#00325A',
+                        'dark-primary-container': '#0F4C81',
+                        'dark-on-primary-container': '#8EBDF9',
+                        'dark-secondary': '#7CD8B8',
+                        'dark-on-secondary': '#00382A',
+                        'dark-secondary-container': '#007459',
+                        'dark-on-secondary-container': '#9AF6D5',
+                        'dark-tertiary': '#FFB780',
+                        'dark-on-tertiary': '#4E2600',
+                        'dark-tertiary-container': '#743B00',
+                        'dark-on-tertiary-container': '#F9A767',
+                        'dark-error': '#FFB4AB',
+                        'dark-on-error': '#690005',
+                        'dark-error-container': '#93000A',
+                        'dark-on-error-container': '#FFDAD6',
+                        'dark-background': '#051425',
+                        'dark-on-background': '#D5E3FC',
+                        'dark-surface': '#051425',
+                        'dark-surface-dim': '#051425',
+                        'dark-surface-bright': '#2C3A4D',
+                        'dark-surface-container-lowest': '#010F20',
+                        'dark-surface-container-low': '#0D1C2E',
+                        'dark-surface-container': '#122032',
+                        'dark-surface-container-high': '#1D2B3D',
+                        'dark-surface-container-highest': '#283648',
+                        'dark-on-surface': '#D5E3FC',
+                        'dark-surface-variant': '#42474F',
+                        'dark-on-surface-variant': '#C2C7D1',
+                        'dark-outline': '#8C919A',
+                        'dark-outline-variant': '#42474F',
+                        'dark-inverse-surface': '#D5E3FC',
+                        'dark-inverse-on-surface': '#233144',
+                        'dark-inverse-primary': '#2D6197',
+                        'dark-shadow': '#000000',
+                        'dark-scrim': '#000000',
                     },
-                    "borderRadius": {
-                        "DEFAULT": "0.25rem",
-                        "lg": "0.5rem",
-                        "xl": "0.75rem",
-                        "full": "9999px"
+                    borderRadius: {
+                        'sm': '4px',
+                        'DEFAULT': '8px',
+                        'md': '12px',
+                        'lg': '16px',
+                        'xl': '24px',
+                        'full': '9999px',
                     },
-                    "spacing": {
-                        "space-sm": "0.5rem",
-                        "space-lg": "1.5rem",
-                        "gutter": "1.25rem",
-                        "space-md": "1rem",
-                        "margin": "1.5rem",
-                        "space-xl": "2rem",
-                        "space-xs": "0.25rem"
+                    spacing: {
+                        'gutter-xs': '4px',
+                        'gutter-sm': '8px',
+                        'gutter-md': '16px',
+                        'gutter-lg': '24px',
+                        'gutter-xl': '32px',
+                        'section': '32px',
+                        'page-margin': '24px',
                     },
-                    "fontFamily": {
-                        "label-sm": ["Inter"],
-                        "label-lg": ["Inter"],
-                        "label-md": ["Inter"],
-                        "display-lg": ["Plus Jakarta Sans"],
-                        "body-md": ["Inter"],
-                        "headline-md": ["Plus Jakarta Sans"],
-                        "display-lg-mobile": ["Plus Jakarta Sans"],
-                        "headline-sm": ["Plus Jakarta Sans"],
-                        "body-lg": ["Inter"],
-                        "headline-lg": ["Plus Jakarta Sans"],
-                        "body-sm": ["Inter"]
+                    fontFamily: {
+                        'display': ['"Red Hat Text"', 'sans-serif'],
+                        'headline': ['"Red Hat Text"', 'sans-serif'],
+                        'body': ['"Lato"', 'sans-serif'],
+                        'label': ['"Lato"', 'sans-serif'],
+                        'mono': ['"Spline Sans Mono"', 'monospace'],
                     },
-                    "fontSize": {
-                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" }],
-                        "label-lg": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
-                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
-                        "display-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
-                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
-                        "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
-                        "display-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
-                        "headline-sm": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
-                        "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
-                        "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
-                        "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
-                    }
-                }
-            }
-        };</script>
+                    fontSize: {
+                        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+                        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+                        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+                        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+                        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+                        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+                        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+                        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+                        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+                        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+                        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '700' }],
+                        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+                    },
+                    transitionDuration: {
+                        'state-change': '150ms',
+                        'surface-enter': '220ms',
+                        'surface-exit': '150ms',
+                    },
+                    transitionDelay: {
+                        'state-change': '0ms',
+                        'surface-enter': '0ms',
+                        'surface-exit': '0ms',
+                    },
+                    transitionTimingFunction: {
+                        'state-change': 'ease-out',
+                        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+                        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+                    },
+                },
+            },
+        };
+        if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+    </script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;family=Lato:wght@400;700&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap"
+        rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"
+        rel="stylesheet">
+    <style>
+        .material-symbols-outlined,
+        .material-symbols-rounded,
+        .material-symbols-sharp,
+        .material-icons {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            line-height: 1 !important;
+            box-sizing: content-box;
+            overflow: hidden;
+            white-space: nowrap;
+            direction: ltr;
+            vertical-align: middle;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+    </style>
 </head>
 
-<body class="bg-background font-body-md text-on-surface antialiased">
-    <aside
-        class="fixed left-0 top-0 h-screen w-64 bg-surface-container-low z-50 flex flex-col justify-between p-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-        <div class="flex flex-col gap-space-lg">
-            <div class="flex items-center justify-between px-space-xs">
-                <div class="flex items-center gap-space-sm">
-                    <div class="w-9 h-9 rounded-xl bg-primary-container flex items-center justify-center"><span
-                            class="material-symbols-outlined text-on-primary text-[20px]">explore</span></div><span
-                        class="font-headline-md text-headline-md text-on-surface">Facie</span>
-                </div><span
-                    class="px-space-sm py-space-xs rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">AI
-                    Travel</span>
-            </div>
-            <nav class="flex flex-col gap-space-xs"
-                data-active-classes="bg-surface-sandstone text-on-surface font-semibold shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-                <a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
-                    data-path="trips" href="#"><span class="font-headline-sm text-headline-sm">Trips</span></a><a
-                    class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
-                    data-path="contacts" href="#"><span class="font-headline-sm text-headline-sm">Contacts</span></a><a
-                    class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
-                    data-path="messages" href="#"><span class="font-headline-sm text-headline-sm">Messages</span></a><a
-                    class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
-                    data-path="settings" href="#"><span class="font-headline-sm text-headline-sm">Settings</span></a>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+    <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+        <!-- Left Slim Navigation Rail -->
+        <aside
+            class="w-14 shrink-0 min-h-[1024px] bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col items-center py-gutter-md gap-gutter-lg z-30"
+            data-stitch-vh="min-h-[1024px]===min-h-screen">
+            <!-- Brand Mark -->
+            <a href="#trips" aria-label="Facie Home"
+                class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shadow-sm hover:bg-light-primary-container transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">luggage</span>
+            </a>
+
+            <!-- Rail Nav Items -->
+            <nav aria-label="Workspace navigation" class="flex flex-col items-center gap-gutter-sm">
+                <a href="#trips" aria-label="Trips" aria-current="page"
+                    class="w-10 h-10 rounded-md bg-light-surface-container-low text-light-primary flex items-center justify-center transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-headline-md"
+                        style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">explore</span>
+                </a>
+                <a href="#travelers" aria-label="Travelers"
+                    class="w-10 h-10 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface flex items-center justify-center transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-headline-md" aria-hidden="true">group</span>
+                </a>
+                <a href="#messages" aria-label="Messages"
+                    class="w-10 h-10 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface flex items-center justify-center transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-headline-md" aria-hidden="true">chat_bubble</span>
+                </a>
             </nav>
-        </div>
-        <div class="flex flex-col gap-space-sm pt-space-md bg-surface-container-low">
-            <div class="flex items-center justify-between px-space-sm py-space-xs rounded-lg bg-surface-container">
-                <div class="flex items-center gap-space-xs"><span
-                        class="w-2 h-2 rounded-full bg-tertiary-container"></span><span
-                        class="font-label-sm text-label-sm text-on-surface-variant">PWA Ready</span></div><span
-                    class="font-label-sm text-label-sm text-tertiary">Offline Sync</span>
-            </div>
-            <div class="flex items-center gap-space-sm p-space-sm rounded-xl bg-surface-sandstone">
-                <div class="relative">
-                    <div class="w-9 h-9 rounded-full bg-primary flex items-center justify-center"><span
-                            class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><span
-                        class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-tertiary-container ring-2 ring-surface-sandstone"></span>
-                </div>
-                <div class="flex flex-col min-w-0 flex-1"><span
-                        class="font-headline-sm text-headline-sm text-on-surface truncate">Dmitri K.</span><span
-                        class="font-label-sm text-label-sm text-on-surface-variant">Trip Host</span></div><span
-                    class="material-symbols-outlined text-on-surface-variant text-[18px]">unfold_more</span>
-            </div>
-        </div>
-    </aside>
-    <div class="pl-64 min-h-screen flex flex-col bg-background">
-        <header
-            class="fixed top-0 left-64 right-0 z-40 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-            <div class="h-28 w-full px-space-xl flex flex-col justify-between pt-space-sm">
-                <div class="flex items-center justify-between gap-space-lg">
-                    <div class="flex items-center gap-space-md flex-1">
-                        <div class="relative max-w-md w-full"><span
-                                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span><input
-                                class="w-full pl-10 pr-space-md py-space-sm rounded-lg bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary-container"
-                                placeholder="Search trips, itineraries, flights..." type="text" /></div>
+        </aside>
+
+        <!-- Main Application Frame -->
+        <div class="flex-1 min-w-0 flex flex-col">
+
+            <!-- Sticky Top Utility Bar -->
+            <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant">
+                <div class="px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+                    <!-- Left: Sidebar Toggle + Breadcrumb -->
+                    <div class="flex items-center gap-gutter-sm min-w-0">
+                        <button data-component-id="button-icon" data-component-type="button"
+                            data-component-variant="icon" type="button" aria-label="Toggle sidebar"
+                            class="inline-flex items-center justify-center w-9 h-9 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+                            <span class="material-symbols-outlined text-headline-md"
+                                aria-hidden="true">dock_to_right</span>
+                        </button>
+                        <nav aria-label="Breadcrumb" class="flex items-center gap-gutter-xs text-body-md">
+                            <a href="#trips"
+                                class="inline-flex items-center gap-gutter-xs text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">
+                                <span class="material-symbols-outlined text-body-lg"
+                                    aria-hidden="true">arrow_back</span>
+                                <span data-design-text-token="body-md">Trips</span>
+                            </a>
+                            <span class="text-light-on-surface-variant" aria-hidden="true">/</span>
+                            <span class="font-headline text-headline-sm text-light-on-surface"
+                                data-design-text-token="headline-sm">Budapest Winter Wonderland Family Trip</span>
+                        </nav>
                     </div>
-                    <div class="flex items-center gap-space-md"><button
-                            class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary font-headline-sm text-headline-sm hover:bg-primary transition-colors"
-                            type="button"><span class="material-symbols-outlined text-[18px]">add</span><span>New
-                                trip</span></button><button
-                            class="relative w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
-                            type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span
-                                class="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary-container"></span></button>
-                        <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span
-                                class="material-symbols-outlined text-on-primary text-[18px]">person</span></div>
-                    </div>
-                </div>
-                <div class="flex items-center justify-between border-b border-border-stone">
-                    <nav class="flex items-center gap-space-sm"
-                        data-active-classes="text-primary-container border-b-2 border-primary-container font-semibold">
-                        <a class="pb-space-sm px-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors inline-block whitespace-nowrap"
-                            data-path="overview" href="#">Overview</a><a
-                            class="pb-space-sm px-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors inline-block whitespace-nowrap"
-                            data-path="participants" href="#">Participants</a><a aria-current="page"
-                            class="pb-space-sm px-space-sm transition-colors inline-block whitespace-nowrap text-primary-container border-b-2 border-primary-container font-semibold"
-                            data-path="transport" href="#">Transport</a><a
-                            class="pb-space-sm px-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors inline-block whitespace-nowrap"
-                            data-path="schedule" href="#">Schedule</a><a
-                            class="pb-space-sm px-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors inline-block whitespace-nowrap"
-                            data-path="bookings" href="#">Bookings</a></nav>
-                    <div class="flex items-center gap-space-xs pb-space-sm"><span
-                            class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse"></span><span
-                            class="font-label-sm text-label-sm text-tertiary font-semibold">Facie AI Co-organizer
-                            Active</span></div>
-                </div>
-            </div>
-        </header>
-        <main class="w-full pt-28 px-space-xl pb-space-xl bg-background flex-1">
-            <div class="flex flex-col w-full">
-                <!-- Top Trip Header & Status Banner -->
-                <div
-                    class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-space-md pb-space-lg">
-                    <div class="flex flex-col gap-space-xs">
-                        <div class="flex items-center gap-space-sm flex-wrap">
-                            <span
-                                class="px-space-sm py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">Confirmed
-                                Expedition</span>
-                            <span class="flex items-center gap-1 font-label-md text-label-md text-tertiary">
-                                <span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> All 5 Travelers Synchronized
+
+                    <!-- Right: Search, Share, Notifications -->
+                    <div class="flex items-center gap-gutter-sm">
+                        <button type="button"
+                            class="hidden sm:inline-flex items-center gap-gutter-md h-9 px-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant hover:border-light-outline transition-colors duration-state-change">
+                            <span class="inline-flex items-center gap-gutter-xs">
+                                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">search</span>
+                                <span class="font-body text-body-sm" data-design-text-token="body-sm">Search
+                                    trips...</span>
                             </span>
-                            <span class="text-on-surface-variant/40 text-label-sm">•</span>
-                            <span class="font-label-sm text-label-sm text-on-surface-variant">Oct 12 – Oct 19,
-                                2026</span>
-                        </div>
-                        <h1 class="font-display-lg text-display-lg text-on-surface tracking-tight">Sicily &amp; Southern
-                            Europe 2026</h1>
-                        <p class="font-body-md text-body-md text-on-surface-variant max-w-2xl">
-                            Centralized transit dispatch: direct charter group flights via LHR, exclusive 9-seater
-                            terminal pick-up at PMO, and calibrated route timings across Trapani &amp; Palermo
-                            provinces.
-                        </p>
+                            <kbd class="font-mono text-mono-sm px-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant"
+                                data-design-text-token="mono-sm">⌘K</kbd>
+                        </button>
+
+                        <button data-component-id="button-secondary" data-component-type="button"
+                            data-component-variant="secondary" type="button"
+                            class="inline-flex items-center gap-gutter-xs h-9 px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors duration-state-change">
+                            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">share</span>
+                            <span data-design-text-token="label-md">Share</span>
+                        </button>
+
+                        <button data-component-id="button-icon" data-component-type="button"
+                            data-component-variant="icon" type="button" aria-label="Notifications"
+                            class="inline-flex items-center justify-center w-9 h-9 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+                            <span class="material-symbols-outlined text-headline-md"
+                                aria-hidden="true">notifications</span>
+                        </button>
                     </div>
-                    <!-- Quick Stats Metric Pills -->
-                    <div class="flex items-center gap-space-sm bg-surface-container-low p-space-sm rounded-xl">
-                        <div class="px-space-md py-space-xs bg-surface-container-lowest rounded-lg flex flex-col">
-                            <span class="font-label-sm text-label-sm text-on-surface-variant">Transit Spend / pp</span>
-                            <span class="font-headline-md text-headline-md text-primary font-bold">€281.00</span>
-                        </div>
-                        <div class="px-space-md py-space-xs bg-surface-container-lowest rounded-lg flex flex-col">
-                            <span class="font-label-sm text-label-sm text-on-surface-variant">Total Distance</span>
-                            <span class="font-headline-md text-headline-md text-tertiary font-bold">~410 km</span>
-                        </div>
-                        <div class="px-space-md py-space-xs bg-surface-container-lowest rounded-lg flex flex-col">
-                            <span class="font-label-sm text-label-sm text-on-surface-variant">Status</span>
-                            <span class="flex items-center gap-1 text-tertiary font-label-lg text-label-lg">
-                                <span class="material-symbols-outlined text-[16px]">verified</span> 100% Ready
-                            </span>
+                </div>
+
+                <!-- Trip Section Tabs -->
+                <div class="px-gutter-lg border-t border-light-outline-variant bg-light-surface-container-lowest">
+                    <div data-component-id="tabs-with-icon" data-component-type="tabs"
+                        data-component-variant="with-icon">
+                        <div role="tablist" aria-label="Trip workspace views"
+                            class="flex items-center gap-gutter-lg overflow-x-auto">
+                            <a href="#overview" role="tab" aria-selected="false"
+                                class="inline-flex items-center gap-gutter-xs py-gutter-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md border-b-2 border-transparent transition-colors duration-state-change">
+                                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">dashboard</span>
+                                <span data-design-text-token="label-md">Overview</span>
+                            </a>
+                            <a href="#participants" role="tab" aria-selected="false"
+                                class="inline-flex items-center gap-gutter-xs py-gutter-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md border-b-2 border-transparent transition-colors duration-state-change">
+                                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">group</span>
+                                <span data-design-text-token="label-md">Participants</span>
+                                <span
+                                    class="px-gutter-xs rounded-full bg-light-surface-container-high text-light-on-surface font-label text-label-sm tabular-nums"
+                                    data-design-text-token="label-sm">2/2</span>
+                            </a>
+                            <a href="#transport" role="tab" aria-selected="true"
+                                class="inline-flex items-center gap-gutter-xs py-gutter-sm text-light-primary font-label text-label-md border-b-2 border-light-primary transition-colors duration-state-change">
+                                <span class="material-symbols-outlined text-body-lg"
+                                    aria-hidden="true">directions_bus</span>
+                                <span data-design-text-token="label-md">Transport</span>
+                                <span
+                                    class="px-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-sm tabular-nums"
+                                    data-design-text-token="label-sm">2</span>
+                            </a>
+                            <a href="#schedule" role="tab" aria-selected="false"
+                                class="inline-flex items-center gap-gutter-xs py-gutter-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md border-b-2 border-transparent transition-colors duration-state-change">
+                                <span class="material-symbols-outlined text-body-lg"
+                                    aria-hidden="true">calendar_today</span>
+                                <span data-design-text-token="label-md">Schedule</span>
+                                <span
+                                    class="px-gutter-xs rounded-full bg-light-surface-container-high text-light-on-surface font-label text-label-sm tabular-nums"
+                                    data-design-text-token="label-sm">5d</span>
+                            </a>
+                            <a href="#bookings" role="tab" aria-selected="false"
+                                class="inline-flex items-center gap-gutter-xs py-gutter-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md border-b-2 border-transparent transition-colors duration-state-change">
+                                <span class="material-symbols-outlined text-body-lg"
+                                    aria-hidden="true">confirmation_number</span>
+                                <span data-design-text-token="label-md">Bookings</span>
+                                <span
+                                    class="px-gutter-xs rounded-full bg-light-surface-container-high text-light-on-surface font-label text-label-sm tabular-nums"
+                                    data-design-text-token="label-sm">1</span>
+                            </a>
                         </div>
                     </div>
                 </div>
-                <!-- Main Multi-Column Split Workspace -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
-                    <!-- Left & Center Column: Transport Assets, Route Schedule & Vouchers (8 cols) -->
-                    <div class="lg:col-span-8 flex flex-col gap-space-lg">
-                        <!-- SECTION 1: FLIGHT LOGISTICS CARD -->
-                        <section
-                            class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md relative overflow-hidden">
-                            <!-- Status & Badge Strip -->
-                            <div class="flex flex-wrap items-center justify-between gap-space-sm pb-space-sm">
-                                <div class="flex items-center gap-space-sm">
-                                    <div
-                                        class="w-10 h-10 rounded-lg bg-surface-sandstone flex items-center justify-center text-primary">
-                                        <span class="material-symbols-outlined text-[24px]">flight_takeoff</span>
-                                    </div>
-                                    <div>
-                                        <div class="flex items-center gap-space-xs">
-                                            <span class="font-headline-md text-headline-md text-on-surface">British
-                                                Airways</span>
-                                            <span
-                                                class="font-label-md text-label-md px-space-xs py-0.5 rounded bg-surface-container-high text-on-surface-variant font-mono">#BA-7294</span>
-                                        </div>
-                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Official Group
-                                            Fare Tier • PNR: <span
-                                                class="font-mono text-on-surface font-semibold">FACIE-778-UK</span></span>
-                                    </div>
+            </header>
+
+            <!-- Main Workspace Grid -->
+            <main
+                class="flex-1 max-w-[1440px] w-full mx-auto p-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+                <!-- Left 8 Columns: Transport Workspace -->
+                <div class="lg:col-span-8 flex flex-col gap-gutter-lg">
+
+                    <!-- Page Title & Primary Action -->
+                    <section class="flex flex-wrap items-end justify-between gap-gutter-md">
+                        <div class="flex flex-col gap-gutter-xs">
+                            <h1 class="font-headline text-headline-lg text-light-on-surface"
+                                data-design-text-token="headline-lg">Transport</h1>
+                            <p class="font-body text-body-md text-light-on-surface-variant tabular-nums"
+                                data-design-text-token="body-md">Dec 27–30 · 2 travelers · 2 bookings · €250.77 total
+                                (€125.39/pp)</p>
+                        </div>
+                        <button data-component-id="button-with-icon" data-component-type="button"
+                            data-component-variant="with-icon" type="button"
+                            class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+                            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">add</span>
+                            <span data-design-text-token="label-lg">Add Transport</span>
+                        </button>
+                    </section>
+
+                    <!-- Sub-View Switcher (Clean Borderless Pills) -->
+                    <div class="flex flex-col gap-gutter-lg">
+                        <div role="tablist" aria-label="Transport categories"
+                            class="flex flex-wrap items-center gap-gutter-sm border-b border-light-outline-variant pb-gutter-sm">
+                            <button type="button" role="tab" id="subtab-booked" aria-selected="true"
+                                aria-controls="subpanel-booked" onclick="switchTransportTab(&#39;booked&#39;)"
+                                class="subtab-btn px-gutter-md py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+                                <span data-design-text-token="label-md">Booked &amp; Legs (2)</span>
+                            </button>
+                            <button type="button" role="tab" id="subtab-compare" aria-selected="false"
+                                aria-controls="subpanel-compare" onclick="switchTransportTab(&#39;compare&#39;)"
+                                class="subtab-btn px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+                                <span data-design-text-token="label-md">Compare &amp; Book</span>
+                            </button>
+                            <button type="button" role="tab" id="subtab-guide" aria-selected="false"
+                                aria-controls="subpanel-guide" onclick="switchTransportTab(&#39;guide&#39;)"
+                                class="subtab-btn px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+                                <span data-design-text-token="label-md">Budapest Local Guide</span>
+                            </button>
+                        </div>
+
+                        <!-- PANEL 1: Booked & Legs -->
+                        <div id="subpanel-booked" role="tabpanel" aria-labelledby="subtab-booked"
+                            class="flex flex-col gap-gutter-lg">
+
+                            <!-- Getting There & Back -->
+                            <section class="flex flex-col gap-gutter-md">
+                                <div class="flex items-baseline justify-between gap-gutter-sm">
+                                    <h2 class="font-headline text-headline-md text-light-on-surface"
+                                        data-design-text-token="headline-md">Getting There &amp; Back</h2>
+                                    <span class="font-body text-body-sm text-light-on-surface-variant"
+                                        data-design-text-token="body-sm">Maribor ↔ Budapest</span>
                                 </div>
-                                <div class="flex items-center gap-space-xs">
+
+                                <!-- Booking Card 1: Outbound -->
+                                <article data-component-id="card-action" data-component-type="card"
+                                    data-component-variant="action"
+                                    class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+                                    <header class="flex flex-wrap items-start justify-between gap-gutter-md">
+                                        <div class="flex items-center gap-gutter-sm">
+                                            <span class="material-symbols-outlined text-headline-md text-light-primary"
+                                                aria-hidden="true">directions_bus</span>
+                                            <div class="flex flex-wrap items-baseline gap-gutter-sm">
+                                                <h3 class="font-headline text-headline-sm text-light-on-surface"
+                                                    data-design-text-token="headline-sm">Maribor → Budapest</h3>
+                                                <span class="font-body text-body-sm text-light-on-surface-variant"
+                                                    data-design-text-token="body-sm">FlixBus · Route 977</span>
+                                                <span class="font-mono text-mono-sm text-light-on-surface-variant"
+                                                    data-design-text-token="mono-sm">#342 064 1249</span>
+                                            </div>
+                                        </div>
+                                        <div class="text-right">
+                                            <span
+                                                class="font-headline text-headline-md text-light-on-surface tabular-nums"
+                                                data-design-text-token="headline-md">€125.00</span>
+                                            <span
+                                                class="font-body text-body-sm text-light-on-surface-variant tabular-nums ml-1"
+                                                data-design-text-token="body-sm">(€62.50/pp)</span>
+                                        </div>
+                                    </header>
+
+                                    <!-- Open Timeline Route Leg -->
+                                    <div class="py-gutter-sm grid grid-cols-3 items-center gap-gutter-md">
+                                        <div>
+                                            <p class="font-headline text-headline-md text-light-on-surface tabular-nums"
+                                                data-design-text-token="headline-md">15:00</p>
+                                            <p class="font-body text-body-sm text-light-on-surface-variant"
+                                                data-design-text-token="body-sm">Dec 27 · Maribor</p>
+                                        </div>
+                                        <div class="flex flex-col items-center gap-gutter-xs">
+                                            <span
+                                                class="font-body text-body-sm text-light-on-surface-variant tabular-nums"
+                                                data-design-text-token="body-sm">4h 40m · Direct</span>
+                                            <div class="w-full flex items-center gap-gutter-xs">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-light-primary shrink-0"></span>
+                                                <div class="h-px flex-1 bg-light-outline-variant"></div>
+                                                <span
+                                                    class="material-symbols-outlined text-body-md text-light-primary shrink-0"
+                                                    aria-hidden="true">arrow_forward</span>
+                                            </div>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="font-headline text-headline-md text-light-on-surface tabular-nums"
+                                                data-design-text-token="headline-md">19:40</p>
+                                            <p class="font-body text-body-sm text-light-on-surface-variant"
+                                                data-design-text-token="body-sm">Dec 27 · Budapest</p>
+                                        </div>
+                                    </div>
+
+                                    <footer
+                                        class="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                                        <span data-component-id="badge-success" data-component-type="badge"
+                                            data-component-variant="success" role="status"
+                                            class="inline-flex items-center gap-gutter-xs text-success font-label text-label-md">
+                                            <span class="material-symbols-outlined text-body-sm"
+                                                aria-hidden="true">check_circle</span>
+                                            <span data-design-text-token="label-md">Synced to Shared Expenses
+                                                (€62.50/pp)</span>
+                                        </span>
+                                        <div class="flex items-center gap-gutter-sm">
+                                            <button type="button"
+                                                class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low text-light-on-surface font-label text-label-md hover:bg-light-surface-container transition-colors duration-state-change">
+                                                <span class="material-symbols-outlined text-body-md"
+                                                    aria-hidden="true">qr_code_2</span>
+                                                <span data-design-text-token="label-md">Voucher &amp; QR</span>
+                                            </button>
+                                            <button type="button"
+                                                class="px-gutter-xs py-gutter-xs text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+                                                <span data-design-text-token="label-md">Edit</span>
+                                            </button>
+                                            <button type="button"
+                                                class="px-gutter-xs py-gutter-xs text-light-on-surface-variant hover:text-light-error font-label text-label-md transition-colors duration-state-change">
+                                                <span data-design-text-token="label-md">Cancel</span>
+                                            </button>
+                                        </div>
+                                    </footer>
+                                </article>
+
+                                <!-- Booking Card 2: Return -->
+                                <article data-component-id="card-action" data-component-type="card"
+                                    data-component-variant="action"
+                                    class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+                                    <header class="flex flex-wrap items-start justify-between gap-gutter-md">
+                                        <div class="flex items-center gap-gutter-sm">
+                                            <span class="material-symbols-outlined text-headline-md text-light-primary"
+                                                aria-hidden="true">directions_bus</span>
+                                            <div class="flex flex-wrap items-baseline gap-gutter-sm">
+                                                <h3 class="font-headline text-headline-sm text-light-on-surface"
+                                                    data-design-text-token="headline-sm">Budapest → Maribor</h3>
+                                                <span class="font-body text-body-sm text-light-on-surface-variant"
+                                                    data-design-text-token="body-sm">FlixBus · Route 977</span>
+                                                <span class="font-mono text-mono-sm text-light-on-surface-variant"
+                                                    data-design-text-token="mono-sm">#397CXACD</span>
+                                            </div>
+                                        </div>
+                                        <div class="text-right">
+                                            <span
+                                                class="font-headline text-headline-md text-light-on-surface tabular-nums"
+                                                data-design-text-token="headline-md">€125.77</span>
+                                            <span
+                                                class="font-body text-body-sm text-light-on-surface-variant tabular-nums ml-1"
+                                                data-design-text-token="body-sm">(€62.89/pp)</span>
+                                        </div>
+                                    </header>
+
+                                    <div class="py-gutter-sm grid grid-cols-3 items-center gap-gutter-md">
+                                        <div>
+                                            <p class="font-headline text-headline-md text-light-on-surface tabular-nums"
+                                                data-design-text-token="headline-md">09:25</p>
+                                            <p class="font-body text-body-sm text-light-on-surface-variant"
+                                                data-design-text-token="body-sm">Dec 30 · Budapest</p>
+                                        </div>
+                                        <div class="flex flex-col items-center gap-gutter-xs">
+                                            <span
+                                                class="font-body text-body-sm text-light-on-surface-variant tabular-nums"
+                                                data-design-text-token="body-sm">4h 40m · Direct</span>
+                                            <div class="w-full flex items-center gap-gutter-xs">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-light-primary shrink-0"></span>
+                                                <div class="h-px flex-1 bg-light-outline-variant"></div>
+                                                <span
+                                                    class="material-symbols-outlined text-body-md text-light-primary shrink-0"
+                                                    aria-hidden="true">arrow_forward</span>
+                                            </div>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="font-headline text-headline-md text-light-on-surface tabular-nums"
+                                                data-design-text-token="headline-md">14:05</p>
+                                            <p class="font-body text-body-sm text-light-on-surface-variant"
+                                                data-design-text-token="body-sm">Dec 30 · Maribor</p>
+                                        </div>
+                                    </div>
+
+                                    <footer
+                                        class="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                                        <span data-component-id="badge-success" data-component-type="badge"
+                                            data-component-variant="success" role="status"
+                                            class="inline-flex items-center gap-gutter-xs text-success font-label text-label-md">
+                                            <span class="material-symbols-outlined text-body-sm"
+                                                aria-hidden="true">check_circle</span>
+                                            <span data-design-text-token="label-md">Synced to Shared Expenses
+                                                (€62.89/pp)</span>
+                                        </span>
+                                        <div class="flex items-center gap-gutter-sm">
+                                            <button type="button"
+                                                class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low text-light-on-surface font-label text-label-md hover:bg-light-surface-container transition-colors duration-state-change">
+                                                <span class="material-symbols-outlined text-body-md"
+                                                    aria-hidden="true">qr_code_2</span>
+                                                <span data-design-text-token="label-md">Voucher &amp; QR</span>
+                                            </button>
+                                            <button type="button"
+                                                class="px-gutter-xs py-gutter-xs text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+                                                <span data-design-text-token="label-md">Edit</span>
+                                            </button>
+                                            <button type="button"
+                                                class="px-gutter-xs py-gutter-xs text-light-on-surface-variant hover:text-light-error font-label text-label-md transition-colors duration-state-change">
+                                                <span data-design-text-token="label-md">Cancel</span>
+                                            </button>
+                                        </div>
+                                    </footer>
+                                </article>
+                            </section>
+
+                            <!-- Quiet Quick-Add Strip for Local Mobility & Transit Routes -->
+                            <section
+                                class="border border-dashed border-light-outline-variant rounded-lg px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+                                <div>
+                                    <h2 class="font-headline text-headline-sm text-light-on-surface"
+                                        data-design-text-token="headline-sm">Local Mobility &amp; Transit Routes</h2>
+                                    <p class="font-body text-body-sm text-light-on-surface-variant"
+                                        data-design-text-token="body-sm">No car rentals, transfers, or local transit
+                                        legs logged yet.</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-gutter-xs">
+                                    <button type="button"
+                                        class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors duration-state-change">
+                                        <span data-design-text-token="label-md">+ Car Rental</span>
+                                    </button>
+                                    <button type="button"
+                                        class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors duration-state-change">
+                                        <span data-design-text-token="label-md">+ Transfer</span>
+                                    </button>
+                                    <button type="button"
+                                        class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors duration-state-change">
+                                        <span data-design-text-token="label-md">+ Transit Leg</span>
+                                    </button>
+                                </div>
+                            </section>
+                        </div>
+
+                        <!-- PANEL 2: Compare & Book -->
+                        <div id="subpanel-compare" role="tabpanel" aria-labelledby="subtab-compare" hidden
+                            class="flex flex-col gap-gutter-lg">
+                            <section class="flex flex-col gap-gutter-md">
+                                <div>
+                                    <h2 class="font-headline text-headline-md text-light-on-surface"
+                                        data-design-text-token="headline-md">Compare &amp; Book Flights, Trains &amp;
+                                        Buses</h2>
+                                    <p class="font-body text-body-sm text-light-on-surface-variant"
+                                        data-design-text-token="body-sm">Trusted European carriers and multi-modal
+                                        aggregators.</p>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                                    <a href="#kiwi"
+                                        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change">
+                                        <div>
+                                            <h3 class="font-headline text-headline-sm text-light-on-surface"
+                                                data-design-text-token="headline-sm">Kiwi.com <span
+                                                    class="font-body text-body-sm text-light-on-surface-variant">Flights</span>
+                                            </h3>
+                                            <p class="font-body text-body-sm text-light-on-surface-variant"
+                                                data-design-text-token="body-sm">Multi-carrier flights, virtual
+                                                interlining &amp; rail routes.</p>
+                                        </div>
+                                        <span class="material-symbols-outlined text-light-primary shrink-0"
+                                            aria-hidden="true">open_in_new</span>
+                                    </a>
+                                    <a href="#aviasales"
+                                        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change">
+                                        <div>
+                                            <h3 class="font-headline text-headline-sm text-light-on-surface"
+                                                data-design-text-token="headline-sm">Aviasales <span
+                                                    class="font-body text-body-sm text-light-on-surface-variant">Flights</span>
+                                            </h3>
+                                            <p class="font-body text-body-sm text-light-on-surface-variant"
+                                                data-design-text-token="body-sm">Compare live flight fares across
+                                                airlines and OTAs.</p>
+                                        </div>
+                                        <span class="material-symbols-outlined text-light-primary shrink-0"
+                                            aria-hidden="true">open_in_new</span>
+                                    </a>
+                                    <a href="#omio"
+                                        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change">
+                                        <div>
+                                            <h3 class="font-headline text-headline-sm text-light-on-surface"
+                                                data-design-text-token="headline-sm">Omio <span
+                                                    class="font-body text-body-sm text-light-on-surface-variant">Trains
+                                                    &amp; Buses</span></h3>
+                                            <p class="font-body text-body-sm text-light-on-surface-variant"
+                                                data-design-text-token="body-sm">Compare European trains, buses, and
+                                                flights in one search.</p>
+                                        </div>
+                                        <span class="material-symbols-outlined text-light-primary shrink-0"
+                                            aria-hidden="true">open_in_new</span>
+                                    </a>
+                                    <a href="#flixbus"
+                                        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change">
+                                        <div>
+                                            <h3 class="font-headline text-headline-sm text-light-on-surface"
+                                                data-design-text-token="headline-sm">FlixBus <span
+                                                    class="font-body text-body-sm text-light-on-surface-variant">Trains
+                                                    &amp; Buses</span></h3>
+                                            <p class="font-body text-body-sm text-light-on-surface-variant"
+                                                data-design-text-token="body-sm">Budget intercity buses and trains
+                                                across Europe.</p>
+                                        </div>
+                                        <span class="material-symbols-outlined text-light-primary shrink-0"
+                                            aria-hidden="true">open_in_new</span>
+                                    </a>
+                                </div>
+                            </section>
+
+                            <section class="flex flex-col gap-gutter-md">
+                                <div>
+                                    <h2 class="font-headline text-headline-md text-light-on-surface"
+                                        data-design-text-token="headline-md">Book Airport Transfers &amp; Car Rentals
+                                    </h2>
+                                    <p class="font-body text-body-sm text-light-on-surface-variant"
+                                        data-design-text-token="body-sm">Pre-booked pickups and transparent local
+                                        rentals.</p>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                                    <a href="#welcome"
+                                        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change">
+                                        <div>
+                                            <h3 class="font-headline text-headline-sm text-light-on-surface"
+                                                data-design-text-token="headline-sm">Welcome Pickups <span
+                                                    class="font-body text-body-sm text-light-on-surface-variant">Transfers</span>
+                                            </h3>
+                                            <p class="font-body text-body-sm text-light-on-surface-variant"
+                                                data-design-text-token="body-sm">Pre-booked airport &amp; station
+                                                pickups with flight tracking.</p>
+                                        </div>
+                                        <span class="material-symbols-outlined text-light-primary shrink-0"
+                                            aria-hidden="true">open_in_new</span>
+                                    </a>
+                                    <a href="#kiwitaxi"
+                                        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change">
+                                        <div>
+                                            <h3 class="font-headline text-headline-sm text-light-on-surface"
+                                                data-design-text-token="headline-sm">Kiwitaxi <span
+                                                    class="font-body text-body-sm text-light-on-surface-variant">Transfers</span>
+                                            </h3>
+                                            <p class="font-body text-body-sm text-light-on-surface-variant"
+                                                data-design-text-token="body-sm">Fixed-price private transfers &amp;
+                                                minivans for groups.</p>
+                                        </div>
+                                        <span class="material-symbols-outlined text-light-primary shrink-0"
+                                            aria-hidden="true">open_in_new</span>
+                                    </a>
+                                    <a href="#localrent"
+                                        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change">
+                                        <div>
+                                            <h3 class="font-headline text-headline-sm text-light-on-surface"
+                                                data-design-text-token="headline-sm">Localrent <span
+                                                    class="font-body text-body-sm text-light-on-surface-variant">Car
+                                                    Rental</span></h3>
+                                            <p class="font-body text-body-sm text-light-on-surface-variant"
+                                                data-design-text-token="body-sm">Local car rentals with low deposits and
+                                                transparent insurance.</p>
+                                        </div>
+                                        <span class="material-symbols-outlined text-light-primary shrink-0"
+                                            aria-hidden="true">open_in_new</span>
+                                    </a>
+                                    <a href="#economybookings"
+                                        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change">
+                                        <div>
+                                            <h3 class="font-headline text-headline-sm text-light-on-surface"
+                                                data-design-text-token="headline-sm">Economybookings <span
+                                                    class="font-body text-body-sm text-light-on-surface-variant">Car
+                                                    Rental</span></h3>
+                                            <p class="font-body text-body-sm text-light-on-surface-variant"
+                                                data-design-text-token="body-sm">Compare global car rental agencies
+                                                across 150+ countries.</p>
+                                        </div>
+                                        <span class="material-symbols-outlined text-light-primary shrink-0"
+                                            aria-hidden="true">open_in_new</span>
+                                    </a>
+                                </div>
+                            </section>
+                            <p class="font-body text-body-sm text-light-on-surface-variant"
+                                data-design-text-token="body-sm">Partner links may earn Facie a small commission at no
+                                extra cost to you.</p>
+                        </div>
+
+                        <!-- PANEL 3: Budapest Local Guide -->
+                        <div id="subpanel-guide" role="tabpanel" aria-labelledby="subtab-guide" hidden
+                            class="flex flex-col gap-gutter-md">
+                            <article
+                                class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+                                <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                                    <div>
+                                        <h2 class="font-headline text-headline-md text-light-on-surface"
+                                            data-design-text-token="headline-md">Local Transport in Budapest</h2>
+                                        <p class="font-body text-body-sm text-light-on-surface-variant"
+                                            data-design-text-token="body-sm">Official transit app, taxi apps, and
+                                            arrival tips cached offline.</p>
+                                    </div>
                                     <span
-                                        class="px-space-sm py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm flex items-center gap-1">
-                                        <span class="material-symbols-outlined text-[14px]">lock</span> Confirmed &amp;
-                                        Group Locked
+                                        class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-md">
+                                        <span class="material-symbols-outlined text-body-sm"
+                                            aria-hidden="true">offline_pin</span>
+                                        <span data-design-text-token="label-md">Offline ready</span>
                                     </span>
-                                </div>
-                            </div>
-                            <!-- Flight Path Visualizer (Outbound & Inbound) -->
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
-                                <!-- Outbound Flight -->
-                                <div
-                                    class="bg-surface-sandstone/60 p-space-md rounded-lg flex flex-col justify-between gap-space-sm">
-                                    <div class="flex items-center justify-between">
-                                        <span
-                                            class="px-space-xs py-0.5 rounded bg-surface-container-lowest text-primary font-label-sm text-label-sm uppercase tracking-wide">Outbound</span>
-                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Mon, Oct 12,
-                                            2026</span>
-                                    </div>
-                                    <div class="flex items-center justify-between pt-space-xs">
-                                        <div class="flex flex-col">
+                                </header>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                                    <div
+                                        class="bg-light-surface-container-low rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+                                        <div class="flex items-center justify-between">
                                             <span
-                                                class="font-headline-lg text-headline-lg text-on-surface font-mono">09:15</span>
-                                            <span class="font-headline-sm text-headline-sm text-on-surface">LHR</span>
-                                            <span class="font-body-sm text-body-sm text-on-surface-variant">Terminal 5
-                                                (London)</span>
+                                                class="font-label text-label-sm text-light-on-surface-variant uppercase"
+                                                data-design-text-token="label-sm">Public Transit App</span>
+                                            <a href="#bkk"
+                                                class="font-label text-label-md text-light-primary hover:underline"
+                                                data-design-text-token="label-md">Official site</a>
                                         </div>
-                                        <div class="flex flex-col items-center flex-1 px-space-sm">
-                                            <span class="font-label-sm text-label-sm text-tertiary">2h 55m
-                                                Non-stop</span>
-                                            <div class="w-full flex items-center gap-1 py-1">
-                                                <div class="h-0.5 flex-1 bg-tertiary-container"></div>
-                                                <span
-                                                    class="material-symbols-outlined text-tertiary text-[16px] -rotate-90">flight</span>
-                                                <div class="h-0.5 flex-1 bg-tertiary-container"></div>
-                                            </div>
-                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Direct
-                                                Flight</span>
-                                        </div>
-                                        <div class="flex flex-col items-end">
-                                            <span
-                                                class="font-headline-lg text-headline-lg text-on-surface font-mono">13:10</span>
-                                            <span class="font-headline-sm text-headline-sm text-on-surface">PMO</span>
-                                            <span class="font-body-sm text-body-sm text-on-surface-variant">Palermo
-                                                Falcone</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <!-- Inbound Flight -->
-                                <div
-                                    class="bg-surface-sandstone/60 p-space-md rounded-lg flex flex-col justify-between gap-space-sm">
-                                    <div class="flex items-center justify-between">
-                                        <span
-                                            class="px-space-xs py-0.5 rounded bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wide">Inbound</span>
-                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Mon, Oct 19,
-                                            2026</span>
-                                    </div>
-                                    <div class="flex items-center justify-between pt-space-xs">
-                                        <div class="flex flex-col">
-                                            <span
-                                                class="font-headline-lg text-headline-lg text-on-surface font-mono">14:15</span>
-                                            <span class="font-headline-sm text-headline-sm text-on-surface">PMO</span>
-                                            <span class="font-body-sm text-body-sm text-on-surface-variant">Palermo
-                                                Falcone</span>
-                                        </div>
-                                        <div class="flex flex-col items-center flex-1 px-space-sm">
-                                            <span class="font-label-sm text-label-sm text-tertiary">3h 10m
-                                                Non-stop</span>
-                                            <div class="w-full flex items-center gap-1 py-1">
-                                                <div class="h-0.5 flex-1 bg-tertiary-container"></div>
-                                                <span
-                                                    class="material-symbols-outlined text-tertiary text-[16px] -rotate-90">flight</span>
-                                                <div class="h-0.5 flex-1 bg-tertiary-container"></div>
-                                            </div>
-                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Direct
-                                                Return</span>
-                                        </div>
-                                        <div class="flex flex-col items-end">
-                                            <span
-                                                class="font-headline-lg text-headline-lg text-on-surface font-mono">16:25</span>
-                                            <span class="font-headline-sm text-headline-sm text-on-surface">LHR</span>
-                                            <span class="font-body-sm text-body-sm text-on-surface-variant">Terminal 5
-                                                (London)</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <!-- Seating & Luggage Configuration Grid -->
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-space-sm pt-space-xs">
-                                <!-- Allocated Seats -->
-                                <div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1">
-                                    <div class="flex items-center gap-1 text-on-surface-variant">
-                                        <span
-                                            class="material-symbols-outlined text-[16px]">airline_seat_recline_extra</span>
-                                        <span class="font-label-sm text-label-sm">5 Assigned Group Seats</span>
+                                        <h3 class="font-headline text-headline-sm text-light-on-surface"
+                                            data-design-text-token="headline-sm">BudapestGO</h3>
+                                        <p class="font-body text-body-sm text-light-on-surface-variant"
+                                            data-design-text-token="body-sm">Official BKK app for metro, trams, buses,
+                                            and digital 24h/72h passes.</p>
                                     </div>
                                     <div
-                                        class="flex items-center gap-1 font-mono font-headline-sm text-headline-sm text-on-surface">
-                                        <span class="px-1.5 py-0.5 rounded bg-surface-container-lowest">12A</span>
-                                        <span class="px-1.5 py-0.5 rounded bg-surface-container-lowest">12B</span>
-                                        <span class="px-1.5 py-0.5 rounded bg-surface-container-lowest">12C</span>
-                                        <span class="px-1.5 py-0.5 rounded bg-surface-container-lowest">12D</span>
-                                        <span class="px-1.5 py-0.5 rounded bg-surface-container-lowest">12E</span>
-                                    </div>
-                                    <span class="font-label-sm text-label-sm text-tertiary">Together in forward
-                                        cabin</span>
-                                </div>
-                                <!-- Luggage Allowance -->
-                                <div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1">
-                                    <div class="flex items-center gap-1 text-on-surface-variant">
-                                        <span class="material-symbols-outlined text-[16px]">luggage</span>
-                                        <span class="font-label-sm text-label-sm">Baggage Allowance</span>
-                                    </div>
-                                    <span class="font-headline-sm text-headline-sm text-on-surface">23kg Checked + 1
-                                        Cabin Bag</span>
-                                    <span class="font-label-sm text-label-sm text-on-surface-variant">Per traveler
-                                        included in base fare</span>
-                                </div>
-                                <!-- Total Group Price -->
-                                <div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1">
-                                    <div class="flex items-center justify-between text-on-surface-variant">
-                                        <span class="font-label-sm text-label-sm">Group Financials</span>
-                                        <span class="font-label-sm text-label-sm text-tertiary">Paid in Full</span>
-                                    </div>
-                                    <div class="flex items-baseline gap-space-xs">
-                                        <span
-                                            class="font-headline-md text-headline-md text-on-surface font-bold">€218.00</span>
-                                        <span class="font-label-sm text-label-sm text-on-surface-variant">/
-                                            person</span>
-                                    </div>
-                                    <span class="font-label-sm text-label-sm text-on-surface-variant">€1,090.00 total
-                                        charged to Dmitri K.</span>
-                                </div>
-                            </div>
-                            <!-- Action Row: Pass & Wallet Integrations -->
-                            <div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs">
-                                <div class="flex items-center gap-space-sm">
-                                    <button
-                                        class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-surface-sandstone text-on-surface hover:bg-surface-container-high transition-colors font-headline-sm text-headline-sm">
-                                        <span class="material-symbols-outlined text-[18px]">download</span>
-                                        <span>Group Voucher PDF</span>
-                                    </button>
-                                    <button
-                                        class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest transition-colors font-headline-sm text-headline-sm">
-                                        <span class="material-symbols-outlined text-[18px]">qr_code_2</span>
-                                        <span>All 5 Boarding Passes</span>
-                                    </button>
-                                </div>
-                                <button
-                                    class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary font-headline-sm text-headline-sm hover:bg-primary transition-colors">
-                                    <span class="material-symbols-outlined text-[18px]">wallet</span>
-                                    <span>Add to Apple Wallet (5 passes)</span>
-                                </button>
-                            </div>
-                        </section>
-                        <!-- SECTION 2: GROUND VEHICLE & CAR RENTAL CARD -->
-                        <section
-                            class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
-                            <div class="flex flex-wrap items-center justify-between gap-space-sm">
-                                <div class="flex items-center gap-space-sm">
-                                    <div
-                                        class="w-10 h-10 rounded-lg bg-surface-sandstone flex items-center justify-center text-primary">
-                                        <span class="material-symbols-outlined text-[24px]">directions_car</span>
-                                    </div>
-                                    <div>
-                                        <div class="flex items-center gap-space-xs">
+                                        class="bg-light-surface-container-low rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+                                        <span class="font-label text-label-sm text-light-on-surface-variant uppercase"
+                                            data-design-text-token="label-sm">Taxi &amp; Ride-Hailing Apps</span>
+                                        <div class="flex flex-wrap items-center gap-gutter-xs my-gutter-xs">
                                             <span
-                                                class="font-headline-md text-headline-md text-on-surface">Mercedes-Benz
-                                                Vito 9-Seater Minivan</span>
+                                                class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-on-surface"
+                                                data-design-text-token="label-md">Bolt</span>
                                             <span
-                                                class="px-space-xs py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">Automatic
-                                                • Diesel</span>
+                                                class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-on-surface"
+                                                data-design-text-token="label-md">Uber</span>
+                                            <span
+                                                class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-on-surface"
+                                                data-design-text-token="label-md">Főtaxi</span>
                                         </div>
-                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Sicily by Car
-                                            (via DiscoverCars) • Booking Ref: <span
-                                                class="font-mono text-on-surface font-semibold">#DC-99214</span></span>
+                                        <p class="font-body text-body-sm text-light-on-surface-variant"
+                                            data-design-text-token="body-sm">Install before landing so pickup outside
+                                            the terminal is seamless.</p>
                                     </div>
                                 </div>
-                                <span
-                                    class="px-space-sm py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm flex items-center gap-1">
-                                    <span class="material-symbols-outlined text-[14px]">check_circle</span> Vehicle
-                                    Guaranteed
-                                </span>
-                            </div>
-                            <!-- Vehicle Details, Image & Spec Grid -->
-                            <div class="grid grid-cols-1 md:grid-cols-12 gap-space-md items-center">
-                                <!-- Van Spec Photo -->
+
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                                    <div
+                                        class="bg-light-surface-container-low rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+                                        <h4 class="font-label text-label-md text-light-on-surface"
+                                            data-design-text-token="label-md">Airport to center</h4>
+                                        <p class="font-body text-body-sm text-light-on-surface-variant text-pretty"
+                                            data-design-text-token="body-sm">100E Airport Express bus runs direct to
+                                            Deák Ferenc tér (~35 min, ~€5.50). Official Főtaxi stand outside Terminal 2
+                                            (~€28–35).</p>
+                                    </div>
+                                    <div
+                                        class="bg-light-surface-container-low rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+                                        <h4 class="font-label text-label-md text-light-on-surface"
+                                            data-design-text-token="label-md">Tickets &amp; passes</h4>
+                                        <p class="font-body text-body-sm text-light-on-surface-variant text-pretty"
+                                            data-design-text-token="body-sm">24h / 72h Budapest Travelcard covers all
+                                            metro, trams, and buses. Validate single tickets before boarding.</p>
+                                    </div>
+                                    <div
+                                        class="bg-light-surface-container-low rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+                                        <h4 class="font-label text-label-md text-light-on-surface"
+                                            data-design-text-token="label-md">Driving &amp; parking</h4>
+                                        <p class="font-body text-body-sm text-light-on-surface-variant text-pretty"
+                                            data-design-text-token="body-sm">Hungarian e-Vignette required on motorways
+                                            (M1–M7). Paid street parking zones Mon–Fri 08:00–22:00.</p>
+                                    </div>
+                                </div>
+
                                 <div
-                                    class="md:col-span-4 h-44 rounded-lg overflow-hidden relative bg-surface-container">
-                                    <img class="w-full h-full object-cover"
-                                        data-alt="A sleek graphite gray Mercedes-Benz Vito passenger minivan parked under the Mediterranean sun in Sicily with gentle sea breeze and coastal cypress trees in background, editorial travel car photography, sharp reflections, warm neutral tones"
-                                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuADY2fnpFbfPrtQ8JBBR2U5FFcc1HNh2Fps1t6yejlF20nU63gESdx-UxNXRRWdNaaLqd1_LUmwlwMSSNDpzaWizlZWtbL2rUjwEJf1VheD7LQNB_WQwNjyI5jfl7Jdm8KYgFBqM6NgbL3qvxi09u9LDAGN4ce-3F1eTPwWHcFs28cStH9uhDWQxbyFVHTE5aoXLuuufxBwqmIt10IzM9cQqbLt4TEXlZTXbyKds19h" />
-                                    <div
-                                        class="absolute bottom-2 left-2 px-space-xs py-0.5 rounded bg-inverse-surface/80 backdrop-blur-md text-inverse-on-surface font-label-sm text-label-sm">
-                                        9 Full Seats + Huge Trunk
-                                    </div>
-                                </div>
-                                <!-- Pickup / Return Timing Nodes -->
-                                <div class="md:col-span-8 flex flex-col gap-space-sm">
-                                    <div class="grid grid-cols-2 gap-space-sm">
-                                        <div class="p-space-sm rounded-lg bg-surface-sandstone/60 flex flex-col">
-                                            <span
-                                                class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
-                                                <span
-                                                    class="material-symbols-outlined text-[14px] text-tertiary">key</span>
-                                                Pick-up (Airport Terminal)
-                                            </span>
-                                            <span class="font-headline-sm text-headline-sm text-on-surface mt-1">Oct 12,
-                                                13:45</span>
-                                            <span class="font-body-sm text-body-sm text-on-surface-variant">PMO Falcone
-                                                Terminal Desk</span>
-                                        </div>
-                                        <div class="p-space-sm rounded-lg bg-surface-sandstone/60 flex flex-col">
-                                            <span
-                                                class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
-                                                <span
-                                                    class="material-symbols-outlined text-[14px] text-primary">logout</span>
-                                                Return Drop-off
-                                            </span>
-                                            <span class="font-headline-sm text-headline-sm text-on-surface mt-1">Oct 19,
-                                                11:30</span>
-                                            <span class="font-body-sm text-body-sm text-on-surface-variant">PMO Car
-                                                Rental Park 2</span>
-                                        </div>
-                                    </div>
-                                    <!-- Designated Drivers & Coverage -->
-                                    <div class="grid grid-cols-2 gap-space-sm pt-space-xs">
-                                        <div class="flex flex-col">
-                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Verified
-                                                Lead Drivers</span>
-                                            <div class="flex items-center gap-space-xs mt-1">
-                                                <span
-                                                    class="px-space-xs py-0.5 rounded bg-surface-container-high font-label-md text-label-md text-on-surface">Dmitri
-                                                    K. (Primary)</span>
-                                                <span
-                                                    class="px-space-xs py-0.5 rounded bg-surface-container-high font-label-md text-label-md text-on-surface">Marco
-                                                    B. (2nd)</span>
-                                            </div>
-                                            <span class="font-label-sm text-label-sm text-tertiary mt-1">IDP &amp; EU
-                                                Permits Approved</span>
-                                        </div>
-                                        <div class="flex flex-col">
-                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Rental
-                                                Protection</span>
-                                            <span class="font-headline-sm text-headline-sm text-on-surface mt-1">Zero
-                                                Deductible Waiver</span>
-                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Unlimited
-                                                Km • Roadside 24/7</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <!-- Vehicle Financial Summary Bar -->
-                            <div
-                                class="flex flex-wrap items-center justify-between p-space-sm rounded-lg bg-surface-container-low gap-space-sm">
-                                <div class="flex items-center gap-space-md">
-                                    <div class="flex flex-col">
-                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Daily
-                                            Rate</span>
-                                        <span class="font-headline-sm text-headline-sm text-on-surface">€45.00 /
-                                            day</span>
-                                    </div>
-                                    <div class="h-6 w-px bg-border-stone"></div>
-                                    <div class="flex flex-col">
-                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Total Rental
-                                            (7 Days)</span>
-                                        <span
-                                            class="font-headline-sm text-headline-sm text-on-surface font-semibold">€315.00</span>
-                                    </div>
-                                    <div class="h-6 w-px bg-border-stone"></div>
-                                    <div class="flex flex-col">
-                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Per Person
-                                            Share</span>
-                                        <span class="font-headline-sm text-headline-sm text-primary font-bold">€63.00
-                                            <span
-                                                class="font-normal font-body-sm text-body-sm text-on-surface-variant">(€9.00/day
-                                                pp)</span></span>
-                                    </div>
-                                </div>
-                                <div class="flex items-center gap-space-xs">
+                                    class="bg-light-surface-container-low rounded-md p-gutter-md flex items-start gap-gutter-sm">
                                     <span
-                                        class="font-label-sm text-label-sm px-space-sm py-1 rounded bg-secondary-container text-on-secondary-container">Telepass
-                                        Transponder Mounted</span>
-                                </div>
-                            </div>
-                        </section>
-                        <!-- SECTION 3: TRANSIT ROUTES & DRIVE TIMES OVERVIEW -->
-                        <section
-                            class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-space-sm">
-                                    <div
-                                        class="w-10 h-10 rounded-lg bg-surface-sandstone flex items-center justify-center text-primary">
-                                        <span class="material-symbols-outlined text-[24px]">alt_route</span>
-                                    </div>
+                                        class="material-symbols-outlined text-body-lg text-light-on-surface-variant shrink-0"
+                                        aria-hidden="true">info</span>
                                     <div>
-                                        <h2 class="font-headline-md text-headline-md text-on-surface">Transit Routes
-                                            &amp; Drive Times Matrix</h2>
-                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Calibrated
-                                            navigation legs from Scopello Coastline Base</span>
+                                        <p class="font-label text-label-md text-light-on-surface"
+                                            data-design-text-token="label-md">Local Tolls &amp; Parking Advisory</p>
+                                        <p class="font-body text-body-sm text-light-on-surface-variant"
+                                            data-design-text-token="body-sm">Verify local low-emission zones, highway
+                                            vignettes, and exterior parking lots before departing.</p>
                                     </div>
                                 </div>
-                                <span class="font-label-sm text-label-sm text-on-surface-variant">Updated with seasonal
-                                    roadworks data</span>
+                            </article>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right 4 Columns: Shared Expenses & Trip Chat -->
+                <aside class="lg:col-span-4 flex flex-col gap-gutter-lg lg:sticky lg:top-28">
+
+                    <!-- Shared Expenses Card -->
+                    <article data-component-id="card-elevated" data-component-type="card"
+                        data-component-variant="elevated"
+                        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+                        <header class="flex items-center justify-between gap-gutter-sm">
+                            <div>
+                                <h2 class="font-headline text-headline-sm text-light-on-surface"
+                                    data-design-text-token="headline-sm">Shared Expenses</h2>
+                                <p class="font-body text-body-sm text-light-on-surface-variant"
+                                    data-design-text-token="body-sm">2 of 2 travelers · Non-custodial</p>
                             </div>
-                            <!-- Integrated Interactive Map Area -->
-                            <div class="w-full h-52 bg-cover bg-center rounded-lg relative overflow-hidden flex items-end p-space-md"
-                                data-location="Scopello, Sicily, Italy"
-                                style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDpAwc9l_PsTxlZaLqVfXZ-8v64DYaWXVfSLfcz-GqGupWXKblINNqKW5AtlDAYVWBqaadz31OdV3Grcp6zdLAakPPoK-mMu33OGR66D6gVKAwiCKOPNlciIctPdzFJZBF0E5DuHjsL-NZA3FrqtOmIBYX9RhP1x6b-FEjOeRL8-9Uf_O8-4oiboTmoJMN8v18TRm6THJcXccHEEbbNx4Jlivsmu2ibDwbikp8Ii6lz')">
-                                <div
-                                    class="bg-surface-container-lowest/90 backdrop-blur-md p-space-sm rounded-lg flex items-center justify-between w-full max-w-md">
-                                    <div class="flex items-center gap-space-xs">
-                                        <span
-                                            class="material-symbols-outlined text-primary text-[20px]">location_on</span>
-                                        <div class="flex flex-col">
-                                            <span class="font-label-lg text-label-lg text-on-surface">Base Hub: Villa
-                                                Tonnara, Scopello</span>
-                                            <span
-                                                class="font-label-sm text-label-sm text-on-surface-variant">Castellammare
-                                                del Golfo, TP</span>
-                                        </div>
-                                    </div>
+                            <span class="w-2 h-2 rounded-full bg-success" aria-label="Active sync"></span>
+                        </header>
+
+                        <!-- Financial Summary (Open, no nested boxes) -->
+                        <div class="grid grid-cols-2 gap-gutter-md py-gutter-sm border-y border-light-outline-variant">
+                            <div>
+                                <p class="font-body text-body-sm text-light-on-surface-variant"
+                                    data-design-text-token="body-sm">Total logged</p>
+                                <p class="font-headline text-headline-md text-light-on-surface tabular-nums"
+                                    data-design-text-token="headline-md">€902</p>
+                                <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums"
+                                    data-design-text-token="body-sm">€450.89/pp share</p>
+                            </div>
+                            <div class="border-l border-light-outline-variant pl-gutter-md">
+                                <p class="font-body text-body-sm text-light-on-surface-variant"
+                                    data-design-text-token="body-sm">Your balance</p>
+                                <p class="font-headline text-headline-md text-success tabular-nums"
+                                    data-design-text-token="headline-md">+€450.88</p>
+                                <p class="font-body text-body-sm text-success" data-design-text-token="body-sm">to
+                                    receive</p>
+                            </div>
+                        </div>
+
+                        <!-- Traveler Breakdown -->
+                        <div class="flex flex-col gap-gutter-sm">
+                            <div class="flex items-center justify-between gap-gutter-sm">
+                                <div class="flex items-center gap-gutter-sm">
                                     <span
-                                        class="font-label-sm text-label-sm px-space-xs py-0.5 rounded bg-surface-sandstone text-on-surface">Private
-                                        Van Parking</span>
+                                        class="w-7 h-7 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm flex items-center justify-center shrink-0"
+                                        data-design-text-token="label-sm">D</span>
+                                    <div>
+                                        <p class="font-label text-label-md text-light-on-surface"
+                                            data-design-text-token="label-md">Dmytro <span
+                                                class="font-body text-body-sm text-light-on-surface-variant">(You)</span>
+                                        </p>
+                                        <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums"
+                                            data-design-text-token="body-sm">Paid €902 · Share €451</p>
+                                    </div>
+                                </div>
+                                <span class="font-label text-label-md text-success tabular-nums"
+                                    data-design-text-token="label-md">+€450.88</span>
+                            </div>
+
+                            <div class="flex items-center justify-between gap-gutter-sm">
+                                <div class="flex items-center gap-gutter-sm">
+                                    <span
+                                        class="w-7 h-7 rounded-full bg-light-secondary text-light-on-secondary font-label text-label-sm flex items-center justify-center shrink-0"
+                                        data-design-text-token="label-sm">L</span>
+                                    <div>
+                                        <p class="font-label text-label-md text-light-on-surface"
+                                            data-design-text-token="label-md">Lenok</p>
+                                        <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums"
+                                            data-design-text-token="body-sm">Paid €0 · Share €451</p>
+                                    </div>
+                                </div>
+                                <span class="font-label text-label-md text-light-error tabular-nums"
+                                    data-design-text-token="label-md">-€450.88</span>
+                            </div>
+                        </div>
+
+                        <button data-component-id="button-primary" data-component-type="button"
+                            data-component-variant="primary" type="button"
+                            class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+                            <span data-design-text-token="label-lg">Settle &amp; splits</span>
+                            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">arrow_forward</span>
+                        </button>
+                    </article>
+
+                    <!-- Trip Chat Card -->
+                    <article data-component-id="card-elevated" data-component-type="card"
+                        data-component-variant="elevated"
+                        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+                        <header class="flex items-center justify-between gap-gutter-sm">
+                            <div>
+                                <h2 class="font-headline text-headline-sm text-light-on-surface"
+                                    data-design-text-token="headline-sm">Trip Chat</h2>
+                                <p class="font-body text-body-sm text-light-on-surface-variant"
+                                    data-design-text-token="body-sm">2 travelers · @facie assistant</p>
+                            </div>
+                            <span
+                                class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                                <span data-design-text-token="label-sm">@facie</span>
+                            </span>
+                        </header>
+
+                        <!-- Chat Thread -->
+                        <div class="flex flex-col gap-gutter-sm max-h-72 overflow-y-auto pr-gutter-xs">
+                            <div class="flex flex-col gap-gutter-xs items-start">
+                                <span class="font-body text-body-sm text-light-on-surface-variant"
+                                    data-design-text-token="body-sm">Facie AI · Dec 14</span>
+                                <div
+                                    class="bg-light-surface-container-low text-light-on-surface rounded-md p-gutter-sm max-w-[90%]">
+                                    <p class="font-body text-body-sm text-pretty" data-design-text-token="body-sm">The
+                                        organizer updated the trip dates to Dec 27–30 (4 days).</p>
                                 </div>
                             </div>
-                            <!-- Route Timings List -->
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm">
-                                <!-- Route 1 -->
-                                <div
-                                    class="p-space-sm rounded-lg bg-surface-sandstone/50 flex items-center justify-between hover:bg-surface-sandstone transition-colors">
-                                    <div class="flex items-start gap-space-sm">
-                                        <span
-                                            class="w-6 h-6 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-sm text-label-sm mt-0.5">1</span>
-                                        <div class="flex flex-col">
-                                            <span class="font-headline-sm text-headline-sm text-on-surface">PMO Airport
-                                                → Scopello Villa</span>
-                                            <span class="font-label-sm text-label-sm text-on-surface-variant">52 km via
-                                                Autostrada A29 dir. Trapani</span>
-                                        </div>
-                                    </div>
-                                    <div class="text-right">
-                                        <span class="font-headline-sm text-headline-sm text-tertiary font-bold">45
-                                            min</span>
-                                        <span
-                                            class="block font-label-sm text-label-sm text-on-surface-variant">Toll-free
-                                            sector</span>
-                                    </div>
-                                </div>
-                                <!-- Route 2 -->
-                                <div
-                                    class="p-space-sm rounded-lg bg-surface-sandstone/50 flex items-center justify-between hover:bg-surface-sandstone transition-colors">
-                                    <div class="flex items-start gap-space-sm">
-                                        <span
-                                            class="w-6 h-6 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-sm text-label-sm mt-0.5">2</span>
-                                        <div class="flex flex-col">
-                                            <span class="font-headline-sm text-headline-sm text-on-surface">Scopello →
-                                                Zingaro Reserve</span>
-                                            <span class="font-label-sm text-label-sm text-on-surface-variant">6 km
-                                                coastal drive (South Gate)</span>
-                                        </div>
-                                    </div>
-                                    <div class="text-right">
-                                        <span class="font-headline-sm text-headline-sm text-tertiary font-bold">12
-                                            min</span>
-                                        <span class="block font-label-sm text-label-sm text-on-surface-variant">€5
-                                            reserve parking</span>
-                                    </div>
-                                </div>
-                                <!-- Route 3 -->
-                                <div
-                                    class="p-space-sm rounded-lg bg-surface-sandstone/50 flex items-center justify-between hover:bg-surface-sandstone transition-colors">
-                                    <div class="flex items-start gap-space-sm">
-                                        <span
-                                            class="w-6 h-6 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-sm text-label-sm mt-0.5">3</span>
-                                        <div class="flex flex-col">
-                                            <span class="font-headline-sm text-headline-sm text-on-surface">Scopello →
-                                                San Vito Lo Capo</span>
-                                            <span class="font-label-sm text-label-sm text-on-surface-variant">44 km via
-                                                SP16 &amp; SS187</span>
-                                        </div>
-                                    </div>
-                                    <div class="text-right">
-                                        <span class="font-headline-sm text-headline-sm text-tertiary font-bold">48
-                                            min</span>
-                                        <span class="block font-label-sm text-label-sm text-on-surface-variant">Shuttle
-                                            lot required</span>
-                                    </div>
-                                </div>
-                                <!-- Route 4 -->
-                                <div
-                                    class="p-space-sm rounded-lg bg-surface-sandstone/50 flex items-center justify-between hover:bg-surface-sandstone transition-colors">
-                                    <div class="flex items-start gap-space-sm">
-                                        <span
-                                            class="w-6 h-6 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-sm text-label-sm mt-0.5">4</span>
-                                        <div class="flex flex-col">
-                                            <span class="font-headline-sm text-headline-sm text-on-surface">Scopello →
-                                                Cefalù Day Trip</span>
-                                            <span class="font-label-sm text-label-sm text-on-surface-variant">128 km via
-                                                Autostrada E90 East</span>
-                                        </div>
-                                    </div>
-                                    <div class="text-right">
-                                        <span class="font-headline-sm text-headline-sm text-tertiary font-bold">1h 35
-                                            min</span>
-                                        <span class="block font-label-sm text-label-sm text-on-surface-variant">Telepass
-                                            automatic lane</span>
-                                    </div>
+
+                            <div class="flex flex-col gap-gutter-xs items-end">
+                                <span class="font-body text-body-sm text-light-on-surface-variant"
+                                    data-design-text-token="body-sm">You · Dec 14</span>
+                                <div class="bg-light-primary text-light-on-primary rounded-md p-gutter-sm max-w-[90%]">
+                                    <p class="font-body text-body-sm text-pretty" data-design-text-token="body-sm">
+                                        @facie Please calculate our shared spending so far</p>
                                 </div>
                             </div>
-                            <!-- Parking & Telepass Field Note -->
-                            <div
-                                class="p-space-sm rounded-lg bg-surface-container-high/60 flex items-start gap-space-sm">
-                                <span
-                                    class="material-symbols-outlined text-warning-ochre text-[20px] mt-0.5">info</span>
-                                <div class="flex flex-col">
-                                    <span class="font-label-lg text-label-lg text-on-surface">Tollways &amp; ZTL
-                                        Restrictions</span>
-                                    <p class="font-body-sm text-body-sm text-on-surface-variant">
-                                        The minivan is equipped with an electronic <strong
-                                            class="text-on-surface">Telepass transponder</strong> for yellow highway
-                                        lanes (auto-billed to the master trip ledger). Note: Central Palermo and Cefalù
-                                        have active ZTL zones (restricted traffic). Minivan must park at exterior harbor
-                                        lots indicated in your daily itinerary notes.
+
+                            <div class="flex flex-col gap-gutter-xs items-start">
+                                <span class="font-body text-body-sm text-light-on-surface-variant"
+                                    data-design-text-token="body-sm">Facie AI · Dec 14</span>
+                                <div
+                                    class="bg-light-surface-container-low text-light-on-surface rounded-md p-gutter-sm max-w-[90%]">
+                                    <p class="font-body text-body-sm text-pretty" data-design-text-token="body-sm">Our
+                                        group has spent a total of €651 so far (€325.50 per person), including the
+                                        Danubius Hotel Arena.</p>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col gap-gutter-xs items-start">
+                                <span class="font-body text-body-sm text-light-on-surface-variant"
+                                    data-design-text-token="body-sm">Facie AI · Dec 16</span>
+                                <div
+                                    class="bg-light-surface-container-low text-light-on-surface rounded-md p-gutter-sm max-w-[90%]">
+                                    <p class="font-body text-body-sm text-pretty" data-design-text-token="body-sm">
+                                        Updated reservation: &#34;Budapest → Maribor (Route 977)&#34; (Ref: 397CXACD).
                                     </p>
                                 </div>
                             </div>
-                        </section>
-                    </div>
-                    <!-- Right Column: Facie AI Co-Organizer & Group Transit Dispatch (4 cols) -->
-                    <div class="lg:col-span-4 flex flex-col gap-space-md">
-                        <!-- AI Consensus & Voting Archive Card -->
-                        <div
-                            class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-space-xs">
-                                    <div
-                                        class="w-7 h-7 rounded-lg bg-tertiary flex items-center justify-center text-on-tertiary">
-                                        <span class="material-symbols-outlined text-[16px]">psychology</span>
-                                    </div>
-                                    <span class="font-headline-sm text-headline-sm text-on-surface">Consensus
-                                        Archive</span>
-                                </div>
-                                <span
-                                    class="px-space-xs py-0.5 rounded bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">5/5
-                                    Unanimous</span>
-                            </div>
-                            <p class="font-body-sm text-body-sm text-on-surface-variant">
-                                Facie AI evaluated 14 group flight permutations on Sept 14. Option 2 (Direct BA LHR-PMO)
-                                was locked after all travelers approved within 34 minutes.
-                            </p>
-                            <!-- Past Option Breakdown Pill -->
-                            <div class="flex flex-col gap-space-xs pt-space-xs">
-                                <div
-                                    class="p-space-xs rounded bg-surface-sandstone/70 flex items-center justify-between">
-                                    <div class="flex items-center gap-1 font-label-sm text-label-sm text-on-surface">
-                                        <span
-                                            class="material-symbols-outlined text-tertiary text-[14px]">check_circle</span>
-                                        BA 7294 Direct (Selected)
-                                    </div>
-                                    <span class="font-label-sm text-label-sm font-bold text-on-surface">€218 pp</span>
-                                </div>
-                                <div
-                                    class="p-space-xs rounded bg-surface-container-low flex items-center justify-between text-on-surface-variant/60">
-                                    <span class="font-label-sm text-label-sm line-through">EasyJet via FCO (1 stop, 5h
-                                        20m)</span>
-                                    <span class="font-label-sm text-label-sm">€194 pp</span>
-                                </div>
-                                <div
-                                    class="p-space-xs rounded bg-surface-container-low flex items-center justify-between text-on-surface-variant/60">
-                                    <span class="font-label-sm text-label-sm line-through">ITA Airways via LIN (4h
-                                        45m)</span>
-                                    <span class="font-label-sm text-label-sm">€245 pp</span>
-                                </div>
-                            </div>
                         </div>
-                        <!-- Live Ledger Split Summary Card -->
-                        <div
-                            class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-space-xs">
-                                    <span
-                                        class="material-symbols-outlined text-primary text-[20px]">account_balance_wallet</span>
-                                    <span class="font-headline-sm text-headline-sm text-on-surface">Transit Cost
-                                        Ledger</span>
-                                </div>
-                                <span class="font-label-sm text-label-sm text-tertiary font-semibold">5 Shares
-                                    Split</span>
-                            </div>
-                            <div class="space-y-2 pt-1">
-                                <div class="flex justify-between items-center text-body-sm">
-                                    <span class="text-on-surface-variant">Group Flights (BA 5x)</span>
-                                    <span class="font-mono text-on-surface font-semibold">€1,090.00</span>
-                                </div>
-                                <div class="flex justify-between items-center text-body-sm">
-                                    <span class="text-on-surface-variant">Minivan Rental (7 Days)</span>
-                                    <span class="font-mono text-on-surface font-semibold">€315.00</span>
-                                </div>
-                                <div class="flex justify-between items-center text-body-sm">
-                                    <span class="text-on-surface-variant">Full Protection Waiver</span>
-                                    <span class="font-mono text-on-surface font-semibold text-tertiary">Included</span>
-                                </div>
-                                <div class="flex justify-between items-center text-body-sm">
-                                    <span class="text-on-surface-variant">Estimated Fuel &amp; Tolls</span>
-                                    <span class="font-mono text-on-surface font-semibold">€120.00</span>
-                                </div>
-                                <div class="h-px bg-surface-container-high my-1"></div>
-                                <div class="flex justify-between items-center font-headline-sm text-headline-sm">
-                                    <span class="text-on-surface">Total Transit Pool</span>
-                                    <span class="text-primary font-bold font-mono">€1,525.00</span>
-                                </div>
-                                <div
-                                    class="flex justify-between items-center text-label-sm text-label-sm text-on-surface-variant">
-                                    <span>Per Member Share</span>
-                                    <span class="font-semibold text-on-surface font-mono">€305.00</span>
-                                </div>
-                            </div>
+
+                        <!-- Quick Prompt Chips -->
+                        <div class="flex flex-wrap items-center gap-gutter-xs">
+                            <button type="button"
+                                class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors duration-state-change">
+                                <span data-design-text-token="label-sm">Find stays</span>
+                            </button>
+                            <button type="button"
+                                class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors duration-state-change">
+                                <span data-design-text-token="label-sm">Dinner ideas</span>
+                            </button>
+                            <button type="button"
+                                class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors duration-state-change">
+                                <span data-design-text-token="label-sm">Spending check</span>
+                            </button>
                         </div>
-                        <!-- Real-time Chat & AI Stream Component -->
-                        <div
-                            class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col flex-1 h-[480px]">
-                            <div
-                                class="flex items-center justify-between pb-space-sm border-b border-surface-container">
-                                <div class="flex items-center gap-space-xs">
-                                    <div class="relative">
-                                        <div
-                                            class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-headline-sm text-headline-sm">
-                                            F
-                                        </div>
-                                        <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-tertiary"></span>
-                                    </div>
-                                    <div class="flex flex-col">
-                                        <span class="font-headline-sm text-headline-sm text-on-surface">Transport
-                                            Stream</span>
-                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Facie AI
-                                            Co-pilot + 5 members</span>
-                                    </div>
-                                </div>
-                                <button
-                                    class="w-7 h-7 rounded bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface">
-                                    <span class="material-symbols-outlined text-[16px]">more_vert</span>
-                                </button>
-                            </div>
-                            <!-- Chat History Stream -->
-                            <div class="flex-1 overflow-y-auto py-space-sm space-y-space-sm pr-1" id="chat-stream">
-                                <!-- AI System Message -->
-                                <div class="flex flex-col gap-1">
-                                    <div class="flex items-center gap-1">
-                                        <span class="font-label-sm text-label-sm font-semibold text-primary">Facie
-                                            AI</span>
-                                        <span class="font-label-sm text-label-sm text-on-surface-variant/60">10:14
-                                            AM</span>
-                                    </div>
-                                    <div
-                                        class="p-space-sm rounded-lg bg-surface-sandstone text-on-surface font-body-sm text-body-sm leading-relaxed">
-                                        Flight tickets confirmed for all 5 passengers. I have synced your arrival
-                                        (13:10) with DiscoverCars counter at PMO. Dmitri and Marco's driving licenses
-                                        are validated.
-                                    </div>
-                                </div>
-                                <!-- Member Message: Dmitri -->
-                                <div class="flex flex-col gap-1">
-                                    <div class="flex items-center gap-1">
-                                        <span class="font-label-sm text-label-sm font-semibold text-on-surface">Dmitri
-                                            K.</span>
-                                        <span class="font-label-sm text-label-sm text-on-surface-variant/60">10:18
-                                            AM</span>
-                                    </div>
-                                    <div
-                                        class="p-space-sm rounded-lg bg-surface-container-high text-on-surface font-body-sm text-body-sm">
-                                        Thanks Facie. What about luggage space for all 5 of us in the Vito minivan? We
-                                        all have 1 check-in bag.
-                                    </div>
-                                </div>
-                                <!-- AI Response -->
-                                <div class="flex flex-col gap-1">
-                                    <div class="flex items-center gap-1">
-                                        <span class="font-label-sm text-label-sm font-semibold text-primary">Facie
-                                            AI</span>
-                                        <span class="font-label-sm text-label-sm text-on-surface-variant/60">10:19
-                                            AM</span>
-                                    </div>
-                                    <div
-                                        class="p-space-sm rounded-lg bg-secondary-container/40 text-on-surface font-body-sm text-body-sm">
-                                        The Long-wheelbase Vito configuration accommodates up to 6 large 28" suitcases
-                                        plus daypacks behind row 3. You will have surplus room without obstructing rear
-                                        visibility.
-                                    </div>
-                                </div>
-                                <!-- Member Message: Elena -->
-                                <div class="flex flex-col gap-1">
-                                    <div class="flex items-center gap-1">
-                                        <span class="font-label-sm text-label-sm font-semibold text-on-surface">Elena
-                                            R.</span>
-                                        <span class="font-label-sm text-label-sm text-on-surface-variant/60">11:02
-                                            AM</span>
-                                    </div>
-                                    <div
-                                        class="p-space-sm rounded-lg bg-surface-container-high text-on-surface font-body-sm text-body-sm">
-                                        Saved my boarding pass to Apple Wallet already! 🍋
-                                    </div>
-                                </div>
-                            </div>
-                            <!-- Chat Input Field -->
-                            <div class="pt-space-xs">
-                                <form class="relative flex items-center"
-                                    onsubmit="event.preventDefault(); const inp = this.querySelector('input'); if(inp.value.trim()){ const stream = document.getElementById('chat-stream'); const div = document.createElement('div'); div.className = 'flex flex-col gap-1'; div.innerHTML = `&lt;div class='flex items-center gap-1'&gt;&lt;span class='font-label-sm text-label-sm font-semibold text-on-surface'&gt;You&lt;/span&gt;&lt;span class='font-label-sm text-label-sm text-on-surface-variant/60'&gt;Just now&lt;/span&gt;&lt;/div&gt;&lt;div class='p-space-sm rounded-lg bg-primary-container text-on-primary font-body-sm text-body-sm'&gt;${inp.value}&lt;/div&gt;`; stream.appendChild(div); inp.value=''; stream.scrollTop = stream.scrollHeight; }">
-                                    <input
-                                        class="w-full pl-3 pr-10 py-space-sm rounded-lg bg-surface-container-low text-on-surface placeholder:text-on-surface-variant font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary-container"
-                                        placeholder="Ask Facie AI about transfers or message group..." type="text" />
-                                    <button
-                                        class="absolute right-2 text-primary hover:text-primary-container p-1 flex items-center justify-center"
-                                        type="submit">
-                                        <span class="material-symbols-outlined text-[18px]">send</span>
-                                    </button>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </main>
+
+                        <!-- Message Composer -->
+                        <form class="flex items-center gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant"
+                            onsubmit="return false;">
+                            <label for="chat-input" class="sr-only">Message trip chat or ask @facie</label>
+                            <input id="chat-input" type="text" placeholder="Message group or ask @facie..."
+                                class="flex-1 min-w-0 rounded bg-light-surface-container-low border-light-outline-variant text-light-on-surface placeholder:text-light-on-surface-variant font-body text-body-sm focus:border-light-primary focus:ring-light-primary">
+                            <button type="submit" aria-label="Send message"
+                                class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change shrink-0">
+                                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">send</span>
+                            </button>
+                        </form>
+                    </article>
+
+                </aside>
+            </main>
+        </div>
     </div>
+
+    <script>
+        function switchTransportTab(tabName) {
+            var tabs = ['booked', 'compare', 'guide'];
+            tabs.forEach(function (name) {
+                var btn = document.getElementById('subtab-' + name);
+                var panel = document.getElementById('subpanel-' + name);
+                var isActive = name === tabName;
+                if (btn) {
+                    btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                    if (isActive) {
+                        btn.classList.add('bg-light-surface-container', 'text-light-on-surface');
+                        btn.classList.remove('text-light-on-surface-variant');
+                    } else {
+                        btn.classList.remove('bg-light-surface-container', 'text-light-on-surface');
+                        btn.classList.add('text-light-on-surface-variant');
+                    }
+                }
+                if (panel) {
+                    if (isActive) {
+                        panel.removeAttribute('hidden');
+                    } else {
+                        panel.setAttribute('hidden', '');
+                    }
+                }
+            });
+        }
+    </script>
+
+
 </body>
 
 </html>

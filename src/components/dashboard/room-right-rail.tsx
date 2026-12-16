@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowRight, Wallet } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { RoomChatPanel } from "@/components/dashboard/room-chat-panel";
 import { SettlementModal } from "@/components/dashboard/settlement-modal";
@@ -53,34 +53,30 @@ function LedgerSummaryCard({
   const hiddenCount = Math.max(0, balances.length - visibleBalances.length);
 
   return (
-    <div className="bg-surface-container-lowest p-4 rounded-2xl shadow-xs ring-1 ring-border-stone/50 flex flex-col gap-3 shrink-0">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-surface-sandstone flex items-center justify-center text-primary">
-            <Wallet className="w-4 h-4" />
-          </div>
-          <div>
-            <span className="font-display text-sm font-bold text-on-surface block leading-tight">
-              {t("title")}
-            </span>
-            <span className="text-[11px] text-on-surface-variant">
-              {t("travelersOf", { active: activeCount, total: expectedGroupSize })}
-            </span>
-          </div>
+    <div className="bg-surface-container-lowest p-5 rounded-2xl border border-outline-variant flex flex-col gap-4 shrink-0">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <span className="font-display text-sm font-bold text-on-surface block leading-tight">
+            {t("title")}
+          </span>
+          <span className="text-xs text-on-surface-variant">
+            {t("travelersOf", { active: activeCount, total: expectedGroupSize })} · {t("nonCustodial")}
+          </span>
         </div>
-        <span className="text-[11px] text-secondary font-semibold flex items-center gap-1">
-          <span className="w-2 h-2 rounded-full bg-secondary" />
-          {t("nonCustodial")}
-        </span>
+        <span
+          className="w-2 h-2 rounded-full bg-success shrink-0"
+          aria-label={t("nonCustodial")}
+        />
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5">
-        <div className="bg-surface-sandstone/65 p-3 rounded-xl flex flex-col">
-          <span className="text-[11px] text-on-surface-variant">{t("totalLogged")}</span>
-          <span className="font-display text-xl font-bold text-on-surface tabular-nums mt-0.5">
+      {/* Open 2-column financial summary with hairline dividers */}
+      <div className="grid grid-cols-2 gap-4 py-3 border-y border-outline-variant">
+        <div>
+          <span className="text-xs text-on-surface-variant block">{t("totalLogged")}</span>
+          <span className="font-display text-xl font-bold text-on-surface tabular-nums block mt-0.5">
             {formatCurrencyAmount(totalCommitted, currency)}
           </span>
-          <span className="text-[10px] text-on-surface-variant mt-0.5 tabular-nums">
+          <span className="text-[11px] text-on-surface-variant mt-0.5 block tabular-nums">
             {t("equalShare", {
               amount: formatCurrencyExact(
                 activeCount > 0 ? totalCommitted / activeCount : 0,
@@ -89,28 +85,30 @@ function LedgerSummaryCard({
             })}
           </span>
         </div>
-        <div className="bg-surface-sandstone/65 p-3 rounded-xl flex flex-col justify-between">
-          <div>
-            <span className="text-[11px] text-on-surface-variant">{t("yourBalance")}</span>
-            <div
-              className={`font-display text-xl font-bold tabular-nums mt-0.5 ${
-                mySettled || myNet > 0 ? "text-secondary" : "text-primary"
-              }`}
-            >
-              {mySettled
-                ? formatCurrencyExact(0, currency)
-                : `${myNet > 0 ? "+" : "-"}${formatCurrencyExact(Math.abs(myNet), currency)}`}
-            </div>
-            <span className="text-[10px] text-on-surface-variant block">
-              {mySettled ? t("settled") : myNet > 0 ? t("toReceive") : t("toSettle")}
-            </span>
+        <div className="border-l border-outline-variant pl-4">
+          <span className="text-xs text-on-surface-variant block">{t("yourBalance")}</span>
+          <div
+            className={`font-display text-xl font-bold tabular-nums mt-0.5 ${
+              mySettled || myNet > 0 ? "text-success" : "text-error"
+            }`}
+          >
+            {mySettled
+              ? formatCurrencyExact(0, currency)
+              : `${myNet > 0 ? "+" : "-"}${formatCurrencyExact(Math.abs(myNet), currency)}`}
           </div>
+          <span
+            className={`text-[11px] block mt-0.5 ${
+              mySettled || myNet > 0 ? "text-success" : "text-error"
+            }`}
+          >
+            {mySettled ? t("settled") : myNet > 0 ? t("toReceive") : t("toSettle")}
+          </span>
         </div>
       </div>
 
       {visibleBalances.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          {visibleBalances.map((member) => {
+        <div className="flex flex-col gap-2.5">
+          {visibleBalances.map((member, idx) => {
             const isSelf = member.userId === currentUserId;
             const resolvedName =
               isSelf &&
@@ -126,22 +124,26 @@ function LedgerSummaryCard({
             return (
               <div
                 key={member.userId}
-                className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-surface-sandstone/45"
+                className="flex items-center justify-between gap-2"
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-6 h-6 rounded-full bg-primary text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className={`w-7 h-7 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0 ${
+                      idx % 2 === 0 ? "bg-primary" : "bg-secondary"
+                    }`}
+                  >
                     {resolvedInitials}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-on-surface truncate flex items-center gap-1.5">
+                    <div className="text-xs font-bold text-on-surface truncate flex items-center gap-1">
                       <span className="truncate">{resolvedName}</span>
                       {isSelf && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-surface-container-lowest ring-1 ring-border-stone/70 text-[9px] font-bold text-on-surface-variant shrink-0">
-                          {t("youBadge")}
+                        <span className="font-normal text-on-surface-variant shrink-0">
+                          ({t("youBadge")})
                         </span>
                       )}
                     </div>
-                    <div className="text-[10px] text-on-surface-variant">
+                    <div className="text-[11px] text-on-surface-variant tabular-nums">
                       {t("paidAndShare", {
                         paid: formatCurrencyAmount(member.totalPaid, currency),
                         share: formatCurrencyAmount(member.totalOwed, currency),
@@ -151,28 +153,23 @@ function LedgerSummaryCard({
                 </div>
                 <div className="text-right tabular-nums shrink-0">
                   {settled ? (
-                    <span className="text-[11px] font-semibold text-secondary">{t("settled")}</span>
+                    <span className="text-xs font-bold text-success">{t("settled")}</span>
                   ) : (
-                    <>
-                      <div
-                        className={`text-xs font-bold ${
-                          member.netBalance > 0 ? "text-secondary" : "text-primary"
-                        }`}
-                      >
-                        {member.netBalance > 0 ? "+" : "-"}
-                        {formatCurrencyExact(Math.abs(member.netBalance), currency)}
-                      </div>
-                      <div className="text-[10px] text-on-surface-variant">
-                        {member.netBalance > 0 ? t("toReceive") : t("toSettle")}
-                      </div>
-                    </>
+                    <span
+                      className={`text-xs font-bold ${
+                        member.netBalance > 0 ? "text-success" : "text-error"
+                      }`}
+                    >
+                      {member.netBalance > 0 ? "+" : "-"}
+                      {formatCurrencyExact(Math.abs(member.netBalance), currency)}
+                    </span>
                   )}
                 </div>
               </div>
             );
           })}
           {hiddenCount > 0 && (
-            <span className="text-[10px] text-on-surface-variant px-1">
+            <span className="text-[11px] text-on-surface-variant">
               {t("moreInSettle", { count: hiddenCount })}
             </span>
           )}
@@ -182,7 +179,7 @@ function LedgerSummaryCard({
       <button
         type="button"
         onClick={onOpenSettle}
-        className="w-full py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant transition-colors flex items-center justify-center gap-1.5 shadow-2xs"
+        className="w-full py-2.5 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
       >
         <span>{t("settleAndSplits")}</span>
         <ArrowRight className="w-3.5 h-3.5" />

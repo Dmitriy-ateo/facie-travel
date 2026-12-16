@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, Lato, Red_Hat_Text, Spline_Sans_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import "./globals.css";
@@ -15,10 +15,24 @@ const inter = Inter({
   display: "swap",
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin", "cyrillic-ext"],
-  weight: ["500", "600", "700", "800"],
-  variable: "--font-plus-jakarta",
+const redHatText = Red_Hat_Text({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-red-hat-text",
+  display: "swap",
+});
+
+const lato = Lato({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-lato",
+  display: "swap",
+});
+
+const splineSansMono = Spline_Sans_Mono({
+  subsets: ["latin"],
+  weight: ["500"],
+  variable: "--font-spline-sans-mono",
   display: "swap",
 });
 
@@ -38,7 +52,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f4fbfa",
+  themeColor: "#F8F9FF",
   width: "device-width",
   initialScale: 1,
 };
@@ -56,7 +70,7 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      className={`${inter.variable} ${plusJakarta.variable} scroll-pb-32 sm:scroll-pb-20`}
+      className={`${inter.variable} ${redHatText.variable} ${lato.variable} ${splineSansMono.variable} scroll-pb-32 sm:scroll-pb-20`}
     >
       <head>
         {!TP_VERIFICATION_COMPLETE && (

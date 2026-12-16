@@ -96,9 +96,9 @@ export function RoomHeader({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur-xl border-b border-border-stone/60">
+    <header className="sticky top-0 z-40 bg-surface-container-lowest border-b border-outline-variant">
       {/* Tier 1: Room Wayfinding & Contextual Actions */}
-      <div className="h-14 w-full px-4 sm:px-8 flex items-center justify-between gap-3 border-b border-border-stone/35">
+      <div className="h-14 w-full px-4 sm:px-8 flex items-center justify-between gap-3 border-b border-outline-variant/60">
         <div className="flex items-center gap-1.5 min-w-0">
           <Link
             href="/dashboard"
@@ -133,10 +133,10 @@ export function RoomHeader({
             type="button"
             onClick={() => void handleCopyInvite()}
             title={`Copy ${inviteUrl.replace(/^https?:\/\//, "")}`}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
               copiedInvite
-                ? "bg-secondary-container text-on-secondary-container"
-                : "bg-surface-container-lowest/90 text-on-surface ring-1 ring-border-stone/60 hover:bg-surface-sandstone/70"
+                ? "bg-success-container text-on-success-container"
+                : "bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low"
             }`}
           >
             {copiedInvite ? (
@@ -171,7 +171,7 @@ export function RoomHeader({
                 aria-current={isActive ? "page" : undefined}
                 className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-[13px] whitespace-nowrap transition-colors ${
                   isActive
-                    ? "text-on-surface font-semibold"
+                    ? "text-primary font-semibold"
                     : "text-on-surface-variant hover:text-on-surface font-medium"
                 }`}
               >
@@ -183,10 +183,10 @@ export function RoomHeader({
                 <span>{tab.label}</span>
                 {badge && (
                   <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold tabular-nums ${
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
                       isActive
-                        ? "bg-primary-fixed/80 text-primary"
-                        : "bg-surface-sandstone/80 text-on-surface-variant"
+                        ? "bg-primary text-on-primary"
+                        : "bg-surface-container-high text-on-surface"
                     }`}
                   >
                     {badge}
@@ -195,7 +195,7 @@ export function RoomHeader({
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-t-full bg-primary"
+                    className="absolute inset-x-2 bottom-0 h-[2px] rounded-t-full bg-primary"
                   />
                 )}
               </Link>

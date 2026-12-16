@@ -32,7 +32,7 @@ function mapPreviewToTripRoom(preview: InvitePreviewPayload): TripRoom {
     dateRangeLabel: firstWindow?.label || "Dates TBD",
     nightsCount: 5,
     synopsis: preview.hostNote || `Join ${preview.title} on Facie Travel.`,
-    coverGradient: "from-[#1c5e56] via-[#006b5d] to-[#a13e27]",
+    coverGradient: "from-[#00355F] via-[#0F4C81] to-[#006C53]",
     organizerId: "organizer",
     organizerName: hostDisplay,
     hostNote: preview.hostNote || `Welcome to ${preview.title}!`,

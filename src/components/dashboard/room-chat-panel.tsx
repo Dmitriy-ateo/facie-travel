@@ -286,10 +286,10 @@ export function RoomChatPanel({
       className={`bg-surface-container-lowest flex flex-col overflow-hidden ${
         isInbox
           ? "h-full"
-          : "rounded-2xl shadow-xs ring-1 ring-border-stone/50 h-[460px] xl:h-auto xl:flex-1 xl:min-h-[260px] xl:max-h-[560px]"
+          : "rounded-2xl border border-outline-variant h-[460px] xl:h-auto xl:flex-1 xl:min-h-[260px] xl:max-h-[560px]"
       }`}
     >
-      <div className="px-4 py-3 bg-surface-sandstone/40 border-b border-border-stone/50 flex items-center justify-between gap-2 shrink-0">
+      <div className="px-4 py-3.5 bg-surface-container-lowest border-b border-outline-variant/70 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           {headerLeading}
           {!isInbox && (
@@ -331,7 +331,7 @@ export function RoomChatPanel({
             type="button"
             onClick={insertFacieMention}
             title={tChat("mentionTooltip")}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container/75 hover:bg-secondary-container text-on-secondary-container text-[11px] font-semibold transition-colors shrink-0"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-success-container hover:bg-secondary-container text-on-success-container text-[11px] font-bold transition-colors shrink-0 cursor-pointer"
           >
             <Sparkles className="w-3 h-3" />
             <span>@facie</span>

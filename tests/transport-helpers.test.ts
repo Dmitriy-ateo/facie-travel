@@ -11,6 +11,7 @@ import {
   applyUpdateTransportLeg,
   buildDefaultTransportTitle,
   buildTransportMetadataRecord,
+  computeRouteDurationLabel,
   computeTransportSummary,
   formatDurationMinutes,
   isActiveTransportBooking,
@@ -269,6 +270,9 @@ describe("transport cross-tab sync and route legs", () => {
     expect(formatDurationMinutes(45)).toBe("45 min");
     expect(formatDurationMinutes(120)).toBe("2h");
     expect(formatDurationMinutes(135)).toBe("2h 15m");
+    expect(computeRouteDurationLabel("15:00", "19:40")).toBe("4h 40m");
+    expect(computeRouteDurationLabel("22:30", "01:10")).toBe("2h 40m");
+    expect(computeRouteDurationLabel("", "19:40")).toBe("");
     expect(parseDurationLabelToMinutes("2h 15m")).toBe(135);
     expect(parseDurationLabelToMinutes("45 min")).toBe(45);
 

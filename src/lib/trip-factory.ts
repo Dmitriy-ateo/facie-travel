@@ -51,7 +51,7 @@ export function createDraftTripRoom(input: DraftRoomInput): TripRoom {
     dateRangeLabel,
     nightsCount: nights,
     synopsis: `Organized via Facie AI from prompt: "${input.prompt}"`,
-    coverGradient: "from-[#1c5e56] via-[#006b5d] to-[#a13e27]",
+    coverGradient: "from-[#00355F] via-[#0F4C81] to-[#006C53]",
     organizerId: input.organizer.userId,
     organizerName: input.organizer.name,
     hostNote: `Hey crew! Tap your dates, favorite destination, and private comfortable budget cap in 60 seconds so Facie can lock in ${input.title}.`,
