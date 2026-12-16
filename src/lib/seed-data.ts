@@ -21,7 +21,7 @@ export const SEED_TRIPS: TripRoom[] = [
     nightsCount: 7,
     synopsis:
       "7-day Mediterranean adventure exploring historic Palermo, crystal Zingaro coves, coastal cuisine, and relaxing at a private cliffside villa with infinity pool.",
-    coverGradient: "from-[#a13e27] via-[#c87d28] to-[#006b5d]",
+    coverGradient: "from-[#00355F] via-[#0F4C81] to-[#006C53]",
     organizerId: "user_dmitri",
     organizerName: "Dmitri K.",
     hostNote:
@@ -764,7 +764,7 @@ export const SEED_TRIPS: TripRoom[] = [
     nightsCount: 8,
     synopsis:
       "8-day autumn foliage journey staying in a private Gion Machiya townhouse with day trips to Arashiyama and Nara.",
-    coverGradient: "from-[#822712] via-[#a13e27] to-[#c87d28]",
+    coverGradient: "from-[#0D1C2E] via-[#00355F] to-[#0F4C81]",
     organizerId: "user_dmitri",
     organizerName: "Dmitri K.",
     hostNote: "Peak maple season in Kyoto! Confirm your dates and rail pass preference.",
@@ -963,7 +963,7 @@ export const SEED_TRIPS: TripRoom[] = [
     dateRangeLabel: "Mar 19 – Mar 23, 2026",
     nightsCount: 4,
     synopsis: "4-day riverside escape with Douro cellar tastings and Matosinhos seafood.",
-    coverGradient: "from-[#a13e27] via-[#e47054] to-[#c87d28]",
+    coverGradient: "from-[#00355F] via-[#0F4C81] to-[#006C53]",
     organizerId: "user_dmitri",
     organizerName: "Dmitri K.",
     hostNote: "Douro Valley & Atlantic views",

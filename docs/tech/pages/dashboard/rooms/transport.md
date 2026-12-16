@@ -25,7 +25,7 @@ End-to-end group transit hub coordinating **how the crew gets to the destination
 - Partner comparison strips (`Kiwi.com`, `Aviasales`, `Omio`, `FlixBus`, `Welcome Pickups`, `Kiwitaxi`, `Localrent`, `Economybookings`) routed via Edge `/api/go/:dealId`.
 - Offline-ready **Local Transport & Apps Guide** covering 17 major European & global cities in EN + UA, with `@facie` AI fallback for unlisted cities.
 - Full cross-tab sync: confirmed/locked transport bookings emit locked `transport` anchors (with local times) on Schedule days and prioritize/annotate arrival hubs on the Bookings Trip Context Map; organizers can add, edit, and delete custom road-trip legs via `convex/transportLegs.ts`.
-- Visual redesign (Phases 1–3 shipped): Deep Navy & Ice-Blue design system (`Red Hat Text` + `Lato` + `Spline Sans Mono` with Cyrillic `Inter` fallback), crisp hairline Room Header & Right Rail, and 3-tab Transport workspace (`Booked & Legs`, `Compare & Book`, `<City> Local Guide`) with open route timeline cards and dashed quick-add strip.
+- Visual redesign (Phases 1–5 shipped): Deep Navy & Ice-Blue design system (`Red Hat Text` + `Lato` + `Spline Sans Mono` with Cyrillic `Inter` fallback), crisp hairline chrome/right rail, Bookings/Schedule/Overview/Participants/Dashboard card alignment, and 3-tab Transport workspace (`Booked & Legs`, `Compare & Book`, `<City> Local Guide`) with open route timeline cards and dashed quick-add strip.
 
 ---
 

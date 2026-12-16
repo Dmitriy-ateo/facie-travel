@@ -77,8 +77,8 @@ export function ConfirmedReservationsView({
       )}
 
       {nonTransport.length === 0 ? (
-        <section className="rounded-2xl border border-dashed border-border-stone/80 bg-surface-container-lowest p-10 text-center flex flex-col items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-surface-sandstone text-primary flex items-center justify-center">
+        <section className="rounded-2xl border border-dashed border-outline-variant bg-surface-container-lowest p-10 text-center flex flex-col items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-surface-container-low text-primary flex items-center justify-center">
             <CheckCircle2 className="w-5 h-5" />
           </div>
           <div className="space-y-1 max-w-md">
@@ -92,7 +92,7 @@ export function ConfirmedReservationsView({
           <button
             type="button"
             onClick={onAddReservation}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{t("addConfirmedReservation")}</span>
@@ -124,10 +124,10 @@ export function ConfirmedReservationsView({
           )}
 
           {extras.length > 0 && (
-            <section className="bg-surface-container-lowest rounded-xl p-5 shadow-sm border border-border-stone/40 flex flex-col gap-4">
+            <section className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant flex flex-col gap-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+                  <div className="w-9 h-9 rounded-xl bg-surface-container-low flex items-center justify-center text-primary">
                     <Ticket className="w-5 h-5" />
                   </div>
                   <div>

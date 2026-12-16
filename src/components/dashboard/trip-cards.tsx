@@ -92,7 +92,7 @@ export function ActiveTripCard({
   };
 
   return (
-    <article className="group flex flex-col rounded-2xl bg-surface-container-lowest overflow-hidden shadow-xs hover:shadow-md transition-all duration-200 ring-1 ring-border-stone/50">
+    <article className="group flex flex-col rounded-2xl bg-surface-container-lowest overflow-hidden border border-outline-variant hover:border-primary/40 transition-colors duration-200">
       <div
         className={`relative h-44 w-full bg-gradient-to-br ${coverGradient} p-4 flex flex-col justify-between`}
       >
@@ -220,7 +220,7 @@ export function ActiveTripCard({
           ) : (
             <Link
               href={roomHref}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary text-white hover:bg-on-primary-fixed-variant transition-colors font-display text-sm font-semibold shadow-xs"
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-primary text-on-primary hover:bg-primary-container transition-colors font-sans text-sm font-bold"
             >
               <span>{t("openTripRoom")}</span>
               <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
@@ -275,7 +275,7 @@ export function PastTripCard({
   const roomHref = `/dashboard/rooms/${encodeURIComponent(trip.slug)}`;
 
   return (
-    <article className="flex flex-col sm:flex-row rounded-2xl bg-surface-container-lowest overflow-hidden shadow-xs ring-1 ring-border-stone/50">
+    <article className="flex flex-col sm:flex-row rounded-2xl bg-surface-container-lowest overflow-hidden border border-outline-variant">
       <div
         className={`relative sm:w-2/5 min-h-[150px] bg-gradient-to-br ${coverGradient} p-4 flex flex-col justify-between overflow-hidden`}
       >

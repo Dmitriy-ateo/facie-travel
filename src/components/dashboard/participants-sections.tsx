@@ -209,7 +209,7 @@ export function GroupAlignmentCard({ summary }: { summary: ParticipantsPageSumma
   return (
     <section
       aria-label="Group alignment summary"
-      className="rounded-2xl bg-surface-container-lowest p-5 shadow-xs ring-1 ring-border-stone/50 flex flex-col gap-5"
+      className="rounded-2xl bg-surface-container-lowest p-5 border border-outline-variant flex flex-col gap-5"
     >
       <div>
         <h2 className="font-display text-base font-bold text-on-surface">{t("groupAlignment")}</h2>

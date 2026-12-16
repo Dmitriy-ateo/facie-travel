@@ -448,7 +448,7 @@ export function ScheduleDayCard({
   return (
     <section
       aria-label={isIdeasBacklog ? "Ideas Backlog" : `Day ${day.day} ${day.dateLabel}`}
-      className="rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/70 shadow-2xs"
+      className="rounded-2xl bg-surface-container-lowest border border-outline-variant"
     >
       <DayCardHeader
         day={day}

@@ -24,7 +24,7 @@ export function RouteLegsMatrix({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   return (
-    <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-2xs ring-1 ring-border-stone/60 flex flex-col gap-4">
+    <section className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-surface-sandstone flex items-center justify-center text-primary">

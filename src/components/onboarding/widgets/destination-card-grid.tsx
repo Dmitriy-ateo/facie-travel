@@ -35,7 +35,7 @@ interface DestinationCardGridProps {
 }
 
 const ROW_ACCENTS = [
-  "from-[#a13e27] to-[#e48854]",
+  "from-[#00355F] to-[#0F4C81]",
   "from-[#00584d] to-[#009688]",
   "from-[#3a4d5c] to-[#7c8c99]",
   "from-[#8f4c1c] to-[#d99543]",

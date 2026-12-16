@@ -73,11 +73,11 @@ function SidebarNavList({
             aria-label={collapsed ? label : undefined}
             title={collapsed ? label : undefined}
             className={`group relative flex items-center rounded-xl transition-all duration-200 ${
-              collapsed ? "justify-center w-11 h-11 mx-auto" : "justify-between px-3.5 py-2.5"
+              collapsed ? "justify-center w-10 h-10 mx-auto" : "justify-between px-3.5 py-2.5"
             } ${
               active
-                ? "bg-surface-sandstone/90 text-on-surface font-semibold shadow-xs ring-1 ring-border-stone/60"
-                : "text-on-surface-variant hover:bg-surface-container-high/80 hover:text-on-surface"
+                ? "bg-surface-container-low text-primary font-semibold"
+                : "text-on-surface-variant hover:bg-surface-container-low/80 hover:text-on-surface"
             }`}
           >
             {active && !collapsed && (
@@ -144,7 +144,7 @@ function DesktopSidebar({
   const tNav = useTranslations("nav");
   return (
     <aside
-      className={`hidden lg:flex fixed left-0 top-0 h-screen bg-surface-container-lowest/95 backdrop-blur-md border-r border-border-stone/60 z-50 flex-col justify-between transition-all duration-300 motion-reduce:transition-none ${
+      className={`hidden lg:flex fixed left-0 top-0 h-screen bg-surface-container-lowest border-r border-outline-variant z-50 flex-col justify-between transition-all duration-300 motion-reduce:transition-none ${
         collapsed ? "w-[76px] px-3 py-4" : "w-64 p-4"
       }`}
     >

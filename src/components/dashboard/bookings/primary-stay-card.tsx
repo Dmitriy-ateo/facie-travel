@@ -39,11 +39,11 @@ export function BookingKpiStrip({
   return (
     <section
       aria-label="Confirmed bookings summary"
-      className="rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/60 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+      className="rounded-2xl bg-surface-container-lowest border border-outline-variant px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="inline-flex items-center gap-2">
-          <span className="w-7 h-7 rounded-lg bg-secondary-container/60 text-secondary flex items-center justify-center shrink-0">
+          <span className="w-7 h-7 rounded-lg bg-success-container text-success flex items-center justify-center shrink-0">
             <BadgeCheck className="w-4 h-4" aria-hidden="true" />
           </span>
           <div>
@@ -164,9 +164,9 @@ function StayExpenseSyncBar({
   const synced = Boolean(isExpenseLogged || logging);
 
   return (
-    <div className="flex items-center justify-between gap-2 flex-wrap px-3.5 py-2 rounded-xl bg-surface-container-low/70 text-xs">
+    <div className="flex items-center justify-between gap-2 flex-wrap px-3.5 py-2 rounded-xl bg-surface-container-low text-xs">
       {synced ? (
-        <span className="inline-flex items-center gap-1.5 font-semibold text-secondary">
+        <span className="inline-flex items-center gap-1.5 font-bold text-success">
           <Check className="w-3.5 h-3.5" aria-hidden="true" />
           <span>
             {t("syncedToExpenses", { amount: formatCurrencyExact(perPersonCost, currency) })}
@@ -244,7 +244,7 @@ export function PrimaryStayCard({
   };
 
   return (
-    <section className="bg-surface-container-lowest rounded-2xl overflow-hidden shadow-xs ring-1 ring-border-stone/65 flex flex-col">
+    <section className="bg-surface-container-lowest rounded-2xl overflow-hidden border border-outline-variant flex flex-col">
       <div
         className={`relative px-5 py-4 bg-gradient-to-br ${coverGradient} text-white flex flex-col gap-3`}
       >
@@ -254,19 +254,19 @@ export function PrimaryStayCard({
               {t("primaryStayBadge")}
             </span>
             {voteCount > 0 && (
-              <span className="px-2.5 py-0.5 rounded-full bg-surface-sandstone/95 text-on-surface text-[10px] font-semibold">
+              <span className="px-2.5 py-0.5 rounded-full bg-surface-container-lowest/95 text-on-surface text-[10px] font-bold">
                 {t("groupVotesCount", { count: voteCount })}
               </span>
             )}
           </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-surface-container-lowest/90 text-on-surface text-[11px] font-semibold inline-flex items-center gap-1 tabular-nums">
-            <Lock className="w-3 h-3 text-tertiary" aria-hidden="true" />
+          <span className="px-2.5 py-0.5 rounded-full bg-surface-container-lowest/95 text-on-surface text-[11px] font-mono font-medium inline-flex items-center gap-1 tabular-nums">
+            <Lock className="w-3 h-3 text-primary" aria-hidden="true" />
             Ref: {stay.bookingRef}
           </span>
         </div>
 
         <div>
-          <span className="text-[11px] uppercase tracking-wider text-surface-sandstone/90 font-semibold block">
+          <span className="text-[11px] uppercase tracking-wider text-white/85 font-semibold block">
             {stay.locationLabel}
           </span>
           <h2 className="font-display text-xl sm:text-2xl font-bold mt-0.5 leading-tight">
@@ -276,7 +276,7 @@ export function PrimaryStayCard({
       </div>
 
       <div className="p-5 flex flex-col gap-4">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-3.5 rounded-xl bg-surface-sandstone/45 text-xs">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 py-3 border-y border-outline-variant text-xs">
           <div>
             <span className="text-[10px] text-on-surface-variant uppercase font-semibold block">
               {t("checkIn")}
@@ -337,12 +337,12 @@ export function PrimaryStayCard({
           onLogExpense={onLogExpense}
         />
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-border-stone/45">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-outline-variant">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => onOpenQr(stay)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-on-primary-fixed-variant transition-colors shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container transition-colors cursor-pointer"
             >
               <QrCode className="w-4 h-4" aria-hidden="true" />
               <span>{t("offlineVoucher")}</span>
@@ -350,10 +350,10 @@ export function PrimaryStayCard({
             <button
               type="button"
               onClick={handleCopyAddress}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-sandstone/80 text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface-container-low text-on-surface text-xs font-bold hover:bg-surface-container transition-colors cursor-pointer"
             >
               {copiedGps ? (
-                <Check className="w-4 h-4 text-secondary" aria-hidden="true" />
+                <Check className="w-4 h-4 text-success" aria-hidden="true" />
               ) : (
                 <Copy className="w-4 h-4" aria-hidden="true" />
               )}

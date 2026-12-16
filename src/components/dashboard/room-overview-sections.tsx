@@ -60,7 +60,7 @@ export function RoomOverviewHero({
   const isBooked = trip.status === "booked" || trip.status === "settled";
 
   return (
-    <section className="rounded-2xl bg-surface-container-lowest overflow-hidden shadow-xs ring-1 ring-border-stone/50">
+    <section className="rounded-2xl bg-surface-container-lowest overflow-hidden border border-outline-variant">
       <div
         className={`relative bg-gradient-to-br ${coverGradient} px-5 py-5 sm:px-6 sm:py-6 text-white overflow-hidden`}
       >
@@ -312,7 +312,7 @@ export function RoomGuidedChecklist({
   return (
     <section
       aria-label="Trip planning checklist"
-      className="rounded-2xl bg-surface-container-lowest p-5 shadow-xs ring-1 ring-border-stone/50 flex flex-col gap-3.5"
+      className="rounded-2xl bg-surface-container-lowest p-5 border border-outline-variant flex flex-col gap-3.5"
     >
       <div className="flex items-center justify-between gap-2">
         <div>
