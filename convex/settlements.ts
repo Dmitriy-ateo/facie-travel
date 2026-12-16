@@ -235,6 +235,27 @@ export const syncSettlements = appMutation({
   },
 });
 
+function formatSettlementChatNote(params: {
+  nextStatus: "pending_confirmation" | "confirmed_received";
+  fromName: string;
+  toName: string;
+  currency: string;
+  amountFormatted: string;
+}): string {
+  const upperCurrency = params.currency.toUpperCase();
+  const symbol =
+    upperCurrency === "USD"
+      ? "$"
+      : upperCurrency === "GBP"
+        ? "£"
+        : upperCurrency === "EUR"
+          ? "€"
+          : `${upperCurrency} `;
+  return params.nextStatus === "pending_confirmation"
+    ? `${params.fromName} marked ${symbol}${params.amountFormatted} as paid to ${params.toName} — awaiting confirmation.`
+    : `${params.toName} confirmed receipt of ${symbol}${params.amountFormatted} from ${params.fromName}. Balance cleared!`;
+}
+
 /**
  * Two-phase settlement state machine with server-side RBAC (forward-only):
  * - pending → pending_confirmation: debtor or organizer;
@@ -291,20 +312,14 @@ export const setSettlementStatus = appMutation({
       participants.find((p) => isSameUser(p.userId, row.fromUserId))?.name ?? row.fromUserId;
     const toName =
       participants.find((p) => isSameUser(p.userId, row.toUserId))?.name ?? row.toUserId;
-    const upperCurrency = row.currency.toUpperCase();
-    const symbol =
-      upperCurrency === "USD"
-        ? "$"
-        : upperCurrency === "GBP"
-          ? "£"
-          : upperCurrency === "EUR"
-            ? "€"
-            : `${upperCurrency} `;
     const amountFormatted = toEuros(row.amountCents).toFixed(2);
-    const note =
-      args.nextStatus === "pending_confirmation"
-        ? `${fromName} marked ${symbol}${amountFormatted} as paid to ${toName} — awaiting confirmation.`
-        : `${toName} confirmed receipt of ${symbol}${amountFormatted} from ${fromName}. Balance cleared!`;
+    const note = formatSettlementChatNote({
+      nextStatus: args.nextStatus,
+      fromName,
+      toName,
+      currency: row.currency,
+      amountFormatted,
+    });
 
     await ctx.db.insert("messages", {
       tripId: args.tripId,

@@ -49,7 +49,20 @@ function recomputeSettlements(
       .filter((s): s is SettlementTransfer & { payLinkSlug: string } => s.payLinkSlug !== undefined)
       .map((s) => [s.pairKey, s.payLinkSlug])
   );
-  return simplifyDebts(balances, trip.currency, existingMap, slugMap);
+  const confirmedCentsMap = new Map(
+    trip.settlements
+      .filter(
+        (s): s is SettlementTransfer & { confirmedAmountCents: number } =>
+          s.confirmedAmountCents !== undefined
+      )
+      .map((s) => [s.pairKey, s.confirmedAmountCents])
+  );
+  return simplifyDebts(balances, trip.currency, existingMap, slugMap).map((transfer) => {
+    const priorConfirmed = confirmedCentsMap.get(transfer.pairKey);
+    return priorConfirmed !== undefined
+      ? { ...transfer, confirmedAmountCents: priorConfirmed }
+      : transfer;
+  });
 }
 
 /**

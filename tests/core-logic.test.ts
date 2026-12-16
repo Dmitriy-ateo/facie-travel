@@ -40,6 +40,7 @@ import {
 import {
   applyExpenseDispute,
   applyExpenseDisputeResolution,
+  applyExpenseLog,
   applyMemberOnboarding,
   applyRoomMessage,
   applySettlementTransition,
@@ -846,5 +847,68 @@ describe("Confirmed Settlement Balance Offset", () => {
     expect(remaining[0]?.netBalance).toBe(50);
     expect(remaining[1]?.netBalance).toBe(-50);
     expect((remaining[0]?.netBalanceCents ?? 0) + (remaining[1]?.netBalanceCents ?? 0)).toBe(0);
+  });
+
+  it("preserves confirmedAmountCents across subsequent local expense logs in recomputeSettlements", () => {
+    const baseTrip = {
+      ...SEED_TRIPS[0],
+      organizerId: "u_dmytro",
+      currency: "EUR",
+      participants: [
+        { ...SEED_TRIPS[0].participants[0], userId: "u_dmytro", name: "Dmytro", initials: "D" },
+        { ...SEED_TRIPS[0].participants[1], userId: "u_lenok", name: "Lenok", initials: "L" },
+      ],
+      expenses: [
+        {
+          id: "exp_1",
+          payerId: "u_dmytro",
+          payerName: "Dmytro",
+          amount: 200,
+          currency: "EUR",
+          description: "Hotel",
+          splitType: "equal" as const,
+          taggedParticipantIds: ["u_dmytro", "u_lenok"],
+          status: "logged" as const,
+          incurredAt: 1000,
+        },
+      ],
+      settlements: [],
+    };
+
+    const pending = applySettlementTransition(
+      baseTrip,
+      "settle_u_lenok__u_dmytro",
+      "pending_confirmation",
+      "u_lenok",
+      100
+    );
+    const confirmed = applySettlementTransition(
+      pending,
+      "settle_u_lenok__u_dmytro",
+      "confirmed_received",
+      "u_dmytro",
+      200
+    );
+    expect(confirmed.settlements[0]?.confirmedAmountCents).toBe(10000);
+
+    const afterNewExpense = applyExpenseLog(
+      confirmed,
+      {
+        payerId: "u_dmytro",
+        payerName: "Dmytro",
+        amount: 60,
+        currency: "EUR",
+        description: "Dinner",
+        splitType: "equal",
+        taggedParticipantIds: ["u_dmytro", "u_lenok"],
+      },
+      300
+    );
+    expect(afterNewExpense.settlements[0]?.confirmedAmountCents).toBe(10000);
+
+    const gross = computeMemberBalances(afterNewExpense.participants, afterNewExpense.expenses);
+    const display = applyConfirmedSettlementsToBalances(gross, afterNewExpense.settlements);
+    expect(display.find((b) => b.userId === "u_dmytro")?.netBalance).toBe(30);
+    expect(display.find((b) => b.userId === "u_lenok")?.netBalance).toBe(-30);
   });
 });
