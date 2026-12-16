@@ -172,8 +172,6 @@ export function AddBookingModal({
               <option value="activity">Activity / Tour</option>
               <option value="dining">Dining Deposit</option>
               <option value="accommodation">Accommodation</option>
-              <option value="flight">Flight</option>
-              <option value="vehicle">Vehicle / Transfer</option>
             </select>
           </div>
           <div>
