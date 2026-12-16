@@ -2,9 +2,35 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ArrowRight, Home, PlaneTakeoff, Route, Vote, Zap } from "lucide-react";
+import {
+  ArrowRight,
+  Bus,
+  Car,
+  Home,
+  Navigation,
+  PlaneTakeoff,
+  Route,
+  Ticket,
+  TrainFront,
+  Utensils,
+  Vote,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import { buildDestinationShortlist } from "@/lib/room-overview-guide";
-import type { TripRoom } from "@/lib/types";
+import { isTransportCategory } from "@/lib/transport-helpers";
+import type { TripBooking, TripRoom } from "@/lib/types";
+
+const BOOKING_CATEGORY_ICON: Record<TripBooking["category"], LucideIcon> = {
+  accommodation: Home,
+  flight: PlaneTakeoff,
+  train: TrainFront,
+  bus: Bus,
+  vehicle: Car,
+  transfer: Navigation,
+  activity: Ticket,
+  dining: Utensils,
+};
 
 export function RoomHighlightsSection({ trip, basePath }: { trip: TripRoom; basePath: string }) {
   const t = useTranslations("overview");
@@ -15,11 +41,14 @@ export function RoomHighlightsSection({ trip, basePath }: { trip: TripRoom; base
   const totalKm = trip.transportLegs.reduce((s, l) => s + l.distanceKm, 0);
   const routeStops = Array.from(new Set(trip.itinerary.map((d) => d.locationTag)));
   const hasActionItems = trip.milestones.length > 0 || openPolls.length > 0;
+  const confirmedBookings = trip.bookings.filter(
+    (b) => b.status === "confirmed" || b.status === "locked"
+  );
 
   return (
     <div className="flex flex-col gap-4">
       {hasActionItems && (
-        <section className="rounded-2xl bg-surface-container-lowest p-5 shadow-xs ring-1 ring-border-stone/50 flex flex-col gap-3">
+        <section className="rounded-2xl bg-surface-container-lowest p-5 border border-outline-variant flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-sm font-bold text-on-surface">{t("needsGroupInput")}</h2>
             {openPolls.length > 0 && (
@@ -94,8 +123,8 @@ export function RoomHighlightsSection({ trip, basePath }: { trip: TripRoom; base
         </section>
       )}
 
-      {trip.bookings.length > 0 && (
-        <section className="rounded-2xl bg-surface-container-lowest p-5 shadow-xs ring-1 ring-border-stone/50 flex flex-col gap-3">
+      {confirmedBookings.length > 0 && (
+        <section className="rounded-2xl bg-surface-container-lowest p-5 border border-outline-variant flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-sm font-bold text-on-surface">{t("confirmedBookings")}</h2>
             <Link
@@ -107,32 +136,39 @@ export function RoomHighlightsSection({ trip, basePath }: { trip: TripRoom; base
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {trip.bookings.slice(0, 4).map((bk) => (
-              <div
-                key={bk.id}
-                className="flex items-center gap-2.5 p-3 rounded-xl bg-surface-container-low border border-border-stone/40"
-              >
-                <div className="w-8 h-8 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
-                  {bk.category === "flight" ? (
-                    <PlaneTakeoff className="w-4 h-4" />
-                  ) : (
-                    <Home className="w-4 h-4" />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs font-semibold text-on-surface truncate">{bk.title}</div>
-                  <div className="text-[11px] text-on-surface-variant truncate">
-                    {bk.checkInLabel}
+            {confirmedBookings.slice(0, 4).map((bk) => {
+              const Icon = BOOKING_CATEGORY_ICON[bk.category] ?? Home;
+              const isTransport = isTransportCategory(bk.category);
+              return (
+                <Link
+                  key={bk.id}
+                  href={`${basePath}/${isTransport ? "transport" : "bookings"}`}
+                  className="flex items-center gap-2.5 p-3 rounded-xl bg-surface-container-low border border-outline-variant/60 hover:border-primary/50 transition-colors"
+                >
+                  <div
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                      isTransport
+                        ? "bg-surface-container-high text-primary"
+                        : "bg-secondary-container text-on-secondary-container"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" aria-hidden="true" />
                   </div>
-                </div>
-              </div>
-            ))}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-semibold text-on-surface truncate">{bk.title}</div>
+                    <div className="text-[11px] text-on-surface-variant truncate">
+                      {bk.checkInLabel}
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </section>
       )}
 
       {routeStops.length > 0 ? (
-        <section className="rounded-2xl bg-surface-container-lowest p-5 shadow-xs ring-1 ring-border-stone/50 flex flex-col gap-3">
+        <section className="rounded-2xl bg-surface-container-lowest p-5 border border-outline-variant flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Route className="w-4 h-4 text-primary" />
@@ -165,7 +201,7 @@ export function RoomHighlightsSection({ trip, basePath }: { trip: TripRoom; base
         </section>
       ) : (
         shortlist.length > 0 && (
-          <section className="rounded-2xl bg-surface-container-lowest p-5 shadow-xs ring-1 ring-border-stone/50 flex flex-col gap-3">
+          <section className="rounded-2xl bg-surface-container-lowest p-5 border border-outline-variant flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="font-display text-sm font-bold text-on-surface">
