@@ -29,6 +29,16 @@ interface ConfirmedReservationsViewProps {
   onCancelBooking: (booking: TripBooking) => void;
 }
 
+function partitionConfirmedBookings(confirmedBookings: TripBooking[]) {
+  const stay = confirmedBookings.find((b) => b.category === "accommodation");
+  const flight = confirmedBookings.find((b) => b.category === "flight");
+  const vehicle = confirmedBookings.find((b) => b.category === "vehicle");
+  const primaryIds = new Set([stay?.id, flight?.id, vehicle?.id].filter(Boolean));
+  const extras = confirmedBookings.filter((b) => !primaryIds.has(b.id));
+  const extrasTotal = extras.reduce((s, e) => s + e.totalCost, 0);
+  return { stay, flight, vehicle, extras, extrasTotal };
+}
+
 export function ConfirmedReservationsView({
   confirmedBookings,
   activeCount,
@@ -46,13 +56,8 @@ export function ConfirmedReservationsView({
   const t = useTranslations("bookings");
   const totalBooked = confirmedBookings.reduce((s, b) => s + b.totalCost, 0);
   const ppBooked = activeCount > 0 ? totalBooked / activeCount : totalBooked;
-  const stay = confirmedBookings.find((b) => b.category === "accommodation");
-  const flight = confirmedBookings.find((b) => b.category === "flight");
-  const vehicle = confirmedBookings.find((b) => b.category === "vehicle");
-  const extras = confirmedBookings.filter(
-    (b) => b.category === "activity" || b.category === "dining",
-  );
-  const extrasTotal = extras.reduce((s, e) => s + e.totalCost, 0);
+  const { stay, flight, vehicle, extras, extrasTotal } =
+    partitionConfirmedBookings(confirmedBookings);
 
   return (
     <div className="flex flex-col gap-5">

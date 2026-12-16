@@ -1,6 +1,7 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 import { isAllowedAffiliateRedirectUrl } from "@/lib/affiliate/deeplinks";
 import { EXTRA_SERVICE_STATIC_DEALS } from "@/lib/affiliate/extra-services";
+import { TRANSPORT_PARTNER_STATIC_DEALS } from "@/lib/affiliate/transport-partners";
 
 export const runtime = "edge";
 
@@ -33,6 +34,7 @@ const STATIC_PARTNER_DEALS: Record<string, ResolvedDeal> = {
     url: "https://www.getyourguide.com/s/?q=Cefalu+Boat+Tour&partner_id=facie",
   },
   ...EXTRA_SERVICE_STATIC_DEALS,
+  ...TRANSPORT_PARTNER_STATIC_DEALS,
 };
 
 function getConvexSiteBase(): string | null {

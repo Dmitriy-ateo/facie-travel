@@ -66,21 +66,17 @@ Mirror the clean, low-friction structure that works well in **Bookings**:
 - **UI (`src/app/(dashboard)/dashboard/rooms/[slug]/transport/page.tsx`, `src/components/dashboard/transport/`):**
   - Redesigned Transport page with compact KPI strip, **`+ Add Transport`** modal (Flight / Train / Bus / Car Rental / Transfer), multi-ticket **Getting There & Back** and **Local Mobility** sections, Edit/Cancel actions, Offline QR/Voucher modal, 1-click **Log to Shared Expenses**, and 100% EN + UA localization.
 
-### Slice 2 — Partner Deep-Link Search Strips (Flights, Trains/Buses, Car Rentals, Transfers)
-- **Backend & Helpers (`convex/affiliateLinks.ts`, `src/lib/affiliate/transport-partners.ts`):**
-  - Add pure deep-link builders for:
-    - **Flights:** `Kiwi.com`, `Aviasales` (prefilled destination, dates, adults, currency)
-    - **Car Rentals:** `Localrent`, `Economybookings`, `AutoEurope`, `BikesBooking`
-    - **Airport / Station Transfers:** `Welcome Pickups`, `Kiwitaxi`, `GetTransfer`
-    - **Trains & Buses:** `FlixBus` / `Omio` / `Trainline` (ready for Awin/CJ wrapping once approved)
-  - Route all outbound partner clicks through `/api/go/:dealId` with Travelpayouts Links API monetization and strict `isAllowedPartnerRedirect` validation.
-- **UI:** Compact, non-intrusive **"Compare & Book"** partner strips inside *Getting There* and *Local Mobility* (matching the Bookings `ExtraServicesStrip` aesthetic).
+### Slice 2 — Partner Deep-Link Search Strips (Flights, Trains/Buses, Car Rentals, Transfers) — ✅ Shipped
+- **Helpers & Edge Route (`src/lib/affiliate/transport-partners.ts`, `src/app/api/go/[dealId]/route.ts`, `convex/affiliateLinks.ts`, `src/lib/affiliate/deeplinks.ts`):**
+  - Added static `/api/go/:dealId` deals for **Kiwi.com**, **Aviasales**, **Omio**, **FlixBus**, **Welcome Pickups**, **Kiwitaxi**, **Localrent**, and **Economybookings** (active Travelpayouts programs wrapped with Marker `818222`).
+  - Allowlisted `flixbus.com`, `omio.com`, and `thetrainline.com` across Next.js Edge and Convex.
+- **UI (`TransportPartnersStrip`):** Compact, localized partner shelves inside *Getting There & Back* and *Local Mobility*.
 
-### Slice 3 — Destination Local Transport & Apps Guide (Offline-Ready)
+### Slice 3 — Destination Local Transport & Apps Guide (Offline-Ready) — ✅ Shipped
 - **Data Module (`src/lib/transport/city-transit-guide.ts`):**
-  - Curated, bilingual (EN + UA) local transport guide for ~30+ popular cities (public transit app, ride-hailing/taxi apps, airport-to-center transit tip, pass/contactless tip, driving/toll note) matched automatically from `trip.locationSummary`.
-  - Clean fallback card for unlisted destinations with a one-click **`Ask @facie for local transit tips`** action that posts a concise structured guide in Trip Chat.
-- **UI (`CityTransitGuideCard`):** Scannable card with official app links, taxi/ride-hailing chips, airport transfer tip, and offline availability.
+  - Curated bilingual (EN + UA) local transport guide covering 17 major European & global cities (Budapest, Vienna, Prague, London, Paris, Rome, Barcelona, Lisbon, Berlin, Munich, Zurich, Amsterdam, Madrid, Warsaw, Krakow, Athens, Tokyo) with official public transit apps, ride-hailing/taxi apps, airport-to-center options, ticket/pass tips, and driving/parking notes.
+  - Fallback card for unlisted destinations with a 1-click **`Ask @facie for local apps`** action.
+- **UI (`CityTransitGuideCard`):** Scannable, offline-ready card rendered directly on the Transport tab.
 
 ### Slice 4 — Cross-Tab Sync (Schedule Anchors + Bookings Map + Route Legs)
 - **Schedule Sync (`src/lib/schedule-planner.ts`):**

@@ -168,6 +168,7 @@ export function TransportItemCard({
   onLogExpense?: (booking: TripBooking) => void;
 }) {
   const t = useTranslations("transport");
+  const tDash = useTranslations("dashboard");
   const mode: TransportBookingCategory = isTransportCategory(booking.category)
     ? booking.category
     : "flight";
@@ -214,7 +215,8 @@ export function TransportItemCard({
           </div>
           {booking.totalCost > 0 && (
             <div className="text-[11px] text-on-surface-variant tabular-nums">
-              {formatCurrencyExact(booking.perPersonCost, itemCurrency)}/pp
+              {formatCurrencyExact(booking.perPersonCost, itemCurrency)}
+              {tDash("perPerson")}
             </div>
           )}
         </div>

@@ -18,9 +18,15 @@ import {
   isTripOrganizer,
 } from "@/app/(dashboard)/dashboard/rooms/[slug]/bookings/bookings-page-parts";
 import { VoucherQrModal } from "@/components/dashboard/bookings/booking-modals";
+import { CityTransitGuideCard } from "@/components/dashboard/transport/city-transit-guide-card";
 import { TransportItemCard } from "@/components/dashboard/transport/transport-item-card";
 import { TransportBookingModal } from "@/components/dashboard/transport/transport-modal";
+import { TransportPartnersStrip } from "@/components/dashboard/transport/transport-partners-strip";
 import { RouteLegsMatrix } from "@/components/dashboard/transport-sections";
+import {
+  INTERCITY_PARTNER_OFFERS,
+  LOCAL_PARTNER_OFFERS,
+} from "@/lib/affiliate/transport-partners";
 import { useFacieStore } from "@/lib/store";
 import {
   computeTransportSummary,
@@ -101,9 +107,63 @@ function TransportSectionBlock({
 const QUICK_BUTTON_CLASS =
   "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-container-lowest ring-1 ring-border-stone/70 text-xs font-semibold text-on-surface hover:bg-surface-sandstone/70 transition-colors cursor-pointer";
 
+function TransportKpiBar({
+  count,
+  totalCost,
+  perPersonCost,
+  totalKm,
+  currency,
+}: {
+  count: number;
+  totalCost: number;
+  perPersonCost: number;
+  totalKm: number;
+  currency: string;
+}) {
+  const t = useTranslations("transport");
+  const tDash = useTranslations("dashboard");
+  return (
+    <section
+      aria-label={t("kpiAriaLabel")}
+      className="rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/60 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+    >
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="inline-flex items-center gap-2">
+          <span className="w-7 h-7 rounded-lg bg-secondary-container/60 text-secondary flex items-center justify-center shrink-0">
+            <BadgeCheck className="w-4 h-4" aria-hidden="true" />
+          </span>
+          <span className="font-display font-bold text-on-surface">
+            {t("confirmedCount", { count })}
+          </span>
+        </div>
+        <span className="hidden sm:inline text-border-stone" aria-hidden="true">
+          |
+        </span>
+        <div className="inline-flex items-center gap-1.5 tabular-nums">
+          <Wallet className="w-3.5 h-3.5 text-tertiary shrink-0" aria-hidden="true" />
+          <span className="font-bold text-on-surface">
+            {formatCurrencyExact(totalCost, currency)}
+          </span>
+          <span className="text-on-surface-variant">
+            ({formatCurrencyExact(perPersonCost, currency)}
+            {tDash("perPerson")})
+          </span>
+        </div>
+      </div>
+
+      {totalKm > 0 && (
+        <span className="text-on-surface-variant font-medium tabular-nums">
+          {t("totalDistance")}: ~{totalKm} km
+        </span>
+      )}
+    </section>
+  );
+}
+
 export default function RoomTransportPage() {
   const t = useTranslations("transport");
   const tCommon = useTranslations("common");
+  const tBookings = useTranslations("bookings");
   const params = useParams<{ slug: string }>();
   const slug = params?.slug || "";
   const {
@@ -113,6 +173,7 @@ export default function RoomTransportPage() {
     updateBooking,
     cancelBooking,
     logExpense,
+    askCoOrganizer,
   } = useFacieStore();
   const trip = getTripBySlug(slug);
 
@@ -142,7 +203,9 @@ export default function RoomTransportPage() {
 
   if (!trip) return null;
 
-  const isOrganizer = isTripOrganizer(trip, currentUser.userId);
+  const effectiveUserId =
+    trip.participants.find((p) => p.budgetVisibility === "self")?.userId ?? currentUser.userId;
+  const isOrganizer = isTripOrganizer(trip, effectiveUserId);
   const primaryWindow = trip.candidateWindows[0];
   const defaultStartIso = primaryWindow?.start ?? "";
   const defaultEndIso = primaryWindow?.end ?? "";
@@ -193,39 +256,13 @@ export default function RoomTransportPage() {
         </button>
       </header>
 
-      <section
-        aria-label={t("kpiAriaLabel")}
-        className="rounded-2xl bg-surface-container-lowest ring-1 ring-border-stone/60 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
-      >
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="inline-flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-secondary-container/60 text-secondary flex items-center justify-center shrink-0">
-              <BadgeCheck className="w-4 h-4" aria-hidden="true" />
-            </span>
-            <span className="font-display font-bold text-on-surface">
-              {t("confirmedCount", { count: summary.count })}
-            </span>
-          </div>
-          <span className="hidden sm:inline text-border-stone" aria-hidden="true">
-            |
-          </span>
-          <div className="inline-flex items-center gap-1.5 tabular-nums">
-            <Wallet className="w-3.5 h-3.5 text-tertiary shrink-0" aria-hidden="true" />
-            <span className="font-bold text-on-surface">
-              {formatCurrencyExact(summary.totalCost, trip.currency)}
-            </span>
-            <span className="text-on-surface-variant">
-              ({formatCurrencyExact(summary.perPersonCost, trip.currency)}/pp)
-            </span>
-          </div>
-        </div>
-
-        {summary.totalKm > 0 && (
-          <span className="text-on-surface-variant font-medium tabular-nums">
-            {t("totalDistance")}: ~{summary.totalKm} km
-          </span>
-        )}
-      </section>
+      <TransportKpiBar
+        count={summary.count}
+        totalCost={summary.totalCost}
+        perPersonCost={summary.perPersonCost}
+        totalKm={summary.totalKm}
+        currency={trip.currency}
+      />
 
       <TransportSectionBlock
         title={t("gettingThereTitle")}
@@ -234,7 +271,7 @@ export default function RoomTransportPage() {
         emptyBody={t("emptyIntercityBody")}
         items={intercity}
         currency={trip.currency}
-        currentUserId={currentUser.userId}
+        currentUserId={effectiveUserId}
         isOrganizer={isOrganizer}
         expenses={trip.expenses}
         onOpenQr={setQrBooking}
@@ -259,6 +296,11 @@ export default function RoomTransportPage() {
         }
       />
 
+      <TransportPartnersStrip
+        heading={t("compareIntercityPartners")}
+        offers={INTERCITY_PARTNER_OFFERS}
+      />
+
       <TransportSectionBlock
         title={t("localMobilityTitle")}
         subtitle={t("localMobilitySubtitle")}
@@ -266,7 +308,7 @@ export default function RoomTransportPage() {
         emptyBody={t("emptyLocalBody")}
         items={local}
         currency={trip.currency}
-        currentUserId={currentUser.userId}
+        currentUserId={effectiveUserId}
         isOrganizer={isOrganizer}
         expenses={trip.expenses}
         onOpenQr={setQrBooking}
@@ -287,9 +329,23 @@ export default function RoomTransportPage() {
         }
       />
 
+      <TransportPartnersStrip
+        heading={t("compareLocalPartners")}
+        offers={LOCAL_PARTNER_OFFERS}
+      />
+
+      <CityTransitGuideCard
+        destination={trip.locationSummary}
+        onAskAiForTransit={(prompt) => askCoOrganizer(trip.slug, prompt)}
+      />
+
       {trip.transportLegs.length > 0 && (
         <RouteLegsMatrix legs={trip.transportLegs} locationSummary={trip.locationSummary} />
       )}
+
+      <p className="text-[11px] text-on-surface-variant/85 text-center pt-1">
+        {tBookings("affiliateDisclaimer")}
+      </p>
 
       <TransportBookingModal
         open={modalOpen}

@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { isAllowedPartnerRedirect } from "../convex/affiliateLinks";
+import { isAllowedAffiliateRedirectUrl } from "../src/lib/affiliate/deeplinks";
+import { TRANSPORT_PARTNER_OFFERS } from "../src/lib/affiliate/transport-partners";
+import { findCityTransitGuide } from "../src/lib/transport/city-transit-guide";
 import {
   buildDefaultTransportTitle,
   buildTransportMetadataRecord,
@@ -132,5 +136,24 @@ describe("transport helpers", () => {
     expect(isTransportExpenseLogged(makeBooking({ title: "Taxi", totalCost: 30 }), expenses)).toBe(
       false
     );
+  });
+
+  it("ensures every transport partner offer URL passes both Edge and Convex redirect allowlists", () => {
+    expect(TRANSPORT_PARTNER_OFFERS.length).toBeGreaterThanOrEqual(8);
+    for (const offer of TRANSPORT_PARTNER_OFFERS) {
+      expect(isAllowedAffiliateRedirectUrl(offer.targetUrl)).toBe(true);
+      expect(isAllowedPartnerRedirect(offer.targetUrl)).toBe(true);
+    }
+  });
+
+  it("matches curated city local transit guides in English and Ukrainian and returns null for unknown cities", () => {
+    const budapest = findCityTransitGuide("Budapest, Hungary");
+    expect(budapest?.publicTransitApp.name).toBe("BudapestGO");
+    expect(budapest?.rideHailingApps).toContain("Bolt");
+
+    const viennaUk = findCityTransitGuide("Відень, Австрія");
+    expect(viennaUk?.publicTransitApp.name).toBe("WienMobil");
+
+    expect(findCityTransitGuide("Small Remote Village")).toBeNull();
   });
 });
