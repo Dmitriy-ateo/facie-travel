@@ -47,6 +47,8 @@ import {
   syncPollVoteToConvex,
   syncProfileToConvex,
   syncRemoveScheduleActivityToConvex,
+  syncAddTransportLegToConvex,
+  syncDeleteTransportLegToConvex,
   syncRemoveStayOptionToConvex,
   syncRestoreTripToConvex,
   syncRoomCreateToConvex,
@@ -60,6 +62,7 @@ import {
   syncUpdateScheduleActivityToConvex,
   syncUpdateScheduleDayMetaToConvex,
   syncUpdateStayOptionToConvex,
+  syncUpdateTransportLegToConvex,
   syncUpdateTripDatesToConvex,
   syncVoteStayOptionToConvex,
 } from "./convex-sync";
@@ -95,6 +98,13 @@ import {
   type StayOptionInput,
   type StayOptionPatch,
 } from "./stay-shortlist";
+import {
+  applyAddTransportLeg,
+  applyDeleteTransportLeg,
+  applyUpdateTransportLeg,
+  type TransportLegInput,
+  type TransportLegPatch,
+} from "./transport-helpers";
 import {
   applyBookingCancellation,
   applyBookingCreation,
@@ -216,6 +226,9 @@ interface FacieStoreValue {
     patch: { title?: string; locationTag?: string }
   ) => void;
   updateTripDates: (slug: string, startIso: string, endIso: string) => void;
+  addTransportLeg: (slug: string, input: TransportLegInput) => void;
+  updateTransportLeg: (slug: string, legId: string, patch: TransportLegPatch) => void;
+  deleteTransportLeg: (slug: string, legId: string) => void;
   exportMyData: () => Promise<GdprExportData>;
   deleteMyAccount: (confirmText: string) => Promise<{
     deleted: boolean;
@@ -740,6 +753,33 @@ function useScheduleActions(
     [updateTrip, findTrip, convexRef, actor.userId]
   );
 
+  const addTransportLeg = useCallback(
+    (slug: string, input: TransportLegInput) => {
+      const target = findTrip(slug);
+      updateTrip(slug, (trip) => applyAddTransportLeg(trip, input, actor.userId));
+      syncAddTransportLegToConvex(convexRef.current, target, input);
+    },
+    [updateTrip, findTrip, convexRef, actor.userId]
+  );
+
+  const updateTransportLeg = useCallback(
+    (slug: string, legId: string, patch: TransportLegPatch) => {
+      const target = findTrip(slug);
+      updateTrip(slug, (trip) => applyUpdateTransportLeg(trip, legId, patch, actor.userId));
+      syncUpdateTransportLegToConvex(convexRef.current, target, legId, patch);
+    },
+    [updateTrip, findTrip, convexRef, actor.userId]
+  );
+
+  const deleteTransportLeg = useCallback(
+    (slug: string, legId: string) => {
+      const target = findTrip(slug);
+      updateTrip(slug, (trip) => applyDeleteTransportLeg(trip, legId, actor.userId));
+      syncDeleteTransportLegToConvex(convexRef.current, target, legId);
+    },
+    [updateTrip, findTrip, convexRef, actor.userId]
+  );
+
   return {
     addScheduleActivity,
     updateScheduleActivity,
@@ -749,6 +789,9 @@ function useScheduleActions(
     toggleScheduleLock,
     updateScheduleDayMeta,
     updateTripDates,
+    addTransportLeg,
+    updateTransportLeg,
+    deleteTransportLeg,
   };
 }
 

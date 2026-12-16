@@ -1,5 +1,6 @@
 import type { StayCandidate } from "./affiliate/types";
-import type { TripRoom } from "./types";
+import { isActiveTransportBooking, readTransportMetadata } from "./transport-helpers";
+import type { TripBooking, TripRoom } from "./types";
 
 export type StaySortMode = "fit" | "price" | "rating" | "distance";
 
@@ -192,6 +193,54 @@ const CITY_CONTEXT_ENTRIES: CityContextEntry[] = [
     center: { label: "St. Anton Center", lat: 47.1296, lng: 10.2682 },
     hubs: [{ label: "Innsbruck Airport (INN)", lat: 47.2602, lng: 11.344 }],
   },
+  {
+    aliases: ["munich", "münchen", "munchen"],
+    center: { label: "Marienplatz Center", lat: 48.1374, lng: 11.5755 },
+    hubs: [
+      { label: "Munich Airport (MUC)", lat: 48.3537, lng: 11.775 },
+      { label: "München Hauptbahnhof", lat: 48.1402, lng: 11.56 },
+    ],
+  },
+  {
+    aliases: ["zurich", "zürich"],
+    center: { label: "Zürich Altstadt", lat: 47.3769, lng: 8.5417 },
+    hubs: [
+      { label: "Zurich Airport (ZRH)", lat: 47.4582, lng: 8.5555 },
+      { label: "Zürich HB Station", lat: 47.3779, lng: 8.5402 },
+    ],
+  },
+  {
+    aliases: ["warsaw", "warszawa"],
+    center: { label: "Warsaw City Center", lat: 52.2297, lng: 21.0122 },
+    hubs: [
+      { label: "Warsaw Chopin Airport (WAW)", lat: 52.1657, lng: 20.9671 },
+      { label: "Warszawa Centralna", lat: 52.2289, lng: 21.0033 },
+    ],
+  },
+  {
+    aliases: ["krakow", "kraków"],
+    center: { label: "Main Market Square", lat: 50.0619, lng: 19.9368 },
+    hubs: [
+      { label: "Kraków Airport (KRK)", lat: 50.0777, lng: 19.7848 },
+      { label: "Kraków Główny Station", lat: 50.0686, lng: 19.9478 },
+    ],
+  },
+  {
+    aliases: ["athens", "athina"],
+    center: { label: "Syntagma Square", lat: 37.9755, lng: 23.7348 },
+    hubs: [
+      { label: "Athens Airport (ATH)", lat: 37.9364, lng: 23.9445 },
+      { label: "Piraeus Port / Larissa Station", lat: 37.9922, lng: 23.7208 },
+    ],
+  },
+  {
+    aliases: ["tokyo"],
+    center: { label: "Shinjuku / Shibuya", lat: 35.6895, lng: 139.6917 },
+    hubs: [
+      { label: "Haneda Airport (HND)", lat: 35.5494, lng: 139.7798 },
+      { label: "Tokyo Station", lat: 35.6812, lng: 139.7671 },
+    ],
+  },
 ];
 
 function formatCurrencySymbol(currency: string): string {
@@ -288,8 +337,90 @@ function resolveTransportHint(trip: Pick<TripRoom, "transportLegs">, hubLabel: s
   return match ? `In transport plan (${match.fromLabel} → ${match.toLabel})` : undefined;
 }
 
+const RAIL_HUB_PATTERN =
+  /station|bahnhof|hauptbahnhof|centraal|centrale|centralna|główny|gare|pancras|termini|atocha|apolónia|hb\b/i;
+
+const GENERIC_HUB_TOKENS = new Set([
+  "airport",
+  "station",
+  "international",
+  "railway",
+  "central",
+  "main",
+]);
+
+function bookingMatchesHub(
+  booking: TripBooking,
+  hubLabel: string,
+  cityAliases: readonly string[]
+): boolean {
+  const meta = readTransportMetadata(booking);
+  const haystack = [
+    booking.title,
+    booking.locationLabel,
+    meta.originLabel,
+    meta.destinationLabel,
+    meta.notes,
+  ]
+    .join(" ")
+    .toLowerCase();
+
+  const isAirportHub = /airport|\([A-Z]{3}\)/.test(hubLabel);
+  const isRailHub = RAIL_HUB_PATTERN.test(hubLabel);
+
+  const iataMatch = hubLabel.match(/\(([A-Z]{3})\)/);
+  if (iataMatch) {
+    const code = iataMatch[1].toLowerCase();
+    if (new RegExp(`\\b${code}\\b`, "i").test(haystack)) return true;
+  }
+
+  const cityAliasSet = new Set(cityAliases.map((a) => a.toLowerCase()));
+  const hubTokens = hubLabel
+    .toLowerCase()
+    .replaceAll(/\([^)]*\)/g, "")
+    .split(/[\s/,-]+/)
+    .filter(
+      (token) =>
+        token.length >= 4 && !GENERIC_HUB_TOKENS.has(token) && !cityAliasSet.has(token)
+    );
+  if (hubTokens.some((token) => haystack.includes(token))) return true;
+
+  if (booking.category === "flight" && isAirportHub) return true;
+  if (booking.category === "train" && isRailHub) return true;
+  return false;
+}
+
+function formatBookingHubSubtitle(booking: TripBooking): string {
+  const meta = readTransportMetadata(booking);
+  const timePart =
+    meta.departureTimeLocal && meta.arrivalTimeLocal
+      ? `${meta.departureTimeLocal} → ${meta.arrivalTimeLocal}`
+      : meta.arrivalTimeLocal || meta.departureTimeLocal;
+  const descriptor = meta.carrierNumber
+    ? `${booking.provider ? `${booking.provider} ` : ""}${meta.carrierNumber}`.trim()
+    : booking.title;
+  const modeLabel = booking.category.charAt(0).toUpperCase() + booking.category.slice(1);
+  return timePart
+    ? `Booked ${modeLabel}: ${descriptor} (${timePart})`
+    : `Booked ${modeLabel}: ${descriptor}`;
+}
+
+function resolveBookingHubHint(
+  bookings: readonly TripBooking[] | undefined,
+  hubLabel: string,
+  cityAliases: readonly string[]
+): string | undefined {
+  if (!bookings || bookings.length === 0) return undefined;
+  const activeTransport = bookings.filter(isActiveTransportBooking);
+  const match = activeTransport.find((booking) =>
+    bookingMatchesHub(booking, hubLabel, cityAliases)
+  );
+  return match ? formatBookingHubSubtitle(match) : undefined;
+}
+
 export function resolveCityContextAnchors(
-  trip: Pick<TripRoom, "locationSummary" | "regionLabel" | "transportLegs" | "itinerary">,
+  trip: Pick<TripRoom, "locationSummary" | "regionLabel" | "transportLegs" | "itinerary"> &
+    Partial<Pick<TripRoom, "bookings">>,
   destination: string,
   candidates: StayCandidate[]
 ): StayMapAnchor[] {
@@ -305,16 +436,24 @@ export function resolveCityContextAnchors(
       latitude: city.center.lat,
       longitude: city.center.lng,
     });
-    city.hubs.forEach((hub, idx) => {
-      anchors.push({
-        id: `anchor-hub-${idx}`,
-        kind: "hub",
-        label: hub.label,
-        subtitle: resolveTransportHint(trip, hub.label) ?? "Arrival / departure hub",
-        latitude: hub.lat,
-        longitude: hub.lng,
-      });
+    const hubAnchors = city.hubs.map((hub, idx) => {
+      const bookingHint = resolveBookingHubHint(trip.bookings, hub.label, city.aliases);
+      return {
+        matchedBooking: Boolean(bookingHint),
+        anchor: {
+          id: `anchor-hub-${idx}`,
+          kind: "hub" as const,
+          label: hub.label,
+          subtitle:
+            bookingHint ?? resolveTransportHint(trip, hub.label) ?? "Arrival / departure hub",
+          latitude: hub.lat,
+          longitude: hub.lng,
+        },
+      };
     });
+    hubAnchors
+      .sort((a, b) => Number(b.matchedBooking) - Number(a.matchedBooking))
+      .forEach((entry) => anchors.push(entry.anchor));
 
     const addedLandmarkIds = new Set<string>();
     for (const day of trip.itinerary) {

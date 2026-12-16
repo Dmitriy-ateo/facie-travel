@@ -6,6 +6,7 @@ import type { StayPropertyType, StaySearchResult } from "./affiliate/types";
 import type { ConvexRoomSnapshot } from "./convex-mapper";
 import type { ScheduleActivityInput, ScheduleActivityPatch } from "./schedule-planner";
 import type { ConfirmStayInput, StayOptionInput, StayOptionPatch } from "./stay-shortlist";
+import type { TransportLegInput, TransportLegPatch } from "./transport-helpers";
 import type {
   BookingEditPatch,
   DestinationCandidate,
@@ -1161,5 +1162,74 @@ export function syncUpdateTripDatesToConvex(
   if (!client || !isConvexDocumentId(trip?.convexId)) return;
   void client
     .mutation(updateTripDatesRef, { tripId: trip.convexId, startIso, endIso })
+    .catch(() => undefined);
+}
+
+const addTransportLegRef = makeFunctionReference<
+  "mutation",
+  {
+    tripId: string;
+    fromLabel: string;
+    toLabel: string;
+    distanceKm: number;
+    durationMinutes: number;
+    routeNotes?: string;
+    tollOrParkingNote?: string;
+  },
+  string
+>("transportLegs:addTransportLeg");
+
+const updateTransportLegRef = makeFunctionReference<
+  "mutation",
+  {
+    tripId: string;
+    legId: string;
+    fromLabel?: string;
+    toLabel?: string;
+    distanceKm?: number;
+    durationMinutes?: number;
+    routeNotes?: string;
+    tollOrParkingNote?: string;
+  },
+  string
+>("transportLegs:updateTransportLeg");
+
+const deleteTransportLegRef = makeFunctionReference<
+  "mutation",
+  { tripId: string; legId: string },
+  string
+>("transportLegs:deleteTransportLeg");
+
+export function syncAddTransportLegToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  input: TransportLegInput
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId)) return;
+  void client
+    .mutation(addTransportLegRef, { tripId: trip.convexId, ...input })
+    .catch(() => undefined);
+}
+
+export function syncUpdateTransportLegToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  legId: string,
+  patch: TransportLegPatch
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId) || !isConvexDocumentId(legId)) return;
+  void client
+    .mutation(updateTransportLegRef, { tripId: trip.convexId, legId, ...patch })
+    .catch(() => undefined);
+}
+
+export function syncDeleteTransportLegToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  legId: string
+): void {
+  if (!client || !isConvexDocumentId(trip?.convexId) || !isConvexDocumentId(legId)) return;
+  void client
+    .mutation(deleteTransportLegRef, { tripId: trip.convexId, legId })
     .catch(() => undefined);
 }

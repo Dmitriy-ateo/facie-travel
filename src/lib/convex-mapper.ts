@@ -1,3 +1,4 @@
+import { formatDurationMinutes } from "./transport-helpers";
 import {
   cleanDateRangeLabel,
   computeNightsCount,
@@ -384,7 +385,7 @@ function mapTransportLegs(rows: ConvexRoomSnapshot["transportLegs"]): TransportL
       fromLabel: t.fromLabel,
       toLabel: t.toLabel,
       distanceKm: t.distanceKm,
-      durationLabel: `${t.durationMinutes} min`,
+      durationLabel: formatDurationMinutes(t.durationMinutes),
       routeNotes: t.routeNotes || "",
       tollOrParkingNote: t.tollOrParkingNote || "",
     }));

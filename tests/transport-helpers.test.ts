@@ -2,17 +2,24 @@ import { describe, expect, it } from "vitest";
 import { isAllowedPartnerRedirect } from "../convex/affiliateLinks";
 import { isAllowedAffiliateRedirectUrl } from "../src/lib/affiliate/deeplinks";
 import { TRANSPORT_PARTNER_OFFERS } from "../src/lib/affiliate/transport-partners";
+import { extractTripAnchorsForDay } from "../src/lib/schedule-planner";
+import { resolveCityContextAnchors } from "../src/lib/stay-decision";
 import { findCityTransitGuide } from "../src/lib/transport/city-transit-guide";
 import {
+  applyAddTransportLeg,
+  applyDeleteTransportLeg,
+  applyUpdateTransportLeg,
   buildDefaultTransportTitle,
   buildTransportMetadataRecord,
   computeTransportSummary,
+  formatDurationMinutes,
   isActiveTransportBooking,
   isTransportExpenseLogged,
+  parseDurationLabelToMinutes,
   partitionTransportBookings,
   readTransportMetadata,
 } from "../src/lib/transport-helpers";
-import type { TripBooking, TripExpense } from "../src/lib/types";
+import type { TripBooking, TripExpense, TripRoom } from "../src/lib/types";
 
 function makeBooking(overrides: Partial<TripBooking>): TripBooking {
   return {
@@ -155,5 +162,166 @@ describe("transport helpers", () => {
     expect(viennaUk?.publicTransitApp.name).toBe("WienMobil");
 
     expect(findCityTransitGuide("Small Remote Village")).toBeNull();
+  });
+});
+
+describe("transport cross-tab sync and route legs", () => {
+  it("extracts confirmed train, bus, transfer, and vehicle bookings as transport anchors on arrival/return days", () => {
+    const trip: Pick<TripRoom, "bookings" | "transportLegs" | "nightsCount"> = {
+      nightsCount: 3,
+      transportLegs: [],
+      bookings: [
+        makeBooking({
+          id: "tr_1",
+          category: "train",
+          title: "Railjet Vienna → Budapest",
+          provider: "ÖBB",
+          startDateIso: "2026-12-26",
+          endDateIso: "2026-12-29",
+          locationLabel: "Budapest Keleti",
+          metadata: {
+            originLabel: "Vienna Hbf",
+            destinationLabel: "Budapest Keleti",
+            carrierNumber: "RJX 63",
+            departureTimeLocal: "09:40",
+            arrivalTimeLocal: "12:19",
+          },
+        }),
+        makeBooking({
+          id: "tf_1",
+          category: "transfer",
+          title: "Airport Pickup",
+          provider: "Welcome Pickups",
+          startDateIso: "2026-12-26",
+          locationLabel: "Budapest Airport (BUD)",
+          metadata: {
+            departureTimeLocal: "13:00",
+          },
+        }),
+        makeBooking({
+          id: "veh_1",
+          category: "vehicle",
+          title: "Sixt 7-Seater",
+          provider: "Sixt",
+          startDateIso: "2026-12-27",
+          endDateIso: "2026-12-29",
+          locationLabel: "BUD Terminal 2",
+        }),
+      ],
+    };
+
+    const day1 = extractTripAnchorsForDay(trip, 1, "2026-12-26", 4);
+    expect(day1).toHaveLength(2);
+    expect(day1.every((a) => a.kind === "transport")).toBe(true);
+    expect(day1[0]?.label).toContain("Vienna Hbf → Budapest Keleti (RJX 63)");
+    expect(day1[0]?.detail).toContain("09:40 → 12:19");
+    expect(day1[1]?.label).toBe("Airport Pickup");
+    expect(day1[1]?.detail).toContain("13:00");
+
+    const day4 = extractTripAnchorsForDay(trip, 4, "2026-12-29", 4);
+    expect(day4.some((a) => a.kind === "transport" && a.label.startsWith("Return:"))).toBe(true);
+    expect(day4.some((a) => a.kind === "transport" && a.label === "Drop-off: Sixt 7-Seater")).toBe(
+      true
+    );
+  });
+
+  it("syncs logged transport booking hubs into Bookings Trip Context Map anchors", () => {
+    const anchors = resolveCityContextAnchors(
+      {
+        locationSummary: "Budapest",
+        regionLabel: "Hungary",
+        transportLegs: [],
+        itinerary: [],
+        bookings: [
+          makeBooking({
+            id: "tr_keleti",
+            category: "train",
+            title: "Vienna → Budapest Keleti",
+            provider: "ÖBB",
+            metadata: {
+              originLabel: "Vienna Hbf",
+              destinationLabel: "Budapest Keleti",
+              carrierNumber: "RJX 63",
+              departureTimeLocal: "09:40",
+              arrivalTimeLocal: "12:19",
+            },
+          }),
+        ],
+      },
+      "Budapest",
+      []
+    );
+
+    const hubs = anchors.filter((a) => a.kind === "hub");
+    expect(hubs[0]?.label).toBe("Keleti Railway Station");
+    expect(hubs[0]?.subtitle).toContain("Booked Train");
+    expect(hubs[0]?.subtitle).toContain("RJX 63");
+    expect(hubs[0]?.subtitle).toContain("09:40 → 12:19");
+  });
+
+  it("supports organizer-only route leg CRUD with PAN redaction, duration formatting, and re-sequencing", () => {
+    expect(formatDurationMinutes(45)).toBe("45 min");
+    expect(formatDurationMinutes(120)).toBe("2h");
+    expect(formatDurationMinutes(135)).toBe("2h 15m");
+    expect(parseDurationLabelToMinutes("2h 15m")).toBe(135);
+    expect(parseDurationLabelToMinutes("45 min")).toBe(45);
+
+    const baseTrip = {
+      organizerId: "org_1",
+      participants: [{ userId: "org_1", role: "organizer" as const }],
+      transportLegs: [],
+    } as unknown as TripRoom;
+
+    // Non-organizer cannot add
+    const blocked = applyAddTransportLeg(
+      baseTrip,
+      { fromLabel: "A", toLabel: "B", distanceKm: 10, durationMinutes: 20 },
+      "member_2",
+      100
+    );
+    expect(blocked.transportLegs).toHaveLength(0);
+
+    // Organizer adds two legs (with PAN string redacted)
+    const afterFirst = applyAddTransportLeg(
+      baseTrip,
+      {
+        fromLabel: "BUD Airport",
+        toLabel: "Hotel",
+        distanceKm: 22,
+        durationMinutes: 35,
+        routeNotes: "Card 4532 1234 5678 9012 for toll",
+        tollOrParkingNote: "€16 vignette",
+      },
+      "org_1",
+      100
+    );
+    expect(afterFirst.transportLegs).toHaveLength(1);
+    expect(afterFirst.transportLegs[0]?.order).toBe(1);
+    expect(afterFirst.transportLegs[0]?.routeNotes).not.toContain("4532 1234 5678 9012");
+
+    const afterSecond = applyAddTransportLeg(
+      afterFirst,
+      { fromLabel: "Hotel", toLabel: "Lake Balaton", distanceKm: 110, durationMinutes: 90 },
+      "org_1",
+      200
+    );
+    expect(afterSecond.transportLegs).toHaveLength(2);
+    expect(afterSecond.transportLegs[1]?.durationLabel).toBe("1h 30m");
+
+    // Organizer updates leg 2
+    const updated = applyUpdateTransportLeg(
+      afterSecond,
+      "leg_200",
+      { distanceKm: 115, durationMinutes: 105 },
+      "org_1"
+    );
+    expect(updated.transportLegs[1]?.distanceKm).toBe(115);
+    expect(updated.transportLegs[1]?.durationLabel).toBe("1h 45m");
+
+    // Organizer deletes leg 1 and leg 2 re-sequences to order 1
+    const afterDelete = applyDeleteTransportLeg(updated, "leg_100", "org_1");
+    expect(afterDelete.transportLegs).toHaveLength(1);
+    expect(afterDelete.transportLegs[0]?.id).toBe("leg_200");
+    expect(afterDelete.transportLegs[0]?.order).toBe(1);
   });
 });

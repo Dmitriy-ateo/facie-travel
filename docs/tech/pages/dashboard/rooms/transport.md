@@ -21,11 +21,10 @@ End-to-end group transit hub coordinating **how the crew gets to the destination
 
 ## Current Production State
 
-- Read-only display of a single `flight` booking (`FlightLogisticsCard`), a single `vehicle` booking (`VehicleRentalCard`), and `transportLegs` (`RouteLegsMatrix`).
-- No UI to add, edit, or cancel transport tickets/rentals/transfers directly from the Transport tab.
-- `bookings.category` currently supports `"accommodation" | "flight" | "vehicle" | "activity" | "dining"` (no explicit `"train"`, `"bus"`, or `"transfer"` category yet).
-- No partner search deep links for flights/trains/buses/car rentals/transfers on the Transport tab, despite **12+ active Travelpayouts transport partners** already connected (`Kiwi.com`, `Aviasales`, `Localrent`, `Economybookings`, `AutoEurope`, `GetRentacar`, `QEEQ`, `BikesBooking`, `Welcome Pickups`, `Kiwitaxi`, `GetTransfer`, `intui.travel`).
-- `transport-sections.tsx` still has untranslated English strings.
+- Multi-mode **Getting There & Back** (`flight`, `train`, `bus`) and **Local Mobility** (`vehicle`, `transfer`) CRUD backed by `convex/bookings.ts`, with Offline QR/Voucher modal, 1-click Shared Expenses sync, and RBAC (organizer/proposer/payer).
+- Partner comparison strips (`Kiwi.com`, `Aviasales`, `Omio`, `FlixBus`, `Welcome Pickups`, `Kiwitaxi`, `Localrent`, `Economybookings`) routed via Edge `/api/go/:dealId`.
+- Offline-ready **Local Transport & Apps Guide** covering 17 major European & global cities in EN + UA, with `@facie` AI fallback for unlisted cities.
+- Full cross-tab sync: confirmed/locked transport bookings emit locked `transport` anchors (with local times) on Schedule days and prioritize/annotate arrival hubs on the Bookings Trip Context Map; organizers can add, edit, and delete custom road-trip legs via `convex/transportLegs.ts`.
 
 ---
 
@@ -78,13 +77,13 @@ Mirror the clean, low-friction structure that works well in **Bookings**:
   - Fallback card for unlisted destinations with a 1-click **`Ask @facie for local apps`** action.
 - **UI (`CityTransitGuideCard`):** Scannable, offline-ready card rendered directly on the Transport tab.
 
-### Slice 4 — Cross-Tab Sync (Schedule Anchors + Bookings Map + Route Legs)
+### Slice 4 — Cross-Tab Sync (Schedule Anchors + Bookings Map + Route Legs) — ✅ Shipped
 - **Schedule Sync (`src/lib/schedule-planner.ts`):**
-  - Extend `extractTripAnchorsForDay` to include `train`, `bus`, and `transfer` bookings with local arrival/departure times as locked anchors on arrival/departure days.
+  - Extended `extractTripAnchorsForDay` to emit `kind: "transport"` anchors for `flight`, `train`, `bus`, `transfer`, and `vehicle` bookings with local departure/arrival times, carrier numbers, and return/drop-off day anchors.
 - **Bookings Map Sync (`src/lib/stay-decision.ts` / `StayContextMap`):**
-  - Feed logged arrival/departure hub names & coordinates from Transport bookings into the Bookings Trip Context Map so airport/station pins match the crew's actual tickets.
-- **Route Legs Editor:**
-  - Allow organizers to add/edit/remove custom ground legs (`fromLabel → toLabel`, distance, duration, toll/parking note) for road trips.
+  - Extended `resolveCityContextAnchors` (plus Munich, Zurich, Warsaw, Krakow, Athens, Tokyo city context entries) to match active transport bookings against arrival/departure hubs, annotate hub pins with booked carrier & local times, and prioritize crew-matched hubs.
+- **Route Legs Editor (`convex/transportLegs.ts`, `src/lib/transport-helpers.ts`, `src/components/dashboard/transport/route-leg-modal.tsx`, `src/components/dashboard/transport-sections.tsx`):**
+  - Added organizer-only `addTransportLeg`, `updateTransportLeg`, and `deleteTransportLeg` Convex mutations (with PAN redaction and order re-sequencing), optimistic store actions, and an inline Route Legs editor modal in both EN & UA.
 
 ---
 

@@ -1,8 +1,10 @@
+import { redactCardPanStrings } from "./consensus-math";
 import type {
   TransportBookingCategory,
   TransportLeg,
   TripBooking,
   TripExpense,
+  TripRoom,
 } from "./types";
 
 export const INTERCITY_TRANSPORT_CATEGORIES: readonly TransportBookingCategory[] = [
@@ -151,4 +153,163 @@ export function isTransportExpenseLogged(
       e.description.trim().toLowerCase() === cleanTitle &&
       Math.abs(e.amount - booking.totalCost) < 0.01
   );
+}
+
+export interface TransportLegInput {
+  fromLabel: string;
+  toLabel: string;
+  distanceKm: number;
+  durationMinutes: number;
+  routeNotes?: string;
+  tollOrParkingNote?: string;
+}
+
+export interface TransportLegPatch {
+  fromLabel?: string;
+  toLabel?: string;
+  distanceKm?: number;
+  durationMinutes?: number;
+  routeNotes?: string;
+  tollOrParkingNote?: string;
+}
+
+export function formatDurationMinutes(minutes: number): string {
+  if (!Number.isFinite(minutes) || minutes <= 0) return "0 min";
+  const total = Math.round(minutes);
+  const hours = Math.floor(total / 60);
+  const mins = total % 60;
+  if (hours === 0) return `${mins} min`;
+  if (mins === 0) return `${hours}h`;
+  return `${hours}h ${mins}m`;
+}
+
+export function parseDurationLabelToMinutes(label: string | undefined): number {
+  if (!label) return 30;
+  const clean = label.trim().toLowerCase();
+  const hoursMatch = clean.match(/(\d+(?:\.\d+)?)\s*h/);
+  const minsMatch = clean.match(/(\d+)\s*m/);
+  if (hoursMatch || minsMatch) {
+    const hours = hoursMatch ? Number(hoursMatch[1]) : 0;
+    const mins = minsMatch ? Number(minsMatch[1]) : 0;
+    const total = Math.round(hours * 60 + mins);
+    return total > 0 ? total : 30;
+  }
+  const plainNum = Number(clean.replaceAll(/[^\d.]/g, ""));
+  return Number.isFinite(plainNum) && plainNum > 0 ? Math.round(plainNum) : 30;
+}
+
+export function canManageTransportLegs(
+  trip: Pick<TripRoom, "organizerId" | "participants">,
+  userId: string
+): boolean {
+  if (!userId) return false;
+  if (trip.organizerId === userId) return true;
+  return trip.participants.some((p) => p.userId === userId && p.role === "organizer");
+}
+
+function clampDistanceKm(raw: number): number {
+  if (!Number.isFinite(raw) || raw < 0) return 0;
+  return Math.round(Math.min(20000, raw) * 10) / 10;
+}
+
+function clampDurationMins(raw: number): number {
+  if (!Number.isFinite(raw) || raw < 1) return 15;
+  return Math.round(Math.min(10080, raw));
+}
+
+export function applyAddTransportLeg(
+  trip: TripRoom,
+  input: TransportLegInput,
+  userId: string,
+  now = Date.now()
+): TripRoom {
+  if (!canManageTransportLegs(trip, userId)) return trip;
+  const fromLabel = redactCardPanStrings(input.fromLabel.trim()).slice(0, 100);
+  const toLabel = redactCardPanStrings(input.toLabel.trim()).slice(0, 100);
+  if (!fromLabel || !toLabel) return trip;
+
+  const nextOrder = trip.transportLegs.reduce((max, l) => Math.max(max, l.order), 0) + 1;
+  const baseId = `leg_${now}`;
+  const uniqueId = trip.transportLegs.some((l) => l.id === baseId)
+    ? `${baseId}_${nextOrder}`
+    : baseId;
+  const newLeg: TransportLeg = {
+    id: uniqueId,
+    order: nextOrder,
+    fromLabel,
+    toLabel,
+    distanceKm: clampDistanceKm(input.distanceKm),
+    durationLabel: formatDurationMinutes(clampDurationMins(input.durationMinutes)),
+    routeNotes: redactCardPanStrings((input.routeNotes ?? "").trim()).slice(0, 240),
+    tollOrParkingNote: redactCardPanStrings((input.tollOrParkingNote ?? "").trim()).slice(0, 160),
+  };
+
+  return {
+    ...trip,
+    transportLegs: [...trip.transportLegs, newLeg],
+  };
+}
+
+export function applyUpdateTransportLeg(
+  trip: TripRoom,
+  legId: string,
+  patch: TransportLegPatch,
+  userId: string
+): TripRoom {
+  if (!canManageTransportLegs(trip, userId)) return trip;
+  const target = trip.transportLegs.find((l) => l.id === legId);
+  if (!target) return trip;
+
+  const nextFrom =
+    patch.fromLabel !== undefined
+      ? redactCardPanStrings(patch.fromLabel.trim()).slice(0, 100) || target.fromLabel
+      : target.fromLabel;
+  const nextTo =
+    patch.toLabel !== undefined
+      ? redactCardPanStrings(patch.toLabel.trim()).slice(0, 100) || target.toLabel
+      : target.toLabel;
+
+  return {
+    ...trip,
+    transportLegs: trip.transportLegs.map((leg) =>
+      leg.id === legId
+        ? {
+            ...leg,
+            fromLabel: nextFrom,
+            toLabel: nextTo,
+            distanceKm:
+              patch.distanceKm !== undefined ? clampDistanceKm(patch.distanceKm) : leg.distanceKm,
+            durationLabel:
+              patch.durationMinutes !== undefined
+                ? formatDurationMinutes(clampDurationMins(patch.durationMinutes))
+                : leg.durationLabel,
+            routeNotes:
+              patch.routeNotes !== undefined
+                ? redactCardPanStrings(patch.routeNotes.trim()).slice(0, 240)
+                : leg.routeNotes,
+            tollOrParkingNote:
+              patch.tollOrParkingNote !== undefined
+                ? redactCardPanStrings(patch.tollOrParkingNote.trim()).slice(0, 160)
+                : leg.tollOrParkingNote,
+          }
+        : leg
+    ),
+  };
+}
+
+export function applyDeleteTransportLeg(
+  trip: TripRoom,
+  legId: string,
+  userId: string
+): TripRoom {
+  if (!canManageTransportLegs(trip, userId)) return trip;
+  const remaining = trip.transportLegs
+    .filter((l) => l.id !== legId)
+    .sort((a, b) => a.order - b.order)
+    .map((leg, idx) => ({ ...leg, order: idx + 1 }));
+
+  return {
+    ...trip,
+    transportLegs: remaining,
+  };
 }

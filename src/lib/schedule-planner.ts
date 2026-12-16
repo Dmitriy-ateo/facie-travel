@@ -1,9 +1,11 @@
 import { sanitizeExternalHttpUrl } from "./affiliate/deeplinks";
+import { isTransportCategory, readTransportMetadata } from "./transport-helpers";
 import type {
   ItineraryActivity,
   ItineraryDay,
   ScheduleCategory,
   ScheduleSlot,
+  TripBooking,
   TripRoom,
 } from "./types";
 
@@ -313,6 +315,79 @@ export function scaffoldTripDays(
   return { days, ideasDay };
 }
 
+function formatTransportAnchorLabel(
+  booking: TripBooking,
+  meta: ReturnType<typeof readTransportMetadata>
+): string {
+  const base =
+    meta.originLabel && meta.destinationLabel
+      ? `${meta.originLabel} → ${meta.destinationLabel}`
+      : booking.title;
+  if (
+    meta.carrierNumber &&
+    !base.toLowerCase().includes(meta.carrierNumber.toLowerCase())
+  ) {
+    return `${base} (${meta.carrierNumber})`;
+  }
+  return base;
+}
+
+function formatTransportAnchorDetail(
+  booking: TripBooking,
+  meta: ReturnType<typeof readTransportMetadata>,
+  label: string,
+  isReturn: boolean
+): string {
+  const timePart = isReturn
+    ? meta.arrivalTimeLocal || meta.departureTimeLocal
+    : meta.departureTimeLocal && meta.arrivalTimeLocal
+      ? `${meta.departureTimeLocal} → ${meta.arrivalTimeLocal}`
+      : meta.departureTimeLocal || meta.arrivalTimeLocal;
+  const locationPart = booking.locationLabel?.trim() || "";
+  const includeLoc =
+    Boolean(locationPart) && !label.toLowerCase().includes(locationPart.toLowerCase());
+  const parts = [timePart, includeLoc ? locationPart : ""].filter(Boolean);
+  return parts.join(" · ") || booking.provider || "";
+}
+
+function appendTransportBookingAnchor(
+  anchors: DayAnchorItem[],
+  booking: TripBooking,
+  dayNumber: number,
+  isoDate: string
+): void {
+  const meta = readTransportMetadata(booking);
+  const isStart = booking.startDateIso
+    ? Boolean(isoDate && booking.startDateIso === isoDate)
+    : dayNumber === 1;
+  const isEnd = Boolean(
+    booking.endDateIso && isoDate && booking.endDateIso === isoDate && !isStart
+  );
+  if (!isStart && !isEnd) return;
+
+  const label = formatTransportAnchorLabel(booking, meta);
+  if (isStart) {
+    anchors.push({
+      id: `anchor_transport_in_${booking.id}`,
+      kind: "transport",
+      label,
+      detail: formatTransportAnchorDetail(booking, meta, label, false),
+    });
+  }
+  if (isEnd) {
+    const endLabel =
+      booking.category === "vehicle"
+        ? `Drop-off: ${booking.title}`
+        : `Return: ${label}`;
+    anchors.push({
+      id: `anchor_transport_out_${booking.id}`,
+      kind: "transport",
+      label: endLabel,
+      detail: formatTransportAnchorDetail(booking, meta, endLabel, true),
+    });
+  }
+}
+
 function appendBookingAnchors(
   anchors: DayAnchorItem[],
   bookings: TripRoom["bookings"],
@@ -322,6 +397,11 @@ function appendBookingAnchors(
 ): void {
   for (const booking of bookings) {
     if (booking.status !== "confirmed" && booking.status !== "locked") continue;
+    if (isTransportCategory(booking.category)) {
+      appendTransportBookingAnchor(anchors, booking, dayNumber, isoDate);
+      continue;
+    }
+
     const isStart = booking.startDateIso
       ? Boolean(isoDate && booking.startDateIso === isoDate)
       : dayNumber === 1;

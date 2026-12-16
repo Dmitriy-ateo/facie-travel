@@ -19,6 +19,7 @@ import {
 } from "@/app/(dashboard)/dashboard/rooms/[slug]/bookings/bookings-page-parts";
 import { VoucherQrModal } from "@/components/dashboard/bookings/booking-modals";
 import { CityTransitGuideCard } from "@/components/dashboard/transport/city-transit-guide-card";
+import { RouteLegModal } from "@/components/dashboard/transport/route-leg-modal";
 import { TransportItemCard } from "@/components/dashboard/transport/transport-item-card";
 import { TransportBookingModal } from "@/components/dashboard/transport/transport-modal";
 import { TransportPartnersStrip } from "@/components/dashboard/transport/transport-partners-strip";
@@ -34,7 +35,12 @@ import {
   partitionTransportBookings,
 } from "@/lib/transport-helpers";
 import { formatCurrencyExact } from "@/lib/trip-card-display";
-import type { TransportBookingCategory, TripBooking, TripExpense } from "@/lib/types";
+import type {
+  TransportBookingCategory,
+  TransportLeg,
+  TripBooking,
+  TripExpense,
+} from "@/lib/types";
 
 function TransportSectionBlock({
   title,
@@ -160,6 +166,87 @@ function TransportKpiBar({
   );
 }
 
+function TransportPageModals({
+  modalOpen,
+  editingBooking,
+  modalCategory,
+  legModalOpen,
+  editingLeg,
+  cancellingBooking,
+  qrBooking,
+  currency,
+  defaultStartIso,
+  defaultEndIso,
+  defaultDestination,
+  participantCount,
+  onCloseTransport,
+  onCreateTransport,
+  onUpdateTransport,
+  onCloseLeg,
+  onCreateLeg,
+  onUpdateLeg,
+  onCloseCancel,
+  onConfirmCancel,
+  onCloseQr,
+}: {
+  modalOpen: boolean;
+  editingBooking: TripBooking | null;
+  modalCategory: TransportBookingCategory;
+  legModalOpen: boolean;
+  editingLeg: TransportLeg | null;
+  cancellingBooking: TripBooking | null;
+  qrBooking: TripBooking | null;
+  currency: string;
+  defaultStartIso: string;
+  defaultEndIso: string;
+  defaultDestination: string;
+  participantCount: number;
+  onCloseTransport: () => void;
+  onCreateTransport: Parameters<typeof TransportBookingModal>[0]["onCreate"];
+  onUpdateTransport: Parameters<typeof TransportBookingModal>[0]["onUpdate"];
+  onCloseLeg: () => void;
+  onCreateLeg: Parameters<typeof RouteLegModal>[0]["onCreate"];
+  onUpdateLeg: Parameters<typeof RouteLegModal>[0]["onUpdate"];
+  onCloseCancel: () => void;
+  onConfirmCancel: (bookingId: string) => void;
+  onCloseQr: () => void;
+}) {
+  return (
+    <>
+      <TransportBookingModal
+        open={modalOpen}
+        editing={editingBooking}
+        initialCategory={modalCategory}
+        currency={currency}
+        defaultStartIso={defaultStartIso}
+        defaultEndIso={defaultEndIso}
+        defaultDestination={defaultDestination}
+        onClose={onCloseTransport}
+        onCreate={onCreateTransport}
+        onUpdate={onUpdateTransport}
+      />
+      <RouteLegModal
+        open={legModalOpen}
+        editing={editingLeg}
+        defaultDestination={defaultDestination}
+        onClose={onCloseLeg}
+        onCreate={onCreateLeg}
+        onUpdate={onUpdateLeg}
+      />
+      <CancelBookingModal
+        booking={cancellingBooking}
+        onClose={onCloseCancel}
+        onConfirm={onConfirmCancel}
+      />
+      <VoucherQrModal
+        booking={qrBooking}
+        participantCount={participantCount}
+        onClose={onCloseQr}
+      />
+    </>
+  );
+}
+
 export default function RoomTransportPage() {
   const t = useTranslations("transport");
   const tCommon = useTranslations("common");
@@ -174,6 +261,9 @@ export default function RoomTransportPage() {
     cancelBooking,
     logExpense,
     askCoOrganizer,
+    addTransportLeg,
+    updateTransportLeg,
+    deleteTransportLeg,
   } = useFacieStore();
   const trip = getTripBySlug(slug);
 
@@ -182,6 +272,8 @@ export default function RoomTransportPage() {
   const [editingBooking, setEditingBooking] = useState<TripBooking | null>(null);
   const [cancellingBooking, setCancellingBooking] = useState<TripBooking | null>(null);
   const [qrBooking, setQrBooking] = useState<TripBooking | null>(null);
+  const [legModalOpen, setLegModalOpen] = useState(false);
+  const [editingLeg, setEditingLeg] = useState<TransportLeg | null>(null);
 
   const activeParticipants = useMemo(
     () => (trip ? trip.participants.filter((p) => !p.leftAt) : []),
@@ -339,40 +431,55 @@ export default function RoomTransportPage() {
         onAskAiForTransit={(prompt) => askCoOrganizer(trip.slug, prompt)}
       />
 
-      {trip.transportLegs.length > 0 && (
-        <RouteLegsMatrix legs={trip.transportLegs} locationSummary={trip.locationSummary} />
+      {(trip.transportLegs.length > 0 || isOrganizer) && (
+        <RouteLegsMatrix
+          legs={trip.transportLegs}
+          locationSummary={trip.locationSummary}
+          isOrganizer={isOrganizer}
+          onAddLeg={() => {
+            setEditingLeg(null);
+            setLegModalOpen(true);
+          }}
+          onEditLeg={(leg) => {
+            setEditingLeg(leg);
+            setLegModalOpen(true);
+          }}
+          onDeleteLeg={(legId) => deleteTransportLeg(trip.slug, legId)}
+        />
       )}
 
       <p className="text-[11px] text-on-surface-variant/85 text-center pt-1">
         {tBookings("affiliateDisclaimer")}
       </p>
 
-      <TransportBookingModal
-        open={modalOpen}
-        editing={editingBooking}
-        initialCategory={modalCategory}
+      <TransportPageModals
+        modalOpen={modalOpen}
+        editingBooking={editingBooking}
+        modalCategory={modalCategory}
+        legModalOpen={legModalOpen}
+        editingLeg={editingLeg}
+        cancellingBooking={cancellingBooking}
+        qrBooking={qrBooking}
         currency={trip.currency}
         defaultStartIso={defaultStartIso}
         defaultEndIso={defaultEndIso}
         defaultDestination={trip.locationSummary}
-        onClose={() => {
+        participantCount={activeParticipants.length}
+        onCloseTransport={() => {
           setModalOpen(false);
           setEditingBooking(null);
         }}
-        onCreate={(input) => saveStayOption(trip.slug, input)}
-        onUpdate={(bookingId, patch) => updateBooking(trip.slug, bookingId, patch)}
-      />
-
-      <CancelBookingModal
-        booking={cancellingBooking}
-        onClose={() => setCancellingBooking(null)}
-        onConfirm={(bookingId) => cancelBooking(trip.slug, bookingId)}
-      />
-
-      <VoucherQrModal
-        booking={qrBooking}
-        participantCount={activeParticipants.length}
-        onClose={() => setQrBooking(null)}
+        onCreateTransport={(input) => saveStayOption(trip.slug, input)}
+        onUpdateTransport={(bookingId, patch) => updateBooking(trip.slug, bookingId, patch)}
+        onCloseLeg={() => {
+          setLegModalOpen(false);
+          setEditingLeg(null);
+        }}
+        onCreateLeg={(input) => addTransportLeg(trip.slug, input)}
+        onUpdateLeg={(legId, patch) => updateTransportLeg(trip.slug, legId, patch)}
+        onCloseCancel={() => setCancellingBooking(null)}
+        onConfirmCancel={(bookingId) => cancelBooking(trip.slug, bookingId)}
+        onCloseQr={() => setQrBooking(null)}
       />
     </div>
   );
