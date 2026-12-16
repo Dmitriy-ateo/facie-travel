@@ -10,7 +10,11 @@ import {
   maskRosterForViewer,
   redactCardPanStrings,
 } from "@/lib/consensus-math";
-import { computeMemberBalances, simplifyDebts } from "@/lib/debt-simplification";
+import {
+  applyConfirmedSettlementsToBalances,
+  computeMemberBalances,
+  simplifyDebts,
+} from "@/lib/debt-simplification";
 import {
   buildLocalCoOrganizerReply,
   extractNaturalExpenseIntent,
@@ -761,5 +765,86 @@ describe("Branded Facie Email Templates (HTML + Text + Security)", () => {
     expect(settlement.subject).toContain("€142.50");
     expect(settlement.html).toContain("https://facie.to/pay/set_123");
     expect(settlement.text).toContain("non-custodial");
+  });
+});
+
+describe("Confirmed Settlement Balance Offset", () => {
+  it("zeroes out member net balances once a transfer is confirmed_received and preserves penny conservation", () => {
+    const gross = computeMemberBalances(
+      [
+        { userId: "u_dmytro", name: "Dmytro", initials: "D" },
+        { userId: "u_lenok", name: "Lenok", initials: "L" },
+      ],
+      [
+        {
+          payerId: "u_dmytro",
+          amount: 901.77,
+          status: "logged",
+          taggedParticipantIds: ["u_dmytro", "u_lenok"],
+          incurredAt: 1000,
+        },
+      ]
+    );
+
+    const pending = applyConfirmedSettlementsToBalances(gross, [
+      {
+        fromUserId: "u_lenok",
+        toUserId: "u_dmytro",
+        amountCents: 45088,
+        status: "pending_confirmation",
+      },
+    ]);
+    expect(pending[0]?.netBalance).toBe(450.88);
+    expect(pending[1]?.netBalance).toBe(-450.88);
+
+    const settled = applyConfirmedSettlementsToBalances(gross, [
+      {
+        fromUserId: "u_lenok",
+        toUserId: "u_dmytro",
+        amountCents: 45088,
+        confirmedAmountCents: 45088,
+        status: "confirmed_received",
+      },
+    ]);
+    expect(settled[0]?.netBalance).toBe(0);
+    expect(settled[1]?.netBalance).toBe(0);
+    expect(settled[0]?.totalPaid).toBe(901.77);
+    expect((settled[0]?.netBalanceCents ?? 0) + (settled[1]?.netBalanceCents ?? 0)).toBe(0);
+
+    // Partial prior confirmation + new €100 expense leaves exact €50 remainder
+    const withNewExpense = computeMemberBalances(
+      [
+        { userId: "u_dmytro", name: "Dmytro", initials: "D" },
+        { userId: "u_lenok", name: "Lenok", initials: "L" },
+      ],
+      [
+        {
+          payerId: "u_dmytro",
+          amount: 901.77,
+          status: "logged",
+          taggedParticipantIds: ["u_dmytro", "u_lenok"],
+          incurredAt: 1000,
+        },
+        {
+          payerId: "u_dmytro",
+          amount: 100,
+          status: "logged",
+          taggedParticipantIds: ["u_dmytro", "u_lenok"],
+          incurredAt: 2000,
+        },
+      ]
+    );
+    const remaining = applyConfirmedSettlementsToBalances(withNewExpense, [
+      {
+        fromUserId: "u_lenok",
+        toUserId: "u_dmytro",
+        amountCents: 50088,
+        confirmedAmountCents: 45088,
+        status: "confirmed_received",
+      },
+    ]);
+    expect(remaining[0]?.netBalance).toBe(50);
+    expect(remaining[1]?.netBalance).toBe(-50);
+    expect((remaining[0]?.netBalanceCents ?? 0) + (remaining[1]?.netBalanceCents ?? 0)).toBe(0);
   });
 });

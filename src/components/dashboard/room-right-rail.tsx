@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { RoomChatPanel } from "@/components/dashboard/room-chat-panel";
 import { SettlementModal } from "@/components/dashboard/settlement-modal";
 import {
+  applyConfirmedSettlementsToBalances,
   computeMemberBalances,
   simplifyDebts,
   type MemberBalance,
@@ -210,6 +211,11 @@ export function RoomRightRail({ trip }: RoomRightRailProps) {
     [trip.participants, trip.expenses]
   );
 
+  const displayBalances = useMemo(
+    () => applyConfirmedSettlementsToBalances(balances, trip.settlements),
+    [balances, trip.settlements]
+  );
+
   const existingStatusMap = useMemo(
     () => new Map(trip.settlements.map((s) => [s.id, s.status])),
     [trip.settlements]
@@ -244,7 +250,7 @@ export function RoomRightRail({ trip }: RoomRightRailProps) {
   );
   const effectiveUserId =
     trip.participants.find((p) => p.budgetVisibility === "self")?.userId ?? currentUser.userId;
-  const myBalance = balances.find((b) => b.userId === effectiveUserId);
+  const myBalance = displayBalances.find((b) => b.userId === effectiveUserId);
   const isOrganizer = trip.organizerId === effectiveUserId;
 
   return (
@@ -253,7 +259,7 @@ export function RoomRightRail({ trip }: RoomRightRailProps) {
         currency={trip.currency}
         activeCount={activeParticipants.length}
         expectedGroupSize={trip.expectedGroupSize}
-        balances={balances}
+        balances={displayBalances}
         totalCommitted={totalCommitted}
         currentUserId={effectiveUserId}
         currentUserName={currentUser.name}

@@ -109,3 +109,47 @@ export function simplifyDebts(
 export function roundCurrency(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
+
+/**
+ * Adjusts gross expense balances by subtracting transfers that have reached
+ * `confirmed_received`, preserving integer-cent exactness (`sum(netBalance) === 0`).
+ * Keeps `totalPaid` / `totalOwed` as gross expense totals while `netBalance` reflects
+ * the actual remaining unsettled amount.
+ */
+export function applyConfirmedSettlementsToBalances(
+  balances: readonly MemberBalance[],
+  settlements: readonly Pick<
+    SettlementTransfer,
+    "fromUserId" | "toUserId" | "amountCents" | "confirmedAmountCents" | "status"
+  >[]
+): MemberBalance[] {
+  const confirmed = settlements.filter((s) => s.status === "confirmed_received");
+  if (confirmed.length === 0) return [...balances];
+
+  const deltaCentsByUser = new Map<string, number>();
+  for (const transfer of confirmed) {
+    const cents = transfer.confirmedAmountCents ?? transfer.amountCents;
+    if (!Number.isFinite(cents) || cents <= 0) continue;
+    deltaCentsByUser.set(
+      transfer.fromUserId,
+      (deltaCentsByUser.get(transfer.fromUserId) ?? 0) + cents
+    );
+    deltaCentsByUser.set(
+      transfer.toUserId,
+      (deltaCentsByUser.get(transfer.toUserId) ?? 0) - cents
+    );
+  }
+
+  return balances.map((b) => {
+    const delta = deltaCentsByUser.get(b.userId) ?? 0;
+    if (delta === 0) return b;
+    const baseCents =
+      b.netBalanceCents ?? Math.round((b.netBalance + Number.EPSILON) * 100);
+    const nextCents = baseCents + delta;
+    return {
+      ...b,
+      netBalanceCents: nextCents,
+      netBalance: toEuros(nextCents),
+    };
+  });
+}

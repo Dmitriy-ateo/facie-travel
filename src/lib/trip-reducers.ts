@@ -713,7 +713,11 @@ export function applySettlementTransition(
   }
 
   const overrides = new Map<string, SettlementTransfer["status"]>([[settlementId, nextStatus]]);
-  const recomputed = recomputeSettlements(trip, trip.expenses, overrides);
+  const recomputed = recomputeSettlements(trip, trip.expenses, overrides).map((s) =>
+    s.id === settlementId && nextStatus === "confirmed_received"
+      ? { ...s, confirmedAmountCents: s.amountCents }
+      : s
+  );
   const symbol = getCurrencySymbol(target.currency);
 
   const note =

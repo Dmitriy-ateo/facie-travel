@@ -277,12 +277,44 @@ export const setSettlementStatus = appMutation({
       );
     }
 
+    const now = Date.now();
     await ctx.db.patch(row._id, {
       status: args.nextStatus,
       ...(args.nextStatus === "confirmed_received"
         ? { confirmedAmountCents: row.amountCents }
         : {}),
-      updatedAt: Date.now(),
+      updatedAt: now,
+    });
+
+    const participants = await loadNormalizedParticipants(ctx, args.tripId);
+    const fromName =
+      participants.find((p) => isSameUser(p.userId, row.fromUserId))?.name ?? row.fromUserId;
+    const toName =
+      participants.find((p) => isSameUser(p.userId, row.toUserId))?.name ?? row.toUserId;
+    const upperCurrency = row.currency.toUpperCase();
+    const symbol =
+      upperCurrency === "USD"
+        ? "$"
+        : upperCurrency === "GBP"
+          ? "£"
+          : upperCurrency === "EUR"
+            ? "€"
+            : `${upperCurrency} `;
+    const amountFormatted = toEuros(row.amountCents).toFixed(2);
+    const note =
+      args.nextStatus === "pending_confirmation"
+        ? `${fromName} marked ${symbol}${amountFormatted} as paid to ${toName} — awaiting confirmation.`
+        : `${toName} confirmed receipt of ${symbol}${amountFormatted} from ${fromName}. Balance cleared!`;
+
+    await ctx.db.insert("messages", {
+      tripId: args.tripId,
+      scope: "room_chat",
+      senderId: "ai_agent",
+      senderName: "Facie AI",
+      senderRole: "Co-organizer",
+      content: note,
+      cardType: "ledger_update",
+      createdAt: now,
     });
 
     if (args.nextStatus === "confirmed_received") {
@@ -292,7 +324,7 @@ export const setSettlementStatus = appMutation({
         tripId: args.tripId,
         tripSlug: trip?.inviteSlug,
         actorUserId: userId,
-        detail: `${row.fromUserId}→${row.toUserId} ${toEuros(row.amountCents).toFixed(2)}`,
+        detail: `${row.fromUserId}→${row.toUserId} ${amountFormatted}`,
       });
     }
 
