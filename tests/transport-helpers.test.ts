@@ -14,6 +14,7 @@ import {
   computeTransportSummary,
   formatDurationMinutes,
   isActiveTransportBooking,
+  isNonTransportBooking,
   isTransportExpenseLogged,
   parseDurationLabelToMinutes,
   partitionTransportBookings,
@@ -54,6 +55,11 @@ describe("transport helpers", () => {
     expect(isActiveTransportBooking(bookings[0])).toBe(false);
     expect(isActiveTransportBooking(bookings[3])).toBe(false);
     expect(isActiveTransportBooking(bookings[2])).toBe(true);
+    expect(isNonTransportBooking(bookings[0])).toBe(true);
+    expect(isNonTransportBooking(bookings[1])).toBe(false);
+    expect(isNonTransportBooking(bookings[2])).toBe(false);
+    expect(isNonTransportBooking(bookings[3])).toBe(false);
+    expect(isNonTransportBooking(bookings[5])).toBe(false);
 
     const { intercity, local, all } = partitionTransportBookings(bookings);
     expect(intercity.map((b) => b.id)).toEqual(["b2", "b3"]);

@@ -21,6 +21,7 @@ import {
 } from "@/components/dashboard/workspace-header-tools";
 import { copyToClipboard } from "@/lib/clipboard";
 import { buildShortInviteUrl, getTripInviteCode } from "@/lib/short-code";
+import { isActiveTransportBooking, isNonTransportBooking } from "@/lib/transport-helpers";
 import type { TripRoom } from "@/lib/types";
 
 export type RoomTabKey = "overview" | "participants" | "transport" | "schedule" | "bookings";
@@ -44,11 +45,16 @@ function getTabBadge(key: RoomTabKey, trip: TripRoom): string | null {
     const joined = trip.participants.filter((p) => p.quizCompleted && !p.leftAt).length;
     return `${joined}/${Math.max(1, trip.expectedGroupSize)}`;
   }
+  if (key === "transport") {
+    const count = trip.bookings.filter(isActiveTransportBooking).length;
+    return count > 0 ? String(count) : null;
+  }
   if (key === "schedule" && trip.itinerary.length > 0) {
     return `${trip.itinerary.length}d`;
   }
-  if (key === "bookings" && trip.bookings.length > 0) {
-    return String(trip.bookings.length);
+  if (key === "bookings") {
+    const count = trip.bookings.filter(isNonTransportBooking).length;
+    return count > 0 ? String(count) : null;
   }
   return null;
 }

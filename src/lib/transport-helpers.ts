@@ -39,8 +39,12 @@ export function isTransportCategory(category: string): category is TransportBook
   return TRANSPORT_CATEGORY_SET.has(category);
 }
 
-export function isActiveTransportBooking(booking: TripBooking): boolean {
+export function isActiveTransportBooking(booking: Pick<TripBooking, "category" | "status">): boolean {
   return booking.status !== "cancelled" && isTransportCategory(booking.category);
+}
+
+export function isNonTransportBooking(booking: Pick<TripBooking, "category" | "status">): boolean {
+  return booking.status !== "cancelled" && !isTransportCategory(booking.category);
 }
 
 export function partitionTransportBookings(bookings: readonly TripBooking[]): {

@@ -2,15 +2,12 @@
 
 import { CheckCircle2, Plus, Ticket, WifiOff } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  BookingActions,
-  FlightCard,
-  VehicleCard,
-} from "@/components/dashboard/bookings/confirmed-reservation-cards";
+import { BookingActions } from "@/components/dashboard/bookings/confirmed-reservation-cards";
 import {
   BookingKpiStrip,
   PrimaryStayCard,
 } from "@/components/dashboard/bookings/primary-stay-card";
+import { isTransportCategory } from "@/lib/transport-helpers";
 import { formatCurrencyExact } from "@/lib/trip-card-display";
 import type { TripBooking } from "@/lib/types";
 
@@ -30,13 +27,12 @@ interface ConfirmedReservationsViewProps {
 }
 
 function partitionConfirmedBookings(confirmedBookings: TripBooking[]) {
-  const stay = confirmedBookings.find((b) => b.category === "accommodation");
-  const flight = confirmedBookings.find((b) => b.category === "flight");
-  const vehicle = confirmedBookings.find((b) => b.category === "vehicle");
-  const primaryIds = new Set([stay?.id, flight?.id, vehicle?.id].filter(Boolean));
-  const extras = confirmedBookings.filter((b) => !primaryIds.has(b.id));
+  const nonTransport = confirmedBookings.filter((b) => !isTransportCategory(b.category));
+  const stay = nonTransport.find((b) => b.category === "accommodation");
+  const primaryIds = new Set([stay?.id].filter(Boolean));
+  const extras = nonTransport.filter((b) => !primaryIds.has(b.id));
   const extrasTotal = extras.reduce((s, e) => s + e.totalCost, 0);
-  return { stay, flight, vehicle, extras, extrasTotal };
+  return { nonTransport, stay, extras, extrasTotal };
 }
 
 export function ConfirmedReservationsView({
@@ -54,18 +50,18 @@ export function ConfirmedReservationsView({
   onCancelBooking,
 }: ConfirmedReservationsViewProps) {
   const t = useTranslations("bookings");
-  const totalBooked = confirmedBookings.reduce((s, b) => s + b.totalCost, 0);
-  const ppBooked = activeCount > 0 ? totalBooked / activeCount : totalBooked;
-  const { stay, flight, vehicle, extras, extrasTotal } =
+  const { nonTransport, stay, extras, extrasTotal } =
     partitionConfirmedBookings(confirmedBookings);
+  const totalBooked = nonTransport.reduce((s, b) => s + b.totalCost, 0);
+  const ppBooked = activeCount > 0 ? totalBooked / activeCount : totalBooked;
 
   return (
     <div className="flex flex-col gap-5">
-      {confirmedBookings.length > 0 && (
+      {nonTransport.length > 0 && (
         <BookingKpiStrip
           totalBooked={totalBooked}
           ppBooked={ppBooked}
-          bookingsCount={confirmedBookings.length}
+          bookingsCount={nonTransport.length}
           currency={currency}
           stay={stay}
           onAddCancelDeadline={
@@ -80,7 +76,7 @@ export function ConfirmedReservationsView({
         />
       )}
 
-      {confirmedBookings.length === 0 ? (
+      {nonTransport.length === 0 ? (
         <section className="rounded-2xl border border-dashed border-border-stone/80 bg-surface-container-lowest p-10 text-center flex flex-col items-center gap-3">
           <div className="w-11 h-11 rounded-2xl bg-surface-sandstone text-primary flex items-center justify-center">
             <CheckCircle2 className="w-5 h-5" />
@@ -125,35 +121,6 @@ export function ConfirmedReservationsView({
                 />
               }
             />
-          )}
-
-          {(flight || vehicle) && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {flight && (
-                <FlightCard
-                  flight={flight}
-                  activeCount={activeCount}
-                  currency={currency}
-                  currentUserId={currentUserId}
-                  isOrganizer={isOrganizer}
-                  onOpenQr={onOpenQr}
-                  onEditBooking={onEditBooking}
-                  onCancelBooking={onCancelBooking}
-                />
-              )}
-
-              {vehicle && (
-                <VehicleCard
-                  vehicle={vehicle}
-                  currency={currency}
-                  currentUserId={currentUserId}
-                  isOrganizer={isOrganizer}
-                  onOpenQr={onOpenQr}
-                  onEditBooking={onEditBooking}
-                  onCancelBooking={onCancelBooking}
-                />
-              )}
-            </div>
           )}
 
           {extras.length > 0 && (

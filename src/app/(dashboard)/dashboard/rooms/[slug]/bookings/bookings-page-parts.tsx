@@ -10,6 +10,7 @@ import {
   type ShortlistFilterMode,
   type ShortlistSortMode,
 } from "@/lib/stay-shortlist";
+import { isTransportCategory } from "@/lib/transport-helpers";
 import type { TripBooking, TripRoom } from "@/lib/types";
 
 export function isTripOrganizer(
@@ -40,11 +41,19 @@ export function useBookingsDerived(
   filterMode: ShortlistFilterMode
 ) {
   const shortlistRaw = useMemo(
-    () => (bookings ?? []).filter((b) => b.status === "proposed"),
+    () =>
+      (bookings ?? []).filter(
+        (b) => b.status === "proposed" && !isTransportCategory(b.category)
+      ),
     [bookings]
   );
   const confirmedBookings = useMemo(
-    () => (bookings ?? []).filter((b) => b.status === "confirmed" || b.status === "locked"),
+    () =>
+      (bookings ?? []).filter(
+        (b) =>
+          (b.status === "confirmed" || b.status === "locked") &&
+          !isTransportCategory(b.category)
+      ),
     [bookings]
   );
   const visibleShortlist = useMemo(
