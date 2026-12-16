@@ -368,6 +368,7 @@ export function VoucherQrModal({
 }: VoucherQrModalProps) {
   const t = useTranslations("bookings");
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [qrFailed, setQrFailed] = useState(false);
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
@@ -375,6 +376,12 @@ export function VoucherQrModal({
   const payload = resolved?.payload ?? "";
 
   useEffect(() => {
+    setCopied(false);
+    setQrFailed(false);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
     if (!booking || !payload) {
       setQrDataUrl(null);
       return;
@@ -390,7 +397,10 @@ export function VoucherQrModal({
         if (!cancelled) setQrDataUrl(url);
       })
       .catch(() => {
-        if (!cancelled) setQrDataUrl(null);
+        if (!cancelled) {
+          setQrDataUrl(null);
+          setQrFailed(true);
+        }
       });
     return () => {
       cancelled = true;
@@ -438,6 +448,10 @@ export function VoucherQrModal({
                 height={208}
                 className="w-52 h-52 rounded-lg"
               />
+            ) : qrFailed ? (
+              <div className="w-52 h-24 rounded-lg bg-surface-container-low flex items-center justify-center px-3 text-xs text-on-surface-variant">
+                {refLabel || resolved.payload}
+              </div>
             ) : (
               <div className="w-52 h-52 rounded-lg bg-surface-container-low animate-pulse" />
             )}

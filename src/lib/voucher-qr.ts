@@ -1,14 +1,16 @@
 import { sanitizeExternalHttpUrl } from "./affiliate/deeplinks";
+import { redactCardPanStrings } from "./consensus-math";
 import type { TripBooking } from "./types";
 
 const SYNTHETIC_VOUCHER_PREFIX = "FACIE-VOUCHER:";
+const MAX_QR_PAYLOAD_LENGTH = 512;
 
 function extractBookingRef(
   booking: Pick<TripBooking, "pnr" | "bookingRef">
 ): string {
   const pnr = booking.pnr?.trim();
-  if (pnr) return pnr;
-  return booking.bookingRef?.trim() ?? "";
+  const raw = pnr || booking.bookingRef?.trim() || "";
+  return raw ? redactCardPanStrings(raw).slice(0, MAX_QR_PAYLOAD_LENGTH) : "";
 }
 
 /**
@@ -28,7 +30,8 @@ export function resolveVoucherQrPayload(
   const rawQr = booking.qrCodeData?.trim() ?? "";
   if (rawQr && !rawQr.toUpperCase().startsWith(SYNTHETIC_VOUCHER_PREFIX)) {
     const cleanUrl = sanitizeExternalHttpUrl(rawQr);
-    return { payload: cleanUrl ?? rawQr, copyValue: ref || rawQr, isUrl: Boolean(cleanUrl) };
+    const safeRaw = redactCardPanStrings(rawQr).slice(0, MAX_QR_PAYLOAD_LENGTH);
+    return { payload: cleanUrl ?? safeRaw, copyValue: ref || safeRaw, isUrl: Boolean(cleanUrl) };
   }
 
   const externalUrl = sanitizeExternalHttpUrl(booking.externalUrl);
@@ -40,7 +43,9 @@ export function resolveVoucherQrPayload(
     return { payload: ref, copyValue: ref, isUrl: false };
   }
 
-  const fallback = rawQr || `${booking.title} · ${booking.checkInLabel}`.trim();
+  const fallback = redactCardPanStrings(
+    rawQr || `${booking.title} · ${booking.checkInLabel}`.trim()
+  ).slice(0, MAX_QR_PAYLOAD_LENGTH);
   return { payload: fallback, copyValue: fallback, isUrl: false };
 }
 

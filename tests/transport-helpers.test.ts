@@ -362,6 +362,14 @@ describe("transport cross-tab sync and route legs", () => {
     expect(refOnly.payload).toBe("5801218463");
     expect(refOnly.isUrl).toBe(false);
 
+    const panRef = resolveVoucherQrPayload(
+      makeBooking({
+        bookingRef: "Card 4532 1234 5678 9012",
+        qrCodeData: "FACIE-VOUCHER:TEST",
+      })
+    );
+    expect(panRef.payload).not.toContain("4532 1234 5678 9012");
+
     expect(
       buildVoucherDownloadFilename({ title: "Danubius Hotel Arena", bookingRef: "5801218463" })
     ).toBe("facie-voucher-5801218463.png");
