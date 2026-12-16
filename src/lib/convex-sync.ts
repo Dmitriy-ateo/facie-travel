@@ -239,7 +239,15 @@ export const saveStayOptionRef = makeFunctionReference<
   "mutation",
   {
     tripId: string;
-    category?: "accommodation" | "flight" | "vehicle" | "activity" | "dining";
+    category?:
+      | "accommodation"
+      | "flight"
+      | "train"
+      | "bus"
+      | "vehicle"
+      | "transfer"
+      | "activity"
+      | "dining";
     title: string;
     provider?: string;
     status?: "proposed" | "confirmed";
@@ -261,6 +269,8 @@ export const saveStayOptionRef = makeFunctionReference<
     sourceType?: "ai_search" | "manual_search" | "custom_link";
     note?: string;
     bookingRef?: string;
+    pnr?: string;
+    metadata?: Record<string, string>;
     alsoLogExpense?: boolean;
   },
   string
@@ -331,11 +341,13 @@ export const updateBookingRef = makeFunctionReference<
     title?: string;
     provider?: string;
     bookingRef?: string;
+    pnr?: string;
     totalCost?: number;
     startDateIso?: string;
     endDateIso?: string;
     locationLabel?: string;
     freeCancellationUntilIso?: string;
+    metadata?: Record<string, string>;
   },
   boolean
 >("bookings:updateBooking");
@@ -837,6 +849,8 @@ export function syncSaveStayOptionToConvex(
       sourceType: input.sourceType,
       note: input.note,
       bookingRef: input.bookingRef,
+      pnr: input.pnr,
+      metadata: input.metadata,
       alsoLogExpense: input.alsoLogExpense,
     })
     .catch(() => undefined);

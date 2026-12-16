@@ -211,7 +211,10 @@ export default defineSchema({
     category: v.union(
       v.literal("accommodation"),
       v.literal("flight"),
+      v.literal("train"),
+      v.literal("bus"),
       v.literal("vehicle"),
+      v.literal("transfer"),
       v.literal("activity"),
       v.literal("dining")
     ),
@@ -265,7 +268,7 @@ export default defineSchema({
     ),
     priceCheckedAt: v.optional(v.number()),
     // Intentionally an empty object (no writer exists): documents "no untyped free-form data here".
-    metadata: v.optional(v.object({})),
+    metadata: v.optional(v.record(v.string(), v.string())),
     createdAt: v.number(),
   })
     .index("by_trip", ["tripId"])

@@ -352,7 +352,12 @@ function resolveBookingText(patch: BookingEditPatch, target: TripBooking) {
     title: trimmedOr(patch.title, 140, target.title, true),
     provider: trimmedOr(patch.provider, 80, target.provider),
     bookingRef: trimmedOr(patch.bookingRef, 48, target.bookingRef, true),
+    pnr:
+      patch.pnr !== undefined
+        ? trimmedOr(patch.pnr, 32, target.pnr ?? "", true) || undefined
+        : target.pnr,
     locationLabel: trimmedOr(patch.locationLabel, 160, target.locationLabel),
+    metadata: patch.metadata !== undefined ? patch.metadata : target.metadata,
   };
 }
 
@@ -396,7 +401,10 @@ export function applyBookingUpdate(
   if (!target || target.status === "cancelled") return trip;
 
   const groupSize = computePlannedGroupSize(trip);
-  const { title, provider, bookingRef, locationLabel } = resolveBookingText(patch, target);
+  const { title, provider, bookingRef, pnr, locationLabel, metadata } = resolveBookingText(
+    patch,
+    target
+  );
   const totalCost = resolveBookingCost(patch, target);
   const { startDateIso, endDateIso, checkInLabel, checkOutLabel, freeCancellationUntilIso } =
     resolveBookingDates(patch, target);
@@ -406,6 +414,7 @@ export function applyBookingUpdate(
     title,
     provider,
     bookingRef,
+    pnr,
     totalCost,
     perPersonCost: Math.round((totalCost / groupSize) * 100) / 100,
     startDateIso,
@@ -422,6 +431,7 @@ export function applyBookingUpdate(
         ? computeStayNights(startDateIso, endDateIso, target.nights ?? trip.nightsCount)
         : target.nights,
     qrCodeData: `FACIE-VOUCHER:${bookingRef}:${title.toUpperCase().slice(0, 16)}`,
+    metadata,
   };
 
   const costChanged = totalCost !== target.totalCost;

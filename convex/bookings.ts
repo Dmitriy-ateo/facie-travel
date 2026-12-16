@@ -45,6 +45,17 @@ function sanitizeAmenities(items: string[] | undefined): string[] | undefined {
     .slice(0, 10);
 }
 
+function sanitizeBookingMetadata(
+  raw: Record<string, string> | undefined
+): Record<string, string> | undefined {
+  if (!raw) return undefined;
+  const entries = Object.entries(raw)
+    .map(([k, val]) => [k.trim().slice(0, 40), redactCardPanStrings(val.trim()).slice(0, 160)] as const)
+    .filter(([k, val]) => Boolean(k) && Boolean(val))
+    .slice(0, 16);
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
 function applyTextPatchFields(
   patch: Record<string, unknown>,
   args: { title?: string; provider?: string; locationLabel?: string; propertyType?: string }
@@ -161,7 +172,15 @@ function resolveBookingPayload(params: {
   safeExternalUrl?: string;
   detectedLabel: string;
   args: {
-    category?: "accommodation" | "flight" | "vehicle" | "activity" | "dining";
+    category?:
+      | "accommodation"
+      | "flight"
+      | "train"
+      | "bus"
+      | "vehicle"
+      | "transfer"
+      | "activity"
+      | "dining";
     title: string;
     provider?: string;
     status?: "proposed" | "confirmed";
@@ -181,6 +200,8 @@ function resolveBookingPayload(params: {
     sourceType?: "ai_search" | "manual_search" | "custom_link";
     note?: string;
     bookingRef?: string;
+    pnr?: string;
+    metadata?: Record<string, string>;
   };
 }) {
   const { args, now } = params;
@@ -197,6 +218,9 @@ function resolveBookingPayload(params: {
   const cleanRef = args.bookingRef
     ? redactCardPanStrings(args.bookingRef.trim()).slice(0, 48)
     : undefined;
+  const cleanPnr = args.pnr
+    ? redactCardPanStrings(args.pnr.trim()).slice(0, 32)
+    : undefined;
 
   return {
     tripId: params.tripId,
@@ -204,6 +228,7 @@ function resolveBookingPayload(params: {
     title: cleanTitle,
     provider: redactCardPanStrings(args.provider?.trim() || params.detectedLabel).slice(0, 64),
     bookingRef: cleanRef,
+    pnr: cleanPnr,
     status,
     startAt,
     endAt,
@@ -216,6 +241,7 @@ function resolveBookingPayload(params: {
     qrCodeData: isConfirmed
       ? `FACIE-VOUCHER:${cleanRef || "CUSTOM"}:${cleanTitle.toUpperCase().slice(0, 16)}`
       : undefined,
+    metadata: sanitizeBookingMetadata(args.metadata),
     sourceType: args.sourceType ?? ("custom_link" as const),
     externalUrl: params.safeExternalUrl,
     imageUrl: sanitizeHttpUrl(args.imageUrl),
@@ -246,7 +272,10 @@ export const saveStayOption = appMutation({
       v.union(
         v.literal("accommodation"),
         v.literal("flight"),
+        v.literal("train"),
+        v.literal("bus"),
         v.literal("vehicle"),
+        v.literal("transfer"),
         v.literal("activity"),
         v.literal("dining")
       )
@@ -274,6 +303,8 @@ export const saveStayOption = appMutation({
     ),
     note: v.optional(v.string()),
     bookingRef: v.optional(v.string()),
+    pnr: v.optional(v.string()),
+    metadata: v.optional(v.record(v.string(), v.string())),
     alsoLogExpense: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
@@ -749,11 +780,13 @@ type BookingUpdateArgs = {
   title?: string;
   provider?: string;
   bookingRef?: string;
+  pnr?: string;
   totalCost?: number;
   startDateIso?: string;
   endDateIso?: string;
   locationLabel?: string;
   freeCancellationUntilIso?: string;
+  metadata?: Record<string, string>;
 };
 
 function buildBookingTextPatch(args: BookingUpdateArgs): Record<string, unknown> {
@@ -766,6 +799,7 @@ function buildBookingTextPatch(args: BookingUpdateArgs): Record<string, unknown>
   const optionalText: Array<[string | undefined, string, number]> = [
     [args.provider, "provider", 64],
     [args.bookingRef, "bookingRef", 48],
+    [args.pnr, "pnr", 32],
     [args.locationLabel, "locationLabel", 160],
   ];
   for (const [raw, key, max] of optionalText) {
@@ -801,6 +835,9 @@ function buildBookingUpdatePatch(
   if (args.freeCancellationUntilIso !== undefined) {
     patch.freeCancellationUntil = parseOptionalDateMs(args.freeCancellationUntilIso);
   }
+  if (args.metadata !== undefined) {
+    patch.metadata = sanitizeBookingMetadata(args.metadata);
+  }
   if ((patch.title || patch.bookingRef) && booking.bookingRef) {
     patch.qrCodeData = `FACIE-VOUCHER:${(patch.bookingRef as string | undefined) || booking.bookingRef}:${String(
       (patch.title as string | undefined) || booking.title
@@ -822,11 +859,13 @@ export const updateBooking = appMutation({
     title: v.optional(v.string()),
     provider: v.optional(v.string()),
     bookingRef: v.optional(v.string()),
+    pnr: v.optional(v.string()),
     totalCost: v.optional(v.number()),
     startDateIso: v.optional(v.string()),
     endDateIso: v.optional(v.string()),
     locationLabel: v.optional(v.string()),
     freeCancellationUntilIso: v.optional(v.string()),
+    metadata: v.optional(v.record(v.string(), v.string())),
   },
   handler: async (ctx, args) => {
     const { userId, membership } = await assertRoomAccess(ctx, args.tripId, {

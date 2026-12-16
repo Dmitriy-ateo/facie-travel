@@ -150,9 +150,11 @@ export interface TripBookingNote {
   createdAt: number;
 }
 
+export type TransportBookingCategory = "flight" | "train" | "bus" | "vehicle" | "transfer";
+
 export interface TripBooking {
   id: string;
-  category: "accommodation" | "flight" | "vehicle" | "activity" | "dining";
+  category: "accommodation" | TransportBookingCategory | "activity" | "dining";
   title: string;
   provider: string;
   bookingRef: string;
@@ -296,11 +298,13 @@ export interface BookingEditPatch {
   title?: string;
   provider?: string;
   bookingRef?: string;
+  pnr?: string;
   totalCost?: number;
   startDateIso?: string;
   endDateIso?: string;
   locationLabel?: string;
   freeCancellationUntilIso?: string;
+  metadata?: Record<string, string>;
 }
 
 /** Fields a member (or the AI, via confirmation card) may change on an expense. */

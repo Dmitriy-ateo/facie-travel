@@ -128,6 +128,7 @@ export interface ConvexRoomSnapshot {
     freeCancellationUntil?: number;
     affiliateDealId?: string;
     qrCodeData?: string;
+    metadata?: Record<string, string>;
     sourceType?: "ai_search" | "manual_search" | "custom_link";
     externalUrl?: string;
     imageUrl?: string;
@@ -368,6 +369,7 @@ function mapBookings(
       })),
       priceCheckedAt: b.priceCheckedAt,
       qrCodeData: b.qrCodeData,
+      metadata: b.metadata,
       linkedExpenseId: b.linkedExpenseId ? b.linkedExpenseId.slice(0, 64) : undefined,
     };
   });

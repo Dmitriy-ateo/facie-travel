@@ -37,6 +37,8 @@ export interface StayOptionInput {
   sourceType?: "ai_search" | "manual_search" | "custom_link";
   note?: string;
   bookingRef?: string;
+  pnr?: string;
+  metadata?: Record<string, string>;
   alsoLogExpense?: boolean;
 }
 
@@ -205,6 +207,28 @@ function resolveFreeCancelFields(iso: string | undefined) {
   };
 }
 
+function buildBookingActorFields(
+  isConfirmed: boolean,
+  actor: { userId: string; name: string },
+  input: StayOptionInput,
+  now: number
+) {
+  return {
+    bookingRef: input.bookingRef?.trim() || `SHORT-${String(now).slice(-4)}`,
+    pnr: input.pnr?.trim() || undefined,
+    paidByUserId: isConfirmed ? actor.userId : "",
+    paidByName: isConfirmed ? actor.name : "",
+    proposedByUserId: actor.userId,
+    proposedByName: actor.name,
+    upvoterIds: isConfirmed ? [] : [actor.userId],
+    downvoterIds: [] as string[],
+    notes: buildInitialBookingNotes(input.note, actor, now),
+    priceCheckedAt: now,
+    amenities: input.amenities,
+    metadata: input.metadata,
+  };
+}
+
 function buildBookingFromInput(
   trip: TripRoom,
   input: StayOptionInput,
@@ -225,7 +249,6 @@ function buildBookingFromInput(
     category: input.category ?? "accommodation",
     title: cleanTitle,
     provider: redactCardPanStrings(input.provider?.trim() || detected.label),
-    bookingRef: input.bookingRef?.trim() || `SHORT-${String(now).slice(-4)}`,
     status,
     checkInLabel: formatShortIsoLabel(input.startDateIso, trip.dateRangeLabel),
     checkOutLabel: input.endDateIso ? formatShortIsoLabel(input.endDateIso, "") : undefined,
@@ -235,8 +258,6 @@ function buildBookingFromInput(
     totalCost,
     perPersonCost: Math.round((totalCost / groupDivisor) * 100) / 100,
     currency: input.currency || trip.currency,
-    paidByUserId: isConfirmed ? actor.userId : "",
-    paidByName: isConfirmed ? actor.name : "",
     ...freeCancel,
     affiliateDealId: input.affiliateDealId,
     externalUrl: safeUrl,
@@ -247,13 +268,7 @@ function buildBookingFromInput(
     guestCapacity: input.guestCapacity ?? groupDivisor,
     propertyType: input.propertyType,
     sourceType: input.sourceType ?? "custom_link",
-    proposedByUserId: actor.userId,
-    proposedByName: actor.name,
-    upvoterIds: isConfirmed ? [] : [actor.userId],
-    downvoterIds: [],
-    notes: buildInitialBookingNotes(input.note, actor, now),
-    priceCheckedAt: now,
-    amenities: input.amenities,
+    ...buildBookingActorFields(isConfirmed, actor, input, now),
   };
 }
 
