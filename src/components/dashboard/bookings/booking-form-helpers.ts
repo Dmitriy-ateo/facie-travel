@@ -12,6 +12,12 @@ export interface BookingDraft {
   locationLabel: string;
   startDateIso: string;
   endDateIso: string;
+  freeCancellationUntilIso: string;
+}
+
+function resolveSeedProvider(booking: TripBooking | null | undefined): string {
+  if (!booking || booking.provider === "Direct Reservation") return "";
+  return booking.provider;
 }
 
 export function seedBookingDraft(
@@ -22,15 +28,13 @@ export function seedBookingDraft(
   return {
     title: booking?.title ?? "",
     category: booking?.category ?? "activity",
-    provider:
-      booking && booking.provider !== "Direct Reservation"
-        ? booking.provider
-        : "",
+    provider: resolveSeedProvider(booking),
     bookingRef: booking?.bookingRef ?? "",
     totalCost: booking ? String(booking.totalCost) : "120",
     locationLabel: booking?.locationLabel ?? "",
     startDateIso: booking?.startDateIso || defaultCheckIn || "",
     endDateIso: booking?.endDateIso || defaultCheckOut || "",
+    freeCancellationUntilIso: booking?.freeCancellationUntilIso || "",
   };
 }
 
@@ -56,8 +60,9 @@ export interface BuildBookingContext {
   validEnd?: string;
 }
 
-function buildDateFields(ctx: BuildBookingContext) {
+function buildDateFields(ctx: BuildBookingContext, freeCancelRaw: string) {
   const { booking, validStart, validEnd, defaultDateLabel } = ctx;
+  const validFreeCancel = ISO_DATE_RE.test(freeCancelRaw) ? freeCancelRaw : undefined;
   return {
     startDateIso: validStart ?? booking?.startDateIso,
     endDateIso: validEnd ?? booking?.endDateIso,
@@ -67,6 +72,8 @@ function buildDateFields(ctx: BuildBookingContext) {
     checkOutLabel: validEnd
       ? formatShortIsoLabel(validEnd, "")
       : (booking?.checkOutLabel ?? undefined),
+    freeCancellationUntilIso: validFreeCancel,
+    freeCancellationUntil: validFreeCancel ? formatShortIsoLabel(validFreeCancel, "") : undefined,
   };
 }
 
@@ -106,7 +113,7 @@ export function buildBookingFromDraft(draft: BookingDraft, ctx: BuildBookingCont
     category: booking?.category ?? draft.category,
     ...buildTextFields(draft, booking),
     status: booking?.status ?? "confirmed",
-    ...buildDateFields(ctx),
+    ...buildDateFields(ctx, draft.freeCancellationUntilIso),
     locationLabel: draft.locationLabel.trim() || booking?.locationLabel || ctx.defaultLocation,
     totalCost: cost,
     perPersonCost: perPerson,

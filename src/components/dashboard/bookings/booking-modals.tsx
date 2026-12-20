@@ -61,6 +61,76 @@ function BookingFormFooter({
   );
 }
 
+function BookingDateFields({
+  startDateIso,
+  endDateIso,
+  freeCancellationUntilIso,
+  dateError,
+  onStartChange,
+  onEndChange,
+  onFreeCancelChange,
+}: {
+  startDateIso: string;
+  endDateIso: string;
+  freeCancellationUntilIso: string;
+  dateError: string | null;
+  onStartChange: (val: string) => void;
+  onEndChange: (val: string) => void;
+  onFreeCancelChange: (val: string) => void;
+}) {
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="text-xs font-semibold text-on-surface block mb-1">
+            Start Date
+          </label>
+          <input
+            type="date"
+            value={startDateIso}
+            onChange={(e) => onStartChange(e.target.value)}
+            className="w-full px-3 py-2 rounded-lg border border-border-stone bg-surface-container-low/50 text-sm tabular-nums"
+          />
+        </div>
+        <div>
+          <label className="text-xs font-semibold text-on-surface block mb-1">
+            End Date
+          </label>
+          <input
+            type="date"
+            value={endDateIso}
+            min={startDateIso || undefined}
+            onChange={(e) => onEndChange(e.target.value)}
+            className="w-full px-3 py-2 rounded-lg border border-border-stone bg-surface-container-low/50 text-sm tabular-nums"
+          />
+        </div>
+      </div>
+      {dateError && (
+        <p role="alert" className="text-[11px] font-semibold text-error -mt-1.5">
+          {dateError}
+        </p>
+      )}
+      <div>
+        <label
+          htmlFor="booking-refund-deadline"
+          className="text-xs font-semibold text-on-surface block mb-1"
+        >
+          Free Cancellation / Refund Deadline{" "}
+          <span className="font-normal text-on-surface-variant">(optional)</span>
+        </label>
+        <input
+          id="booking-refund-deadline"
+          type="date"
+          value={freeCancellationUntilIso}
+          max={startDateIso || undefined}
+          onChange={(e) => onFreeCancelChange(e.target.value)}
+          className="w-full px-3 py-2 rounded-lg border border-border-stone bg-surface-container-low/50 text-sm tabular-nums"
+        />
+      </div>
+    </>
+  );
+}
+
 export function AddBookingModal({
   open,
   onClose,
@@ -83,6 +153,7 @@ export function AddBookingModal({
   const [locationLabel, setLocationLabel] = useState("");
   const [startDateIso, setStartDateIso] = useState("");
   const [endDateIso, setEndDateIso] = useState("");
+  const [freeCancellationUntilIso, setFreeCancellationUntilIso] = useState("");
   const [alsoLogExpense, setAlsoLogExpense] = useState(true);
 
   // Re-seed from the (possibly different) target each time the modal opens, so a
@@ -98,6 +169,7 @@ export function AddBookingModal({
     setLocationLabel(seed.locationLabel);
     setStartDateIso(seed.startDateIso);
     setEndDateIso(seed.endDateIso);
+    setFreeCancellationUntilIso(seed.freeCancellationUntilIso);
     setAlsoLogExpense(true);
   }, [open, booking, defaultCheckIn, defaultCheckOut]);
 
@@ -120,6 +192,7 @@ export function AddBookingModal({
         locationLabel,
         startDateIso,
         endDateIso,
+        freeCancellationUntilIso,
       },
       {
         booking,
@@ -224,39 +297,15 @@ export function AddBookingModal({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-xs font-semibold text-on-surface block mb-1">
-              Start Date
-            </label>
-            <input
-              type="date"
-              value={startDateIso}
-              onChange={(e) => setStartDateIso(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-border-stone bg-surface-container-low/50 text-sm tabular-nums"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-on-surface block mb-1">
-              End Date
-            </label>
-            <input
-              type="date"
-              value={endDateIso}
-              min={startDateIso || undefined}
-              onChange={(e) => setEndDateIso(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-border-stone bg-surface-container-low/50 text-sm tabular-nums"
-            />
-          </div>
-        </div>
-        {dateError && (
-          <p
-            role="alert"
-            className="text-[11px] font-semibold text-error -mt-1.5"
-          >
-            {dateError}
-          </p>
-        )}
+        <BookingDateFields
+          startDateIso={startDateIso}
+          endDateIso={endDateIso}
+          freeCancellationUntilIso={freeCancellationUntilIso}
+          dateError={dateError}
+          onStartChange={setStartDateIso}
+          onEndChange={setEndDateIso}
+          onFreeCancelChange={setFreeCancellationUntilIso}
+        />
 
         <div>
           <label className="text-xs font-semibold text-on-surface block mb-1">

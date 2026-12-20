@@ -32,6 +32,7 @@ export function buildBookingEditPatch(booking: TripBooking) {
     startDateIso: booking.startDateIso,
     endDateIso: booking.endDateIso,
     locationLabel: booking.locationLabel,
+    freeCancellationUntilIso: booking.freeCancellationUntilIso ?? "",
   };
 }
 

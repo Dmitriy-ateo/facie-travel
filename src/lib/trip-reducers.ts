@@ -393,8 +393,12 @@ function resolveBookingDates(patch: BookingEditPatch, target: TripBooking) {
     checkOutLabel = endDateIso ? formatShortIsoLabel(endDateIso, "") : undefined;
   }
   let freeCancellationUntilIso = target.freeCancellationUntilIso;
-  if (patch.freeCancellationUntilIso !== undefined && isValidIsoDate(patch.freeCancellationUntilIso)) {
-    freeCancellationUntilIso = patch.freeCancellationUntilIso;
+  if (patch.freeCancellationUntilIso !== undefined) {
+    if (patch.freeCancellationUntilIso === "") {
+      freeCancellationUntilIso = undefined;
+    } else if (isValidIsoDate(patch.freeCancellationUntilIso)) {
+      freeCancellationUntilIso = patch.freeCancellationUntilIso;
+    }
   }
   return { startDateIso, endDateIso, checkInLabel, checkOutLabel, freeCancellationUntilIso };
 }
@@ -438,7 +442,9 @@ export function applyBookingUpdate(
     freeCancellationUntilIso,
     freeCancellationUntil: freeCancellationUntilIso
       ? formatShortIsoLabel(freeCancellationUntilIso, target.freeCancellationUntil ?? "")
-      : target.freeCancellationUntil,
+      : patch.freeCancellationUntilIso === ""
+        ? undefined
+        : target.freeCancellationUntil,
     nights:
       patch.startDateIso !== undefined || patch.endDateIso !== undefined
         ? computeStayNights(startDateIso, endDateIso, target.nights ?? trip.nightsCount)

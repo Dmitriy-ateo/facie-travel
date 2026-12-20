@@ -163,4 +163,29 @@ describe("applyBookingCreation ledger linkage", () => {
     const noLedger = applyBookingCreation(baseTrip, makeBooking(), false, 4243);
     expect(noLedger.bookings.find((b) => b.id === "bk_test")?.linkedExpenseId).toBeUndefined();
   });
+
+  it("sets and clears freeCancellationUntilIso when editing a reservation", () => {
+    const withBooking = applyBookingCreation(baseTrip, makeBooking(), false, 5000);
+    const withDeadline = applyBookingUpdate(
+      withBooking,
+      "bk_test",
+      { freeCancellationUntilIso: "2026-12-20" },
+      { userId: "u_org", name: "Organizer" },
+      5001
+    );
+    const updated = withDeadline.bookings.find((b) => b.id === "bk_test");
+    expect(updated?.freeCancellationUntilIso).toBe("2026-12-20");
+    expect(updated?.freeCancellationUntil).toBe("Dec 20");
+
+    const cleared = applyBookingUpdate(
+      withDeadline,
+      "bk_test",
+      { freeCancellationUntilIso: "" },
+      { userId: "u_org", name: "Organizer" },
+      5002
+    );
+    const afterClear = cleared.bookings.find((b) => b.id === "bk_test");
+    expect(afterClear?.freeCancellationUntilIso).toBeUndefined();
+    expect(afterClear?.freeCancellationUntil).toBeUndefined();
+  });
 });
