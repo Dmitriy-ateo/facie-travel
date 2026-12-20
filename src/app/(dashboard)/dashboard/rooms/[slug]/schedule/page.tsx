@@ -21,6 +21,7 @@ import { RescheduleTripModal } from "@/components/dashboard/schedule/reschedule-
 import { ScheduleActivityModal } from "@/components/dashboard/schedule/schedule-activity-modal";
 import { ScheduleDayCard } from "@/components/dashboard/schedule/schedule-day-card";
 import { ScheduleOverviewTimeline } from "@/components/dashboard/schedule/schedule-overview-timeline";
+import { SchedulePrintView } from "@/components/dashboard/schedule/schedule-print-view";
 import { useDismissibleMenu } from "@/components/dashboard/schedule/use-dismissible-menu";
 import { downloadTripIcs } from "@/lib/client-download";
 import {
@@ -75,7 +76,8 @@ function ScheduleExportMenu({
             type="button"
             onClick={() => {
               setOpen(false);
-              window.print();
+              // Let the export dropdown unmount cleanly before print preview captures.
+              window.setTimeout(() => window.print(), 60);
             }}
             className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-surface-sandstone/70 text-xs font-semibold text-on-surface flex items-center gap-2 transition-colors"
           >
@@ -513,7 +515,8 @@ export default function RoomSchedulePage() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <>
+      <div className="flex flex-col gap-5 print:hidden">
       <ScheduleHeader
         trip={trip}
         dayCount={days.length}
@@ -603,6 +606,16 @@ export default function RoomSchedulePage() {
           {toast}
         </div>
       )}
-    </div>
+      </div>
+
+      <SchedulePrintView
+        trip={trip}
+        days={days}
+        ideasDay={ideasDay}
+        anchorsByDay={anchorsByDay}
+        timezoneLabel={timezoneLabel}
+        totalScheduledStops={totalScheduledStops}
+      />
+    </>
   );
 }

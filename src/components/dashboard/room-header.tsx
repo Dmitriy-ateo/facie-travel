@@ -107,7 +107,7 @@ export function RoomHeader({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-surface-container-lowest border-b border-outline-variant">
+    <header className="sticky top-0 z-40 print:hidden bg-surface-container-lowest border-b border-outline-variant">
       {/* Tier 1: Room Wayfinding & Contextual Actions */}
       <div className="h-14 w-full px-4 sm:px-8 flex items-center justify-between gap-3 border-b border-outline-variant/60">
         <div className="flex items-center gap-1.5 min-w-0">

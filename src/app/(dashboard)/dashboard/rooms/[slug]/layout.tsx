@@ -77,10 +77,10 @@ export default function TripRoomLayout({ children }: { children: ReactNode }) {
       />
 
       {/* Main 12-Column Split Workspace + Persistent Right Rail */}
-      <main className="w-full px-4 sm:px-8 py-6 bg-background flex-1">
-        <div className="max-w-[1440px] mx-auto grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <main className="w-full px-4 sm:px-8 py-6 print:p-0 bg-background print:bg-white flex-1">
+        <div className="max-w-[1440px] mx-auto grid grid-cols-1 xl:grid-cols-12 print:block gap-6 items-start">
           <div className="xl:col-span-8 min-w-0 flex flex-col gap-6">{children}</div>
-          <div className="hidden xl:block xl:col-span-4 min-w-0 xl:sticky xl:top-28">
+          <div className="hidden xl:block print:hidden xl:col-span-4 min-w-0 xl:sticky xl:top-28">
             <RoomRightRail trip={trip} variant={activeTab.key} />
           </div>
         </div>
@@ -88,7 +88,7 @@ export default function TripRoomLayout({ children }: { children: ReactNode }) {
 
       {/* Mobile Co-Organizer Sheet */}
       {mobileChatOpen && (
-        <div className="xl:hidden fixed inset-0 z-50 flex flex-col justify-end">
+        <div className="xl:hidden print:hidden fixed inset-0 z-50 flex flex-col justify-end">
           <div
             className="fixed inset-0 bg-on-surface/40 backdrop-blur-xs"
             onClick={() => setMobileChatOpen(false)}

@@ -144,7 +144,7 @@ function DesktopSidebar({
   const tNav = useTranslations("nav");
   return (
     <aside
-      className={`hidden lg:flex fixed left-0 top-0 h-screen bg-surface-container-lowest border-r border-outline-variant z-50 flex-col justify-between transition-all duration-300 motion-reduce:transition-none ${
+      className={`hidden lg:flex print:hidden fixed left-0 top-0 h-screen bg-surface-container-lowest border-r border-outline-variant z-50 flex-col justify-between transition-all duration-300 motion-reduce:transition-none ${
         collapsed ? "w-[76px] px-3 py-4" : "w-64 p-4"
       }`}
     >
@@ -309,7 +309,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
       {/* Mobile Slide-Over Drawer */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-50 lg:hidden print:hidden flex">
           <div
             className="fixed inset-0 bg-on-surface/40 backdrop-blur-xs"
             onClick={() => setDrawerOpen(false)}
@@ -367,12 +367,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
       {/* Main Content Shell */}
       <div
-        className={`min-h-screen flex-1 flex flex-col w-full bg-background pb-16 lg:pb-0 transition-all duration-300 motion-reduce:transition-none ${
+        className={`min-h-screen print:min-h-0 flex-1 flex flex-col w-full bg-background print:bg-white pb-16 lg:pb-0 print:pb-0 print:pl-0 transition-all duration-300 motion-reduce:transition-none ${
           collapsed ? "lg:pl-[76px]" : "lg:pl-64"
         }`}
       >
         {!isInRoom && (
-          <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur-xl border-b border-border-stone/50">
+          <header className="sticky top-0 z-40 print:hidden bg-surface/90 backdrop-blur-xl border-b border-border-stone/50">
             <div className="h-14 w-full px-4 sm:px-8 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 flex-1 min-w-0">
                 <button
@@ -405,7 +405,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         {/* Mobile Bottom Navigation */}
         <nav
           aria-label="Mobile quick navigation"
-          className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface-container-lowest/95 backdrop-blur-md border-t border-border-stone px-2 py-1.5 flex items-center justify-around"
+          className="lg:hidden print:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface-container-lowest/95 backdrop-blur-md border-t border-border-stone px-2 py-1.5 flex items-center justify-around"
         >
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
