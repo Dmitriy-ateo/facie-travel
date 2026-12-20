@@ -211,8 +211,11 @@ export function pickTripNextStep(
       message: `Waiting on ${missingCount} ${missingCount === 1 ? "friend" : "friends"} to join`,
     };
   }
-  if (trip.bookings.length > 0) {
-    return { kind: "bookings", count: trip.bookings.length };
+  const confirmedBookingsCount = trip.bookings.filter(
+    (b) => b.status === "confirmed" || b.status === "locked"
+  ).length;
+  if (confirmedBookingsCount > 0) {
+    return { kind: "bookings", count: confirmedBookingsCount };
   }
   if (trip.itinerary.length > 0) {
     const dayWord = trip.itinerary.length === 1 ? "day" : "days";

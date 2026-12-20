@@ -126,6 +126,7 @@
     "copyInvite": "Copy invite",
     "votesCount": "{count, plural, one {# vote} other {# votes}}",
     "bookedBadge": "Booked",
+    "transportBadge": "Transport",
     "itineraryReadyOffline": "{count, plural, one {#-day} other {#-day}} itinerary ready offline",
     "everyoneAlignedStep": "Everyone's aligned — open the room to lock dates & stays"
   },

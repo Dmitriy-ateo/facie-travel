@@ -7,14 +7,14 @@ import {
   Bell,
   CalendarDays,
   Check,
-  Home,
   Link2,
   MoreHorizontal,
-  PlaneTakeoff,
   Sparkles,
   Trash2,
   UserPlus,
 } from "lucide-react";
+import { BookingCategoryIconTile } from "@/components/dashboard/booking-category-icon";
+import { isTransportCategory } from "@/lib/transport-helpers";
 import type { TripNextStep } from "@/lib/trip-card-display";
 import type { TripBooking } from "@/lib/types";
 
@@ -185,27 +185,33 @@ export function TripNextStepSection({
   }
 
   if (nextStep.kind === "bookings") {
+    const confirmedBookings = bookings.filter(
+      (b) => b.status === "confirmed" || b.status === "locked"
+    );
     return (
       <div className="flex flex-col gap-2">
-        {bookings.slice(0, 2).map((bk) => (
-          <div
-            key={bk.id}
-            className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-surface-container-low border border-border-stone/40"
-          >
-            <div className="w-7 h-7 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
-              {bk.category === "flight" ? (
-                <PlaneTakeoff className="w-3.5 h-3.5" />
-              ) : (
-                <Home className="w-3.5 h-3.5" />
-              )}
+        {confirmedBookings.slice(0, 2).map((bk) => {
+          const isTransport = isTransportCategory(bk.category);
+          return (
+            <div
+              key={bk.id}
+              className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/60"
+            >
+              <BookingCategoryIconTile category={bk.category} size="sm" />
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-semibold text-on-surface truncate">{bk.title}</div>
+                <div className="text-[11px] text-on-surface-variant truncate">{bk.checkInLabel}</div>
+              </div>
+              <span
+                className={`text-[11px] font-semibold shrink-0 ${
+                  isTransport ? "text-primary" : "text-secondary"
+                }`}
+              >
+                {isTransport ? t("transportBadge") : t("bookedBadge")}
+              </span>
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-semibold text-on-surface truncate">{bk.title}</div>
-              <div className="text-[11px] text-on-surface-variant truncate">{bk.checkInLabel}</div>
-            </div>
-            <span className="text-[11px] font-semibold text-secondary shrink-0">{t("bookedBadge")}</span>
-          </div>
-        ))}
+          );
+        })}
       </div>
     );
   }

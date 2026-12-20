@@ -126,6 +126,7 @@
     "copyInvite": "Скопіювати",
     "votesCount": "{count, plural, one {# голос} few {# голоси} many {# голосів} other {# голосів}}",
     "bookedBadge": "Заброньовано",
+    "transportBadge": "Транспорт",
     "itineraryReadyOffline": "Маршрут на {count, plural, one {# день} few {# дні} many {# днів} other {# днів}} готовий офлайн",
     "everyoneAlignedStep": "Усі узгодилися — відкрийте кімнату, щоб закріпити дати й житло"
   },

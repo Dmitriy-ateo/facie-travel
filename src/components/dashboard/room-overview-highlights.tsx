@@ -2,35 +2,11 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import {
-  ArrowRight,
-  Bus,
-  Car,
-  Home,
-  Navigation,
-  PlaneTakeoff,
-  Route,
-  Ticket,
-  TrainFront,
-  Utensils,
-  Vote,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, Route, Vote, Zap } from "lucide-react";
+import { BookingCategoryIconTile } from "@/components/dashboard/booking-category-icon";
 import { buildDestinationShortlist } from "@/lib/room-overview-guide";
 import { isTransportCategory } from "@/lib/transport-helpers";
-import type { TripBooking, TripRoom } from "@/lib/types";
-
-const BOOKING_CATEGORY_ICON: Record<TripBooking["category"], LucideIcon> = {
-  accommodation: Home,
-  flight: PlaneTakeoff,
-  train: TrainFront,
-  bus: Bus,
-  vehicle: Car,
-  transfer: Navigation,
-  activity: Ticket,
-  dining: Utensils,
-};
+import type { TripRoom } from "@/lib/types";
 
 export function RoomHighlightsSection({ trip, basePath }: { trip: TripRoom; basePath: string }) {
   const t = useTranslations("overview");
@@ -137,7 +113,6 @@ export function RoomHighlightsSection({ trip, basePath }: { trip: TripRoom; base
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {confirmedBookings.slice(0, 4).map((bk) => {
-              const Icon = BOOKING_CATEGORY_ICON[bk.category] ?? Home;
               const isTransport = isTransportCategory(bk.category);
               return (
                 <Link
@@ -145,15 +120,7 @@ export function RoomHighlightsSection({ trip, basePath }: { trip: TripRoom; base
                   href={`${basePath}/${isTransport ? "transport" : "bookings"}`}
                   className="flex items-center gap-2.5 p-3 rounded-xl bg-surface-container-low border border-outline-variant/60 hover:border-primary/50 transition-colors"
                 >
-                  <div
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                      isTransport
-                        ? "bg-surface-container-high text-primary"
-                        : "bg-secondary-container text-on-secondary-container"
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" aria-hidden="true" />
-                  </div>
+                  <BookingCategoryIconTile category={bk.category} size="md" />
                   <div className="min-w-0 flex-1">
                     <div className="text-xs font-semibold text-on-surface truncate">{bk.title}</div>
                     <div className="text-[11px] text-on-surface-variant truncate">
