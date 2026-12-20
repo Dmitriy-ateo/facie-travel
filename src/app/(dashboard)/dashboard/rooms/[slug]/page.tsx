@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
+import { SharedExpensesOverviewCard } from "@/components/dashboard/expenses/shared-expenses-overview-card";
 import { RoomHighlightsSection } from "@/components/dashboard/room-overview-highlights";
 import {
   RoomGuidedChecklist,
@@ -60,6 +61,13 @@ export default function RoomOverviewPage() {
       />
 
       <RoomHighlightsSection trip={trip} basePath={basePath} />
+
+      <SharedExpensesOverviewCard
+        trip={trip}
+        basePath={basePath}
+        currentUserId={currentUser.userId}
+        currentUserName={currentUser.name}
+      />
     </div>
   );
 }

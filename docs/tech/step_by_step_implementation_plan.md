@@ -33,11 +33,12 @@
 
 | Tab / Route | Core User Goal | Detailed Tab Spec |
 | :--- | :--- | :--- |
-| **Overview** (`/rooms/[slug]`) | Check group readiness, resolve next actions, inspect **Shared Expenses**, and chat with `@facie`. | [rooms/overview.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/pages/dashboard/rooms/overview.md) |
+| **Overview** (`/rooms/[slug]`) | Check group readiness, resolve next actions, preview **Shared Expenses**, and chat with `@facie`. | [rooms/overview.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/pages/dashboard/rooms/overview.md) |
 | **Participants** (`/participants`) | Track joined crew vs pending slots, view availability/vibes, and vote/lock consensus polls. | [rooms/participants.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/pages/dashboard/rooms/participants.md) |
 | **Transport** (`/transport`) | Coordinate arrival/departure hubs, transit legs, and feed anchors to Schedule & Bookings Map. | [rooms/transport.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/pages/dashboard/rooms/transport.md) |
 | **Schedule** (`/schedule`) | Plan day-by-day on a vertical Days Spine + Hourly Timeline (`08:00–22:00`), export `.ics`/Maps. | [rooms/schedule.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/pages/dashboard/rooms/schedule.md) |
 | **Bookings** (`/bookings`) | Filter fit-scored stays on a trip context map, compare finalists, book **Facie Stays** (SSO + CUG). | [rooms/bookings.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/pages/dashboard/rooms/bookings.md) |
+| **Expenses** (`/expenses`) | Full non-custodial ledger, balances by traveler, two-phase settlements, add expense modal, and chronological expense log. | [rooms/expenses.md](file:///Users/dmitrijkabakov/Work/ThirdParty/ReactApp/Facie%20Planner/docs/tech/pages/dashboard/rooms/expenses.md) |
 
 ---
 
@@ -46,7 +47,7 @@
 ### Completed Baseline (Live on `facie.name` / `facie.to`)
 - **Platform, Auth & Cross-Device Sync:** Next.js 15 PWA + Convex `aws-eu-west-1` + Email OTP; canonical `users._id` normalization (`convex/auth.ts`) so desktop and mobile logins share identical trips, plus Settings name propagation across rooms (`convex/users.ts`, `convex/trips.ts`).
 - **Stays Whitelabel, CUG & SSO:** Production `LITEAPI_API_KEY` + Nuitée Whitelabel (`https://stays.facie.name/`) with `createWhitelabelSsoUrl` External Auth magic-login handoff, CUG rate isolation (`AGENTS.md`), and `<ExtraServicesStrip />` (**Simbye** eSIM + **Klook**).
-- **Schedule Vertical Timeline (Slice 1) & Unified Shared Expenses:** Vertical Overview Spine + Hourly Day Detail (`08:00–22:00`) on Schedule; unified **Shared Expenses** right rail (`RoomRightRail`) across all 5 room tabs.
+- **Schedule Vertical Timeline (Slice 1) & Dedicated Expenses Tab:** Vertical Overview Spine + Hourly Day Detail (`08:00–22:00`) on Schedule; dedicated 6th **Expenses** tab (`/expenses`) + compact Overview summary card, leaving the persistent right rail (`RoomRightRail`) strictly for **Trip Chat & `@facie`**.
 - **EU Legal & GDPR:** `/imprint`, `/terms`, `/privacy` (covering affiliate networks, CUG, and SSO), `<CookieConsentManager />`, GDPR JSON Export & Account Deletion, and 119 unit tests (16 test files).
 
 ### Active Sprint (Next)

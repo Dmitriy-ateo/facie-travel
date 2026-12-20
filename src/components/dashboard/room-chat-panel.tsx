@@ -286,7 +286,7 @@ export function RoomChatPanel({
       className={`bg-surface-container-lowest flex flex-col overflow-hidden ${
         isInbox
           ? "h-full"
-          : "rounded-2xl border border-outline-variant h-[460px] xl:h-auto xl:flex-1 xl:min-h-[260px] xl:max-h-[560px]"
+          : "rounded-2xl border border-outline-variant h-[460px] xl:h-[calc(100dvh-8.25rem)]"
       }`}
     >
       <div className="px-4 py-3.5 bg-surface-container-lowest border-b border-outline-variant/70 flex items-center justify-between gap-2 shrink-0">

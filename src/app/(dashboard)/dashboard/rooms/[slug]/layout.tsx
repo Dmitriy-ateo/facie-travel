@@ -54,6 +54,7 @@ export default function TripRoomLayout({ children }: { children: ReactNode }) {
     { href: `${basePath}/transport`, label: tNav("transport"), key: "transport" },
     { href: `${basePath}/schedule`, label: tNav("schedule"), key: "schedule" },
     { href: `${basePath}/bookings`, label: tNav("bookings"), key: "bookings" },
+    { href: `${basePath}/expenses`, label: tNav("expenses"), key: "expenses" },
   ];
 
   const activeTab =
@@ -96,7 +97,7 @@ export default function TripRoomLayout({ children }: { children: ReactNode }) {
             <div className="flex items-center justify-between mb-3">
               <span className="font-display text-sm font-bold flex items-center gap-1.5">
                 <MessageCircle className="w-4 h-4 text-primary" />
-                {tNav("coOrganizerLedger")}
+                {tNav("coOrganizerChat")}
               </span>
               <button
                 type="button"

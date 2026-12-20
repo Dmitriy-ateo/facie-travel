@@ -14,6 +14,7 @@ import {
   PlaneTakeoff,
   Receipt,
   Users,
+  Wallet,
 } from "lucide-react";
 import {
   NotificationsButton,
@@ -24,7 +25,13 @@ import { buildShortInviteUrl, getTripInviteCode } from "@/lib/short-code";
 import { isActiveTransportBooking, isNonTransportBooking } from "@/lib/transport-helpers";
 import type { TripRoom } from "@/lib/types";
 
-export type RoomTabKey = "overview" | "participants" | "transport" | "schedule" | "bookings";
+export type RoomTabKey =
+  | "overview"
+  | "participants"
+  | "transport"
+  | "schedule"
+  | "bookings"
+  | "expenses";
 
 export interface RoomTabItem {
   key: RoomTabKey;
@@ -38,6 +45,7 @@ const TAB_ICONS: Record<RoomTabKey, typeof LayoutGrid> = {
   transport: PlaneTakeoff,
   schedule: CalendarDays,
   bookings: Receipt,
+  expenses: Wallet,
 };
 
 function getTabBadge(key: RoomTabKey, trip: TripRoom): string | null {
@@ -55,6 +63,9 @@ function getTabBadge(key: RoomTabKey, trip: TripRoom): string | null {
   if (key === "bookings") {
     const count = trip.bookings.filter(isNonTransportBooking).length;
     return count > 0 ? String(count) : null;
+  }
+  if (key === "expenses") {
+    return trip.expenses.length > 0 ? String(trip.expenses.length) : null;
   }
   return null;
 }

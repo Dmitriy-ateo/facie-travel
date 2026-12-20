@@ -20,7 +20,7 @@ Primary command center inside a trip room combining group readiness, consensus s
 
 ## Current Production State
 
-- `RoomRightRail` renders the exact unified **Shared Expenses** card across **all 5 tabs** (`overview`, `participants`, `transport`, `schedule`, `bookings`), displaying traveler balances, `"You"` badge, clean `"Settled"` state, and `<SettlementModal />` (`pending -> pending_confirmation -> confirmed_received`).
+- Compact **Shared Expenses** summary card appears on Overview below Planned Route (linking to the dedicated `/expenses` tab). The right rail (`RoomRightRail`) is dedicated exclusively to **Trip Chat** across all 6 room tabs (`overview`, `participants`, `transport`, `schedule`, `bookings`, `expenses`).
 - Organizer/self display names auto-heal from `users.name` via `listMyTrips` and `getRoomSnapshot` (`convex/trips.ts`).
 - `budgetMaxPrivate` masked server-side (`maskParticipantBudgets`) so Overview never reveals who set the floor cap.
 
