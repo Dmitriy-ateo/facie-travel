@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowRight } from "lucide-react";
@@ -21,7 +22,10 @@ export function SharedExpensesOverviewCard({
   const t = useTranslations("expenses");
   const effectiveUserId =
     trip.participants.find((p) => p.budgetVisibility === "self")?.userId ?? currentUserId;
-  const summary = computeTripLedgerSummary(trip, effectiveUserId, currentUserName);
+  const summary = useMemo(
+    () => computeTripLedgerSummary(trip, effectiveUserId, currentUserName),
+    [trip, effectiveUserId, currentUserName]
+  );
 
   const myNet = summary.myBalance?.netBalance ?? 0;
   const mySettled = Math.abs(myNet) < 0.005;

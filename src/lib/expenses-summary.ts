@@ -74,12 +74,28 @@ export function computeTripLedgerSummary(
       )
       .map((s) => [s.pairKey, s.payLinkSlug])
   );
-  const transfers = simplifyDebts(
+  const participantMap = new Map<string, ParticipantDisplayInfo>();
+  for (const p of trip.participants) {
+    const resolved = resolveMemberDisplayName(p.userId, p.name, effectiveUserId, currentUserName);
+    participantMap.set(p.userId, {
+      userId: p.userId,
+      name: resolved.name,
+      initials: resolved.initials || p.initials,
+      departed: Boolean(p.leftAt),
+    });
+  }
+
+  const rawTransfers = simplifyDebts(
     grossBalances,
     trip.currency,
     existingStatusMap,
     existingSlugsMap
   );
+  const transfers = rawTransfers.map((tr) => ({
+    ...tr,
+    fromName: participantMap.get(tr.fromUserId)?.name ?? tr.fromName,
+    toName: participantMap.get(tr.toUserId)?.name ?? tr.toName,
+  }));
 
   const totalCommitted = trip.expenses
     .filter((e) => e.status !== "disputed")
@@ -96,17 +112,6 @@ export function computeTripLedgerSummary(
     displayBalances.every((b) => Math.abs(b.netBalance) < 0.005) &&
     pendingTransferCount === 0;
 
-  const participantMap = new Map<string, ParticipantDisplayInfo>();
-  for (const p of trip.participants) {
-    const resolved = resolveMemberDisplayName(p.userId, p.name, effectiveUserId, currentUserName);
-    participantMap.set(p.userId, {
-      userId: p.userId,
-      name: resolved.name,
-      initials: resolved.initials || p.initials,
-      departed: Boolean(p.leftAt),
-    });
-  }
-
   return {
     grossBalances,
     displayBalances,
@@ -121,9 +126,9 @@ export function computeTripLedgerSummary(
   };
 }
 
-export function formatExpenseDate(timestampMs: number): string {
+export function formatExpenseDate(timestampMs: number, locale = "en-US"): string {
   if (!Number.isFinite(timestampMs) || timestampMs <= 0) return "";
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
     hour: "2-digit",

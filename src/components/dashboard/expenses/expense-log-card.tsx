@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle, Pencil, Trash2 } from "lucide-react";
 import { formatExpenseDate, type ParticipantDisplayInfo } from "@/lib/expenses-summary";
 import { formatCurrencyExact } from "@/lib/trip-card-display";
@@ -59,9 +59,16 @@ function ExpenseRowFooter({
 
   if (editing) {
     return (
-      <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-outline-variant/60">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSaveEdit();
+        }}
+        className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-outline-variant/60"
+      >
         <input
           type="text"
+          required
           value={editDescription}
           onChange={(e) => setEditDescription(e.target.value)}
           aria-label={t("descriptionLabel")}
@@ -69,7 +76,9 @@ function ExpenseRowFooter({
         />
         <input
           type="number"
+          required
           min={0.01}
+          max={100000}
           step="0.01"
           value={editAmount}
           onChange={(e) => setEditAmount(e.target.value)}
@@ -77,8 +86,7 @@ function ExpenseRowFooter({
           className="w-24 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-xs tabular-nums"
         />
         <button
-          type="button"
-          onClick={onSaveEdit}
+          type="submit"
           className="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-bold cursor-pointer"
         >
           {t("saveAction")}
@@ -90,7 +98,7 @@ function ExpenseRowFooter({
         >
           {tCommon("cancel")}
         </button>
-      </div>
+      </form>
     );
   }
 
@@ -218,6 +226,7 @@ function ExpenseLogRow({
   onDeleteExpense: (expenseId: string) => void;
 }) {
   const t = useTranslations("expenses");
+  const locale = useLocale();
   const [disputing, setDisputing] = useState(false);
   const [disputeNote, setDisputeNote] = useState("");
   const [editing, setEditing] = useState(false);
@@ -241,7 +250,7 @@ function ExpenseLogRow({
   }));
   const perMember = uniqueTaggedIds.length > 0 ? exp.amount / uniqueTaggedIds.length : exp.amount;
   const payerDisplay = participantMap.get(exp.payerId)?.name ?? exp.payerName;
-  const dateLabel = formatExpenseDate(exp.incurredAt);
+  const dateLabel = formatExpenseDate(exp.incurredAt, locale);
   const rowCurrency = exp.currency || currency;
 
   const handleSaveEdit = () => {
@@ -387,11 +396,12 @@ export function ExpenseLogCard({
             <button
               key={chip.id}
               type="button"
+              aria-pressed={filter === chip.id}
               onClick={() => setFilter(chip.id)}
               className={`px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                 filter === chip.id
-                  ? "bg-surface-container text-on-surface"
-                  : "text-on-surface-variant hover:text-on-surface"
+                  ? "bg-primary text-on-primary"
+                  : "bg-surface-container-low text-on-surface-variant hover:text-on-surface"
               }`}
             >
               {chip.label}

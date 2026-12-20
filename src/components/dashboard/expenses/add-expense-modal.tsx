@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { ModalDialog } from "@/components/ui/modal-dialog";
+import { resolveMemberDisplayName } from "@/lib/expenses-summary";
 import { formatCurrencyExact } from "@/lib/trip-card-display";
 import type { TripExpense, TripParticipant } from "@/lib/types";
 
@@ -31,16 +32,21 @@ export function AddExpenseModal({
   const [amount, setAmount] = useState("");
   const [payerId, setPayerId] = useState(currentUserId);
   const [taggedIds, setTaggedIds] = useState<string[]>([]);
+  const wasOpenRef = useRef(false);
 
+  // Reset form fields only when the modal transitions from closed -> open,
+  // never on real-time Convex updates while the user is typing.
   useEffect(() => {
-    if (!open) return;
-    setDescription("");
-    setAmount("");
-    const defaultPayer = activeParticipants.some((p) => p.userId === currentUserId)
-      ? currentUserId
-      : activeParticipants[0]?.userId ?? currentUserId;
-    setPayerId(defaultPayer);
-    setTaggedIds(activeParticipants.map((p) => p.userId));
+    if (open && !wasOpenRef.current) {
+      setDescription("");
+      setAmount("");
+      const defaultPayer = activeParticipants.some((p) => p.userId === currentUserId)
+        ? currentUserId
+        : activeParticipants[0]?.userId ?? currentUserId;
+      setPayerId(defaultPayer);
+      setTaggedIds(activeParticipants.map((p) => p.userId));
+    }
+    wasOpenRef.current = open;
   }, [open, currentUserId, activeParticipants]);
 
   const parsedAmount = Number(amount);
@@ -58,9 +64,12 @@ export function AddExpenseModal({
     e.preventDefault();
     if (!canSubmit) return;
     const payer = activeParticipants.find((p) => p.userId === payerId);
+    const resolvedPayer = payer
+      ? resolveMemberDisplayName(payer.userId, payer.name, currentUserId, currentUserName).name
+      : currentUserName;
     onSubmit({
       payerId,
-      payerName: payer?.name ?? currentUserName,
+      payerName: resolvedPayer,
       amount: Math.round(parsedAmount * 100) / 100,
       currency,
       description: description.trim(),
@@ -132,11 +141,19 @@ export function AddExpenseModal({
               onChange={(e) => setPayerId(e.target.value)}
               className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low/50 text-sm focus:outline-none focus:border-primary"
             >
-              {activeParticipants.map((p) => (
-                <option key={p.userId} value={p.userId}>
-                  {p.userId === currentUserId ? `${p.name} (${t("youBadge")})` : p.name}
-                </option>
-              ))}
+              {activeParticipants.map((p) => {
+                const display = resolveMemberDisplayName(
+                  p.userId,
+                  p.name,
+                  currentUserId,
+                  currentUserName
+                );
+                return (
+                  <option key={p.userId} value={p.userId}>
+                    {p.userId === currentUserId ? `${display.name} (${t("youBadge")})` : display.name}
+                  </option>
+                );
+              })}
             </select>
           </div>
         </div>
@@ -148,6 +165,12 @@ export function AddExpenseModal({
           <div className="flex flex-wrap gap-2">
             {activeParticipants.map((p) => {
               const checked = taggedIds.includes(p.userId);
+              const display = resolveMemberDisplayName(
+                p.userId,
+                p.name,
+                currentUserId,
+                currentUserName
+              );
               return (
                 <button
                   key={p.userId}
@@ -160,8 +183,12 @@ export function AddExpenseModal({
                       : "bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:border-primary"
                   }`}
                 >
-                  <span>{p.initials}</span>
-                  <span>{p.userId === currentUserId ? `${p.name} (${t("youBadge")})` : p.name}</span>
+                  <span>{display.initials}</span>
+                  <span>
+                    {p.userId === currentUserId
+                      ? `${display.name} (${t("youBadge")})`
+                      : display.name}
+                  </span>
                 </button>
               );
             })}
