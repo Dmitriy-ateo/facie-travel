@@ -149,7 +149,7 @@ function PrintReservationCard({
           )}
         </div>
 
-        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-2 text-[11px]">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[11px]">
           <div>
             <dt className="text-[9px] uppercase tracking-wide text-on-surface-variant">
               {isTransport ? "Departure" : "Check-in"}
@@ -189,7 +189,11 @@ function PrintReservationCard({
           {booking.freeCancellationUntil && (
             <div className="inline-flex items-center gap-1 text-secondary font-semibold">
               <ShieldCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
-              <span>Free cancellation until {booking.freeCancellationUntil}</span>
+              <span>
+                {/^free/i.test(booking.freeCancellationUntil.trim())
+                  ? booking.freeCancellationUntil
+                  : `Free cancellation until ${booking.freeCancellationUntil}`}
+              </span>
             </div>
           )}
           {hostLine && (
@@ -224,9 +228,11 @@ export function BookingsPrintView({
 }) {
   const locale = useLocale();
   const tCommon = useTranslations("common");
+  const effectiveUserId =
+    trip.participants.find((p) => p.budgetVisibility === "self")?.userId ?? currentUserId;
   const activeParticipants = trip.participants.filter((p) => !p.leftAt);
   const resolveName = (userId: string, fallback: string) =>
-    resolveMemberDisplayName(userId, fallback, currentUserId, currentUserName).name;
+    resolveMemberDisplayName(userId, fallback, effectiveUserId, currentUserName).name;
 
   const travelerNames = activeParticipants.map((p) => resolveName(p.userId, p.name)).filter(Boolean);
   const transportBookings = trip.bookings.filter(

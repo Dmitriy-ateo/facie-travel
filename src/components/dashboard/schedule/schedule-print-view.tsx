@@ -181,15 +181,12 @@ export function SchedulePrintView({
 }) {
   const locale = useLocale();
   const tCommon = useTranslations("common");
+  const effectiveUserId =
+    trip.participants.find((p) => p.budgetVisibility === "self")?.userId ?? currentUserId ?? "";
   const activeParticipants = trip.participants.filter((p) => !p.leftAt);
   const travelerNames = activeParticipants
     .map((p) =>
-      resolveMemberDisplayName(
-        p.userId,
-        p.name,
-        currentUserId ?? "",
-        currentUserName ?? ""
-      ).name
+      resolveMemberDisplayName(p.userId, p.name, effectiveUserId, currentUserName ?? "").name
     )
     .filter(Boolean);
 
