@@ -43,7 +43,15 @@ function ScheduleExportMenu({
   onDownloadIcs: () => void;
 }) {
   const { open, setOpen, containerRef } = useDismissibleMenu();
+  const printTimerRef = useRef<number | null>(null);
   const t = useTranslations("schedule");
+
+  useEffect(
+    () => () => {
+      if (printTimerRef.current !== null) window.clearTimeout(printTimerRef.current);
+    },
+    []
+  );
 
   return (
     <div ref={containerRef} className="relative">
@@ -77,7 +85,11 @@ function ScheduleExportMenu({
             onClick={() => {
               setOpen(false);
               // Let the export dropdown unmount cleanly before print preview captures.
-              window.setTimeout(() => window.print(), 60);
+              if (printTimerRef.current !== null) window.clearTimeout(printTimerRef.current);
+              printTimerRef.current = window.setTimeout(() => {
+                printTimerRef.current = null;
+                window.print();
+              }, 60);
             }}
             className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-surface-sandstone/70 text-xs font-semibold text-on-surface flex items-center gap-2 transition-colors"
           >
@@ -615,6 +627,8 @@ export default function RoomSchedulePage() {
         anchorsByDay={anchorsByDay}
         timezoneLabel={timezoneLabel}
         totalScheduledStops={totalScheduledStops}
+        currentUserId={currentUser.userId}
+        currentUserName={currentUser.name}
       />
     </>
   );

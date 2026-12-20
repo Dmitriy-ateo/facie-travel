@@ -2,8 +2,13 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { BedDouble, Bus, CalendarDays, Clock, MapPin, Users } from "lucide-react";
+import { resolveMemberDisplayName } from "@/lib/expenses-summary";
 import { sortActivitiesByLocalTime, type DayAnchorItem } from "@/lib/schedule-planner";
-import { isActiveTransportBooking, isNonTransportBooking } from "@/lib/transport-helpers";
+import {
+  isActiveTransportBooking,
+  isNonTransportBooking,
+  readTransportMetadata,
+} from "@/lib/transport-helpers";
 import { formatCurrencyExact } from "@/lib/trip-card-display";
 import type { ItineraryActivity, ItineraryDay, TripBooking, TripRoom } from "@/lib/types";
 
@@ -14,8 +19,9 @@ function formatShortTime(value: string): string {
 }
 
 function getTransportTimeSummary(booking: TripBooking): string {
-  const dep = booking.metadata?.departureTime?.trim();
-  const arr = booking.metadata?.arrivalTime?.trim();
+  const meta = readTransportMetadata(booking);
+  const dep = meta.departureTimeLocal.trim();
+  const arr = meta.arrivalTimeLocal.trim();
   if (dep && arr) return `${dep} → ${arr}`;
   if (dep) return dep;
   return "";
@@ -137,10 +143,10 @@ function PrintActivityRow({
           </p>
         )}
       </td>
-      <td className="py-1.5 pr-3 text-[10px] text-on-surface-variant whitespace-nowrap max-w-[140px]">
+      <td className="py-1.5 pr-3 text-[10px] text-on-surface-variant max-w-[160px] break-words">
         {activity.location && (
-          <span className="inline-flex items-center gap-0.5">
-            <MapPin className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+          <span className="inline-flex items-start gap-0.5">
+            <MapPin className="w-2.5 h-2.5 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{activity.location}</span>
           </span>
         )}
@@ -161,6 +167,8 @@ export function SchedulePrintView({
   anchorsByDay,
   timezoneLabel,
   totalScheduledStops,
+  currentUserId,
+  currentUserName,
 }: {
   trip: TripRoom;
   days: ItineraryDay[];
@@ -168,16 +176,32 @@ export function SchedulePrintView({
   anchorsByDay: Map<number, DayAnchorItem[]>;
   timezoneLabel: string;
   totalScheduledStops: number;
+  currentUserId?: string;
+  currentUserName?: string;
 }) {
   const locale = useLocale();
   const tCommon = useTranslations("common");
   const activeParticipants = trip.participants.filter((p) => !p.leftAt);
-  const travelerNames = activeParticipants.map((p) => p.name).filter(Boolean);
+  const travelerNames = activeParticipants
+    .map((p) =>
+      resolveMemberDisplayName(
+        p.userId,
+        p.name,
+        currentUserId ?? "",
+        currentUserName ?? ""
+      ).name
+    )
+    .filter(Boolean);
 
   const stays = trip.bookings.filter(
-    (b) => b.status !== "cancelled" && isNonTransportBooking(b) && b.category === "accommodation"
+    (b) =>
+      (b.status === "confirmed" || b.status === "locked") &&
+      isNonTransportBooking(b) &&
+      b.category === "accommodation"
   );
-  const transports = trip.bookings.filter((b) => isActiveTransportBooking(b));
+  const transports = trip.bookings.filter(
+    (b) => isActiveTransportBooking(b) && (b.status === "confirmed" || b.status === "locked")
+  );
   const printedDate = new Intl.DateTimeFormat(locale, {
     year: "numeric",
     month: "short",
