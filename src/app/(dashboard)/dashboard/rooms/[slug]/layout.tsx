@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Bot, MessageCircle, X } from "lucide-react";
+import { MessageCircle, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { RoomHeader, type RoomTabItem } from "@/components/dashboard/room-header";
 import { RoomRightRail } from "@/components/dashboard/room-right-rail";
@@ -84,21 +84,6 @@ export default function TripRoomLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
       </main>
-
-      {/* Mobile Floating Co-Organizer Chat Trigger */}
-      <button
-        type="button"
-        onClick={() => setMobileChatOpen(true)}
-        className="xl:hidden fixed bottom-20 right-4 z-40 px-4 py-2.5 rounded-full bg-primary text-white shadow-lg flex items-center gap-2 text-xs font-semibold"
-      >
-        <Bot className="w-4 h-4" />
-        <span>{tNav("coOrganizer")}</span>
-        {openPollCount > 0 && (
-          <span className="px-1.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-bold">
-            {openPollCount} poll
-          </span>
-        )}
-      </button>
 
       {/* Mobile Co-Organizer Sheet */}
       {mobileChatOpen && (
