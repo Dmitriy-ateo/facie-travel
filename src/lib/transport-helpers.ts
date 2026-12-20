@@ -458,7 +458,12 @@ function collectPlannedStops(
   const stops: Array<{ label: string; activityCount: number }> = [];
   for (const day of scheduleDays) {
     const tag = day.locationTag.trim();
-    if (!tag) continue;
+    if (!tag) {
+      // Attribute untagged day activities to the active stop so totals stay accurate.
+      const last = stops[stops.length - 1];
+      if (last) last.activityCount += day.activities.length;
+      continue;
+    }
     const prev = stops[stops.length - 1];
     if (prev && placesMatch(prev.label, tag)) {
       prev.activityCount += day.activities.length;
@@ -468,6 +473,11 @@ function collectPlannedStops(
   }
   if (stops.length === 0 && fallbackDest) {
     stops.push({ label: fallbackDest, activityCount: totalActivities });
+  } else if (stops.length > 0) {
+    const assigned = stops.reduce((sum, s) => sum + s.activityCount, 0);
+    if (assigned < totalActivities) {
+      stops[0].activityCount += totalActivities - assigned;
+    }
   }
   return stops;
 }

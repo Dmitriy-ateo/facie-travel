@@ -476,5 +476,53 @@ describe("overview transport directions and planned route scheme", () => {
       { kind: "destination", label: "Budapest", count: 3 },
       { kind: "return", label: "Maribor", count: undefined },
     ]);
+
+    // Mixed tagged + untagged days and day:0 ideas backlog must not drop activities or count ideas
+    const mixed = buildPlannedRouteScheme({
+      locationSummary: "Budapest",
+      bookings: [],
+      itinerary: [
+        {
+          day: 0,
+          dateLabel: "Ideas",
+          isoDate: "",
+          title: "Ideas",
+          status: "voting",
+          statusBadge: "Ideas",
+          locationTag: "Budapest",
+          activities: [
+            { id: "idea", icon: "food", time: "Any", title: "Idea", description: "", location: "", verifiedAt: 1, freshnessStatus: "unverified" },
+          ],
+        },
+        {
+          day: 1,
+          dateLabel: "Dec 27",
+          isoDate: "2026-12-27",
+          title: "Day 1",
+          status: "voting",
+          statusBadge: "Open",
+          locationTag: "",
+          activities: [
+            { id: "d1", icon: "food", time: "19:00", title: "Dinner", description: "", location: "", verifiedAt: 1, freshnessStatus: "unverified" },
+          ],
+        },
+        {
+          day: 2,
+          dateLabel: "Dec 28",
+          isoDate: "2026-12-28",
+          title: "Day 2",
+          status: "voting",
+          statusBadge: "Open",
+          locationTag: "Budapest",
+          activities: [
+            { id: "d2", icon: "activity", time: "10:00", title: "Baths", description: "", location: "", verifiedAt: 1, freshnessStatus: "unverified" },
+          ],
+        },
+      ],
+    });
+    expect(mixed.totalActivities).toBe(2);
+    expect(mixed.nodes).toEqual([
+      { id: "route_dest_0", kind: "destination", label: "Budapest", activityCount: 2 },
+    ]);
   });
 });

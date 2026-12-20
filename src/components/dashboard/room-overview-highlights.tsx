@@ -137,6 +137,7 @@ function PlannedRouteCard({
   const tCommon = useTranslations("common");
   const { nodes } = buildPlannedRouteScheme(trip);
   if (nodes.length === 0) return null;
+  const scheduledDaysCount = trip.itinerary.filter((d) => d.day >= 1).length;
 
   return (
     <section className="rounded-2xl bg-surface-container-lowest p-5 border border-outline-variant flex flex-col gap-3.5">
@@ -144,10 +145,13 @@ function PlannedRouteCard({
         <div className="flex items-center gap-2 min-w-0">
           <Route className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
           <h2 className="font-display text-sm font-bold text-on-surface">{t("plannedRoute")}</h2>
-          <span className="text-[11px] text-on-surface-variant truncate">
-            {totalKm > 0 ? `~${totalKm} km · ` : ""}
-            {tCommon("daysCount", { count: trip.itinerary.length })}
-          </span>
+          {(totalKm > 0 || scheduledDaysCount > 0) && (
+            <span className="text-[11px] text-on-surface-variant truncate">
+              {totalKm > 0 ? `~${totalKm} km` : ""}
+              {totalKm > 0 && scheduledDaysCount > 0 ? " · " : ""}
+              {scheduledDaysCount > 0 ? tCommon("daysCount", { count: scheduledDaysCount }) : ""}
+            </span>
+          )}
         </div>
         <Link
           href={`${basePath}/schedule`}
