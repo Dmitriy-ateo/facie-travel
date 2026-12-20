@@ -176,6 +176,7 @@ describe("applyBookingCreation ledger linkage", () => {
     const updated = withDeadline.bookings.find((b) => b.id === "bk_test");
     expect(updated?.freeCancellationUntilIso).toBe("2026-12-20");
     expect(updated?.freeCancellationUntil).toBe("Dec 20");
+    expect(updated?.freeCancellationDaysLeft).toBeGreaterThan(0);
 
     const cleared = applyBookingUpdate(
       withDeadline,
@@ -187,5 +188,6 @@ describe("applyBookingCreation ledger linkage", () => {
     const afterClear = cleared.bookings.find((b) => b.id === "bk_test");
     expect(afterClear?.freeCancellationUntilIso).toBeUndefined();
     expect(afterClear?.freeCancellationUntil).toBeUndefined();
+    expect(afterClear?.freeCancellationDaysLeft).toBeUndefined();
   });
 });

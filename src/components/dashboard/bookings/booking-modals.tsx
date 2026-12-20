@@ -122,7 +122,6 @@ function BookingDateFields({
           id="booking-refund-deadline"
           type="date"
           value={freeCancellationUntilIso}
-          max={startDateIso || undefined}
           onChange={(e) => onFreeCancelChange(e.target.value)}
           className="w-full px-3 py-2 rounded-lg border border-border-stone bg-surface-container-low/50 text-sm tabular-nums"
         />

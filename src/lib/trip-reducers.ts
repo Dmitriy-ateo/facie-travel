@@ -403,6 +403,34 @@ function resolveBookingDates(patch: BookingEditPatch, target: TripBooking) {
   return { startDateIso, endDateIso, checkInLabel, checkOutLabel, freeCancellationUntilIso };
 }
 
+function resolveFreeCancellationFields(
+  freeCancellationUntilIso: string | undefined,
+  rawPatchIso: string | undefined,
+  target: TripBooking,
+  now: number
+) {
+  if (freeCancellationUntilIso) {
+    const daysLeft = Math.max(
+      0,
+      Math.ceil((Date.parse(`${freeCancellationUntilIso}T23:59:59Z`) - now) / 86_400_000)
+    );
+    return {
+      freeCancellationUntil: formatShortIsoLabel(
+        freeCancellationUntilIso,
+        target.freeCancellationUntil ?? ""
+      ),
+      freeCancellationDaysLeft: daysLeft,
+    };
+  }
+  if (rawPatchIso === "") {
+    return { freeCancellationUntil: undefined, freeCancellationDaysLeft: undefined };
+  }
+  return {
+    freeCancellationUntil: target.freeCancellationUntil,
+    freeCancellationDaysLeft: target.freeCancellationDaysLeft,
+  };
+}
+
 /**
  * Applies a partial edit to a reservation (any status). Cost changes follow the linked
  * ledger row (when one exists and is still `logged`) so settlements recompute in lockstep.
@@ -425,6 +453,12 @@ export function applyBookingUpdate(
   const totalCost = resolveBookingCost(patch, target);
   const { startDateIso, endDateIso, checkInLabel, checkOutLabel, freeCancellationUntilIso } =
     resolveBookingDates(patch, target);
+  const freeCancel = resolveFreeCancellationFields(
+    freeCancellationUntilIso,
+    patch.freeCancellationUntilIso,
+    target,
+    now
+  );
 
   const updated: TripBooking = {
     ...target,
@@ -440,11 +474,7 @@ export function applyBookingUpdate(
     checkOutLabel,
     locationLabel,
     freeCancellationUntilIso,
-    freeCancellationUntil: freeCancellationUntilIso
-      ? formatShortIsoLabel(freeCancellationUntilIso, target.freeCancellationUntil ?? "")
-      : patch.freeCancellationUntilIso === ""
-        ? undefined
-        : target.freeCancellationUntil,
+    ...freeCancel,
     nights:
       patch.startDateIso !== undefined || patch.endDateIso !== undefined
         ? computeStayNights(startDateIso, endDateIso, target.nights ?? trip.nightsCount)
