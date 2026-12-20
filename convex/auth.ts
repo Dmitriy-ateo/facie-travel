@@ -227,7 +227,26 @@ export async function assertRoomAccess(
     throw new Error("Forbidden: Departed participants have read-only access to this trip room.");
   }
 
-  return { identity: resolved.identity, userId: resolved.userId, membership };
+  let effectiveMembership = membership;
+  const rawMemberName = typeof membership.name === "string" ? membership.name.trim() : "";
+  if (!rawMemberName || rawMemberName === "Your friend") {
+    const authUserId = await getAuthUserId(ctx);
+    const userDoc = authUserId ? await ctx.db.get(authUserId) : null;
+    const profileName = typeof userDoc?.name === "string" ? userDoc.name.trim() : "";
+    const identityName =
+      typeof resolved.identity.name === "string" ? resolved.identity.name.trim() : "";
+    const candidate =
+      profileName && profileName !== "Your friend"
+        ? profileName
+        : identityName && identityName !== "Your friend"
+          ? identityName
+          : "";
+    if (candidate) {
+      effectiveMembership = { ...membership, name: candidate };
+    }
+  }
+
+  return { identity: resolved.identity, userId: resolved.userId, membership: effectiveMembership };
 }
 
 export async function assertOrganizerAccess(ctx: AuthCtx, tripId: GenericId<"trips">) {
