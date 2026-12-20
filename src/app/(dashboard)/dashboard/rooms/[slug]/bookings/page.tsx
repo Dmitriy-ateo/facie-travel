@@ -18,6 +18,7 @@ import {
   Users,
 } from "lucide-react";
 import { AddBookingModal, VoucherQrModal } from "@/components/dashboard/bookings/booking-modals";
+import { BookingsPrintView } from "@/components/dashboard/bookings/bookings-print-view";
 import {
   buildBookingEditPatch,
   BookingsFooter,
@@ -683,7 +684,8 @@ export default function RoomBookingsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
+      <div className="flex flex-col gap-4 print:hidden">
       <BookingsHeader
         dateRangeLabel={trip.dateRangeLabel}
         nightsCount={trip.nightsCount}
@@ -838,6 +840,15 @@ export default function RoomBookingsPage() {
       <CancelBookingModal booking={cancellingBooking} onClose={() => setCancellingBooking(null)} onConfirm={(bookingId) => cancelBooking(trip.slug, bookingId)} />
 
       <VoucherQrModal booking={qrBooking} participantCount={activeCount} onClose={() => setQrBooking(null)} />
-    </div>
+      </div>
+
+      <BookingsPrintView
+        trip={trip}
+        confirmedBookings={confirmedBookings}
+        activeCount={activeCount}
+        currentUserId={currentUser.userId}
+        currentUserName={currentUser.name}
+      />
+    </>
   );
 }
