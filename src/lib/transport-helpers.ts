@@ -341,3 +341,174 @@ export function applyDeleteTransportLeg(
     transportLegs: remaining,
   };
 }
+
+export type TransportRouteDirection = "outbound" | "return" | "local" | "route";
+
+export interface ClassifiedTransportBooking {
+  booking: TripBooking;
+  direction: TransportRouteDirection;
+  origin: string;
+  destination: string;
+}
+
+export interface PlannedRouteNode {
+  id: string;
+  kind: "start" | "destination" | "return";
+  label: string;
+  activityCount?: number;
+}
+
+export function isConfirmedBooking(booking: Pick<TripBooking, "status">): boolean {
+  return booking.status === "confirmed" || booking.status === "locked";
+}
+
+function splitRoutePair(raw: string): { origin: string; destination: string } | null {
+  const arrowMatch = raw.match(/^(.+?)\s*(?:→|->)\s*(.+)$/);
+  if (!arrowMatch) return null;
+  const origin = arrowMatch[1].trim();
+  const destination = arrowMatch[2].replace(/\s*\([^)]*\)\s*$/, "").trim();
+  if (!origin || !destination) return null;
+  return { origin, destination };
+}
+
+function extractEndpoints(booking: TripBooking): { origin: string; destination: string } {
+  const meta = readTransportMetadata(booking);
+  if (meta.originLabel && meta.destinationLabel) {
+    return { origin: meta.originLabel.trim(), destination: meta.destinationLabel.trim() };
+  }
+  const fromLocation = splitRoutePair(booking.locationLabel || "");
+  if (fromLocation) return fromLocation;
+  const fromTitle = splitRoutePair(booking.title || "");
+  if (fromTitle) return fromTitle;
+  return {
+    origin: meta.originLabel.trim(),
+    destination: meta.destinationLabel.trim() || booking.locationLabel.trim(),
+  };
+}
+
+function normalizePlaceToken(raw: string): string {
+  return raw.split(",")[0]?.trim().toLowerCase() ?? "";
+}
+
+function placesMatch(a: string, b: string): boolean {
+  const na = normalizePlaceToken(a);
+  const nb = normalizePlaceToken(b);
+  if (!na || !nb) return false;
+  return na === nb || na.includes(nb) || nb.includes(na);
+}
+
+/**
+ * Classifies confirmed/locked transport bookings as `outbound` ("there"), `return` ("back"),
+ * `local` (rental/transfer), or generic `route`, using destination hint and reverse-route symmetry.
+ */
+export function inferTransportRouteDirections(
+  bookings: readonly TripBooking[],
+  destinationHint: string
+): ClassifiedTransportBooking[] {
+  const confirmed = bookings
+    .filter((b) => isConfirmedBooking(b) && isTransportCategory(b.category))
+    .map((booking) => {
+      const { origin, destination } = extractEndpoints(booking);
+      return { booking, origin, destination };
+    })
+    .sort((a, b) => {
+      const dateA = a.booking.startDateIso ?? "";
+      const dateB = b.booking.startDateIso ?? "";
+      if (dateA !== dateB) return dateA.localeCompare(dateB);
+      const timeA = a.booking.metadata?.departureTimeLocal ?? "";
+      const timeB = b.booking.metadata?.departureTimeLocal ?? "";
+      return timeA.localeCompare(timeB);
+    });
+
+  const intercity = confirmed.filter((item) => INTERCITY_CATEGORY_SET.has(item.booking.category));
+  const firstIntercity = intercity[0];
+
+  return confirmed.map((item) => {
+    if (!INTERCITY_CATEGORY_SET.has(item.booking.category)) {
+      return { ...item, direction: "local" as const };
+    }
+    const destMatchesHint = Boolean(destinationHint) && placesMatch(item.destination, destinationHint);
+    const originMatchesHint = Boolean(destinationHint) && placesMatch(item.origin, destinationHint);
+    if (destMatchesHint && !originMatchesHint) {
+      return { ...item, direction: "outbound" as const };
+    }
+    if (originMatchesHint && !destMatchesHint) {
+      return { ...item, direction: "return" as const };
+    }
+    if (firstIntercity && item.booking.id !== firstIntercity.booking.id) {
+      const isReverse =
+        placesMatch(item.origin, firstIntercity.destination) &&
+        placesMatch(item.destination, firstIntercity.origin);
+      if (isReverse) {
+        return { ...item, direction: "return" as const };
+      }
+    }
+    if (firstIntercity && item.booking.id === firstIntercity.booking.id && intercity.length >= 2) {
+      return { ...item, direction: "outbound" as const };
+    }
+    return { ...item, direction: "route" as const };
+  });
+}
+
+function collectPlannedStops(
+  scheduleDays: TripRoom["itinerary"],
+  fallbackDest: string,
+  totalActivities: number
+): Array<{ label: string; activityCount: number }> {
+  const stops: Array<{ label: string; activityCount: number }> = [];
+  for (const day of scheduleDays) {
+    const tag = day.locationTag.trim();
+    if (!tag) continue;
+    const prev = stops[stops.length - 1];
+    if (prev && placesMatch(prev.label, tag)) {
+      prev.activityCount += day.activities.length;
+    } else {
+      stops.push({ label: tag, activityCount: day.activities.length });
+    }
+  }
+  if (stops.length === 0 && fallbackDest) {
+    stops.push({ label: fallbackDest, activityCount: totalActivities });
+  }
+  return stops;
+}
+
+/**
+ * Builds the Overview "Planned route" scheme:
+ * Start (from outbound transport origin) -> Destination(s) with planned activity count -> Return.
+ */
+export function buildPlannedRouteScheme(
+  trip: Pick<TripRoom, "locationSummary" | "itinerary" | "bookings">
+): { nodes: PlannedRouteNode[]; totalActivities: number } {
+  const classified = inferTransportRouteDirections(trip.bookings, trip.locationSummary);
+  const outbound = classified.find((c) => c.direction === "outbound");
+  const returning = classified.find((c) => c.direction === "return");
+
+  const scheduleDays = trip.itinerary.filter((d) => d.day >= 1);
+  const totalActivities = scheduleDays.reduce((sum, d) => sum + d.activities.length, 0);
+  const fallbackDest =
+    trip.locationSummary.trim() || outbound?.destination || returning?.origin || "";
+  const stops = collectPlannedStops(scheduleDays, fallbackDest, totalActivities);
+
+  const nodes: PlannedRouteNode[] = [];
+  const startLabel = outbound?.origin ?? "";
+  if (startLabel && (!stops[0] || !placesMatch(startLabel, stops[0].label))) {
+    nodes.push({ id: "route_start", kind: "start", label: startLabel });
+  }
+
+  for (let idx = 0; idx < stops.length; idx += 1) {
+    nodes.push({
+      id: `route_dest_${idx}`,
+      kind: "destination",
+      label: stops[idx].label,
+      activityCount: stops[idx].activityCount,
+    });
+  }
+
+  const returnLabel = returning?.destination ?? "";
+  const lastStop = stops[stops.length - 1];
+  if (returnLabel && (!lastStop || !placesMatch(returnLabel, lastStop.label))) {
+    nodes.push({ id: "route_return", kind: "return", label: returnLabel });
+  }
+
+  return { nodes, totalActivities };
+}

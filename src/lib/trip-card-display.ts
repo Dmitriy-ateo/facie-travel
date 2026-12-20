@@ -1,4 +1,5 @@
 import { buildShortInviteUrl, getTripInviteCode } from "./short-code";
+import { isConfirmedBooking } from "./transport-helpers";
 import type { TripParticipant, TripRoom } from "./types";
 
 export { buildShortInviteUrl, getTripInviteCode };
@@ -211,9 +212,7 @@ export function pickTripNextStep(
       message: `Waiting on ${missingCount} ${missingCount === 1 ? "friend" : "friends"} to join`,
     };
   }
-  const confirmedBookingsCount = trip.bookings.filter(
-    (b) => b.status === "confirmed" || b.status === "locked"
-  ).length;
+  const confirmedBookingsCount = trip.bookings.filter(isConfirmedBooking).length;
   if (confirmedBookingsCount > 0) {
     return { kind: "bookings", count: confirmedBookingsCount };
   }

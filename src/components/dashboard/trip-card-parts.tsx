@@ -14,7 +14,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { BookingCategoryIconTile } from "@/components/dashboard/booking-category-icon";
-import { isTransportCategory } from "@/lib/transport-helpers";
+import { isConfirmedBooking, isTransportCategory } from "@/lib/transport-helpers";
 import type { TripNextStep } from "@/lib/trip-card-display";
 import type { TripBooking } from "@/lib/types";
 
@@ -185,9 +185,7 @@ export function TripNextStepSection({
   }
 
   if (nextStep.kind === "bookings") {
-    const confirmedBookings = bookings.filter(
-      (b) => b.status === "confirmed" || b.status === "locked"
-    );
+    const confirmedBookings = bookings.filter(isConfirmedBooking);
     return (
       <div className="flex flex-col gap-2">
         {confirmedBookings.slice(0, 2).map((bk) => {

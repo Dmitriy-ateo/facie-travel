@@ -14,10 +14,12 @@ import {
   applyDeleteTransportLeg,
   applyUpdateTransportLeg,
   buildDefaultTransportTitle,
+  buildPlannedRouteScheme,
   buildTransportMetadataRecord,
   computeRouteDurationLabel,
   computeTransportSummary,
   formatDurationMinutes,
+  inferTransportRouteDirections,
   isActiveTransportBooking,
   isNonTransportBooking,
   isTransportExpenseLogged,
@@ -373,5 +375,106 @@ describe("transport cross-tab sync and route legs", () => {
     expect(
       buildVoucherDownloadFilename({ title: "Danubius Hotel Arena", bookingRef: "5801218463" })
     ).toBe("facie-voucher-5801218463.png");
+  });
+});
+
+describe("overview transport directions and planned route scheme", () => {
+  it("classifies outbound/return transport routes and builds the planned route scheme with activity counts", () => {
+    const bookings: TripBooking[] = [
+      makeBooking({
+        id: "bus_out",
+        category: "bus",
+        title: "Maribor → Budapest (Route 977)",
+        locationLabel: "Maribor → Budapest",
+        startDateIso: "2026-12-27",
+      }),
+      makeBooking({
+        id: "bus_back",
+        category: "bus",
+        title: "Budapest → Maribor (route 977)",
+        locationLabel: "Budapest → Maribor",
+        startDateIso: "2026-12-30",
+      }),
+      makeBooking({
+        id: "tf_local",
+        category: "transfer",
+        title: "Station Pickup",
+        locationLabel: "Keleti",
+        startDateIso: "2026-12-27",
+      }),
+    ];
+
+    const classified = inferTransportRouteDirections(bookings, "Budapest");
+    expect(classified.find((c) => c.booking.id === "bus_out")?.direction).toBe("outbound");
+    expect(classified.find((c) => c.booking.id === "bus_back")?.direction).toBe("return");
+    expect(classified.find((c) => c.booking.id === "tf_local")?.direction).toBe("local");
+
+    const scheme = buildPlannedRouteScheme({
+      locationSummary: "Budapest",
+      bookings,
+      itinerary: [
+        {
+          day: 1,
+          dateLabel: "Dec 27",
+          isoDate: "2026-12-27",
+          title: "Arrival",
+          status: "voting",
+          statusBadge: "Open",
+          locationTag: "",
+          activities: [
+            {
+              id: "a1",
+              icon: "food",
+              time: "19:00",
+              title: "Dinner",
+              description: "",
+              location: "",
+              verifiedAt: 1,
+              freshnessStatus: "unverified",
+            },
+          ],
+        },
+        {
+          day: 2,
+          dateLabel: "Dec 28",
+          isoDate: "2026-12-28",
+          title: "Explore",
+          status: "voting",
+          statusBadge: "Open",
+          locationTag: "",
+          activities: [
+            {
+              id: "a2",
+              icon: "sightseeing",
+              time: "10:00",
+              title: "Parliament",
+              description: "",
+              location: "",
+              verifiedAt: 1,
+              freshnessStatus: "unverified",
+            },
+            {
+              id: "a3",
+              icon: "activity",
+              time: "14:00",
+              title: "Baths",
+              description: "",
+              location: "",
+              verifiedAt: 1,
+              freshnessStatus: "unverified",
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(scheme.totalActivities).toBe(3);
+    expect(
+      scheme.nodes.map((n) => ({ kind: n.kind, label: n.label, count: n.activityCount }))
+    ).toEqual([
+      { kind: "start", label: "Maribor", count: undefined },
+      { kind: "destination", label: "Budapest", count: 3 },
+      { kind: "return", label: "Maribor", count: undefined },
+    ]);
   });
 });
