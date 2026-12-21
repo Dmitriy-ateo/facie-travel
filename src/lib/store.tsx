@@ -1021,7 +1021,16 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
 
   const handleRemoteTrips = useCallback((remoteTrips: TripRoom[]) => {
     setHasLiveRemote(true);
-    setTrips(remoteTrips);
+    // Preserve hydrated settlement registry across live Convex pushes (chat messages,
+    // schedule edits, votes, etc.) because `listMyTrips` does not embed settlements.
+    setTrips((prev) =>
+      remoteTrips.map((remote) => {
+        const existing = prev.find((t) => matchesTripKey(t, remote.slug));
+        return existing && existing.settlements.length > 0 && remote.settlements.length === 0
+          ? { ...remote, settlements: existing.settlements }
+          : remote;
+      })
+    );
     // Hydrate each live room's settlement registry (status + pay-link slug) once per
     // session per room; subsequent ledger changes refresh via the sync mutations.
     for (const remote of remoteTrips) {
