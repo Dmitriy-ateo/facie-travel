@@ -95,10 +95,10 @@ function DocSwitcher({ docKind }: { docKind: LegalDocKind }) {
 
 export function LegalPageShell({ docKind, title, subtitle, sections }: LegalPageShellProps) {
   return (
-    <>
+    <div className="facie-ambient-canvas min-h-dvh w-full flex flex-col">
       <PublicHeader />
 
-      <main className="facie-ambient-canvas w-full flex-1 pt-20 pb-14">
+      <main className="w-full flex-1 pt-6 pb-14">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col gap-6">
           <header className="rounded-2xl bg-surface-container-lowest/90 ring-1 ring-border-stone/70 shadow-xs p-5 sm:p-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-2 max-w-2xl">
@@ -117,7 +117,7 @@ export function LegalPageShell({ docKind, title, subtitle, sections }: LegalPage
           </header>
 
           <div className="grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)] gap-6 items-start">
-            <aside className="lg:sticky lg:top-22 rounded-2xl bg-surface-container-lowest/85 ring-1 ring-border-stone/60 p-4 hidden lg:flex flex-col gap-2">
+            <aside className="lg:sticky lg:top-6 rounded-2xl bg-surface-container-lowest/85 ring-1 ring-border-stone/60 p-4 hidden lg:flex flex-col gap-2">
               <div className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant px-2">
                 On this page
               </div>
@@ -168,6 +168,6 @@ export function LegalPageShell({ docKind, title, subtitle, sections }: LegalPage
       </main>
 
       <PublicFooter />
-    </>
+    </div>
   );
 }

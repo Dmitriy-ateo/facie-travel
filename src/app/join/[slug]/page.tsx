@@ -110,7 +110,7 @@ function InvitePageBody({
 
   if (loading) {
     return (
-      <main className="w-full flex-1 pt-24 pb-16 flex flex-col items-center justify-center bg-surface px-4 text-center">
+      <main className="w-full flex-1 py-16 flex flex-col items-center justify-center px-4 text-center">
         <p className="font-display text-lg font-semibold text-on-surface">
           Loading trip invite...
         </p>
@@ -120,7 +120,7 @@ function InvitePageBody({
 
   if (!trip) {
     return (
-      <main className="w-full flex-1 pt-24 pb-16 flex flex-col items-center justify-center bg-surface px-4 text-center gap-4">
+      <main className="w-full flex-1 py-16 flex flex-col items-center justify-center px-4 text-center gap-4">
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-on-surface">
           Trip invite not found
         </h1>
@@ -138,7 +138,7 @@ function InvitePageBody({
   }
 
   return (
-    <main className="facie-ambient-canvas w-full flex-1 pt-16 flex flex-col items-center">
+    <main className="w-full flex-1 flex flex-col items-center min-h-[calc(100dvh-4rem)]">
       <div
         className={`w-full max-w-4xl mx-auto px-4 sm:px-6 flex flex-col flex-1 transition-all duration-300 ${
           started ? "py-5 gap-4" : "justify-center py-10 gap-6"
@@ -179,7 +179,7 @@ export default function InvitePage() {
   const localTrip = useMemo(() => (slug ? getTripBySlug(slug) ?? null : null), [getTripBySlug, slug]);
 
   return (
-    <>
+    <div className="facie-ambient-canvas min-h-dvh w-full flex flex-col">
       <PublicHeader
         badgeText="Onboarding"
         secondaryLink={{ label: "Create Trip", href: "/" }}
@@ -195,6 +195,6 @@ export default function InvitePage() {
       )}
 
       <PublicFooter />
-    </>
+    </div>
   );
 }

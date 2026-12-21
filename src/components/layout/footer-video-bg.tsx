@@ -48,7 +48,7 @@ export function FooterVideoBackground() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center overflow-hidden"
     >
-      <div className="relative w-full max-w-6xl min-h-[260px] sm:min-h-[360px]" style={MASK_STYLE}>
+      <div className="relative w-full max-w-6xl h-[240px] sm:h-[340px] lg:h-[400px]" style={MASK_STYLE}>
         {/* Instant WebP fallback shown while video is lazy-loading or under reduced motion */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
