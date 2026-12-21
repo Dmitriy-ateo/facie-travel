@@ -85,9 +85,7 @@ export function PublicFooter() {
 
   return (
     <footer className="relative overflow-hidden w-full mt-8 bg-[#fefeff]">
-      <FooterVideoBackground />
-
-      <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-6 flex flex-col gap-10">
+      <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-8 lg:gap-6">
           {/* Brand Summary + Language Selector */}
           <div className="sm:col-span-2 flex flex-col gap-3.5 lg:pr-6">
@@ -222,15 +220,15 @@ export function PublicFooter() {
             </ul>
           </div>
         </div>
+      </div>
 
-        {/* Breathing room so the animated world map video shows cleanly beneath the links */}
-        <div className="h-32 sm:h-52 lg:h-64" aria-hidden="true" />
+      {/* Animated world map video displayed cleanly below the footer links */}
+      <FooterVideoBackground />
 
-        {/* Borderless bottom copyright & disclosure bar */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-2 text-center sm:text-left text-xs text-on-surface-variant">
-          <p>© 2026 Facie · {tLegal("footerTagline")}</p>
-          <p>{tLegal("footerAffiliateNote")}</p>
-        </div>
+      {/* Borderless bottom copyright & disclosure bar */}
+      <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs text-on-surface-variant">
+        <p>© 2026 Facie · {tLegal("footerTagline")}</p>
+        <p>{tLegal("footerAffiliateNote")}</p>
       </div>
     </footer>
   );
