@@ -12,7 +12,7 @@ import {
 import { useFacieStore } from "@/lib/store";
 
 interface LanguageSwitcherProps {
-  variant?: "pill" | "cards";
+  variant?: "pill" | "cards" | "select";
   collapsed?: boolean;
 }
 
@@ -95,6 +95,37 @@ export function LanguageSwitcher({
           })}
         </div>
       </section>
+    );
+  }
+
+  if (variant === "select") {
+    return (
+      <div className="inline-flex items-center gap-2 pt-1">
+        <label
+          htmlFor="footer-lang-select"
+          className="inline-flex items-center gap-1.5 text-[11px] font-bold text-on-surface-variant"
+        >
+          <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{tNav("language")}</span>
+        </label>
+        <select
+          id="footer-lang-select"
+          aria-label={tNav("switchLanguage")}
+          disabled={pending}
+          value={activeLocale}
+          onChange={(e) => {
+            const val = e.target.value;
+            if (isSupportedLocale(val)) selectLocale(val);
+          }}
+          className="rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface text-[11px] font-bold py-1.5 pl-2.5 pr-7 focus:outline-none focus:border-primary cursor-pointer disabled:opacity-60"
+        >
+          {LOCALE_OPTIONS.map((opt) => (
+            <option key={opt.code} value={opt.code}>
+              {opt.nativeLabel} ({opt.shortLabel})
+            </option>
+          ))}
+        </select>
+      </div>
     );
   }
 

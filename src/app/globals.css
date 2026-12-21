@@ -207,13 +207,13 @@ dialog.facie-dialog::backdrop {
   scrollbar-width: none;
 }
 
-/* Crisp alpine ice-blue ambient backdrop for public setup & invite flows */
+/* Crisp alpine ice-blue thematic canvas (dot-grid + soft sky glow) for public setup & invite flows */
 .facie-ambient-canvas {
   background-color: #f8f9ff;
   background-image:
-    radial-gradient(62% 48% at 12% 8%, rgba(15, 76, 129, 0.08) 0%, rgba(15, 76, 129, 0) 68%),
-    radial-gradient(56% 46% at 88% 12%, rgba(0, 108, 83, 0.07) 0%, rgba(0, 108, 83, 0) 66%),
-    radial-gradient(50% 42% at 50% 96%, rgba(213, 227, 252, 0.45) 0%, rgba(213, 227, 252, 0) 70%);
+    radial-gradient(ellipse 70% 45% at 50% 18%, rgba(220, 233, 255, 0.55) 0%, rgba(248, 249, 255, 0) 70%),
+    radial-gradient(circle at 1px 1px, rgba(15, 76, 129, 0.045) 1px, transparent 0);
+  background-size: 100% 100%, 28px 28px;
 }
 
 @keyframes facieFadeUp {
