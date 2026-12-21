@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 
 const MASK_STYLE = {
   WebkitMaskImage:
-    "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.18) 18%, rgba(0,0,0,0.88) 48%, black 75%)",
+    "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.18) 8%, rgba(0,0,0,0.88) 28%, black 75%)",
   maskImage:
-    "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.18) 18%, rgba(0,0,0,0.88) 48%, black 75%)",
+    "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.18) 8%, rgba(0,0,0,0.88) 28%, black 75%)",
 };
 
 /**
@@ -48,7 +48,7 @@ export function FooterVideoBackground() {
       aria-hidden="true"
       className="pointer-events-none relative w-full flex justify-center overflow-hidden"
     >
-      <div className="relative w-full max-w-6xl h-[200px] sm:h-[300px] lg:h-[360px]" style={MASK_STYLE}>
+      <div className="relative w-full max-w-6xl h-[200px] sm:h-[400px] lg:h-[480px]" style={MASK_STYLE}>
         {/* Instant WebP fallback shown while video is lazy-loading or under reduced motion */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -56,9 +56,8 @@ export function FooterVideoBackground() {
           alt=""
           loading="lazy"
           decoding="async"
-          className={`w-full h-full object-cover object-bottom brightness-[1.05] contrast-[1.04] mix-blend-multiply transition-opacity duration-700 ${
-            videoReady ? "opacity-0" : "opacity-85"
-          }`}
+          className={`w-full h-full object-cover object-bottom brightness-[1.05] contrast-[1.04] mix-blend-multiply transition-opacity duration-700 ${videoReady ? "opacity-0" : "opacity-85"
+            }`}
         />
 
         {shouldLoadVideo && (
@@ -71,9 +70,8 @@ export function FooterVideoBackground() {
             poster="/media/footer_bg.webp"
             onCanPlay={() => setVideoReady(true)}
             onPlaying={() => setVideoReady(true)}
-            className={`absolute inset-0 w-full h-full object-cover object-bottom brightness-[1.05] contrast-[1.04] mix-blend-multiply transition-opacity duration-700 ${
-              videoReady ? "opacity-85" : "opacity-0"
-            }`}
+            className={`absolute inset-0 w-full h-full object-cover object-bottom brightness-[1.05] contrast-[1.04] mix-blend-multiply transition-opacity duration-700 ${videoReady ? "opacity-85" : "opacity-0"
+              }`}
           >
             <source src="/media/footer_bg.mp4" type="video/mp4" />
           </video>
