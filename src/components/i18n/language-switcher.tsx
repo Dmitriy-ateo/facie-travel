@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Globe } from "lucide-react";
+import { Check, ChevronDown, Globe } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   isSupportedLocale,
@@ -108,23 +108,29 @@ export function LanguageSwitcher({
           <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{tNav("language")}</span>
         </label>
-        <select
-          id="footer-lang-select"
-          aria-label={tNav("switchLanguage")}
-          disabled={pending}
-          value={activeLocale}
-          onChange={(e) => {
-            const val = e.target.value;
-            if (isSupportedLocale(val)) selectLocale(val);
-          }}
-          className="rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface text-[11px] font-bold py-1.5 pl-2.5 pr-7 focus:outline-none focus:border-primary cursor-pointer disabled:opacity-60"
-        >
-          {LOCALE_OPTIONS.map((opt) => (
-            <option key={opt.code} value={opt.code}>
-              {opt.nativeLabel} ({opt.shortLabel})
-            </option>
-          ))}
-        </select>
+        <div className="relative inline-flex items-center">
+          <select
+            id="footer-lang-select"
+            aria-label={tNav("switchLanguage")}
+            disabled={pending}
+            value={activeLocale}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (isSupportedLocale(val)) selectLocale(val);
+            }}
+            className="appearance-none rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface text-[11px] font-bold py-1.5 pl-3 pr-8 focus:outline-none focus:border-primary cursor-pointer disabled:opacity-60"
+          >
+            {LOCALE_OPTIONS.map((opt) => (
+              <option key={opt.code} value={opt.code}>
+                {opt.nativeLabel} ({opt.shortLabel})
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            className="w-3.5 h-3.5 text-on-surface-variant pointer-events-none absolute right-2.5"
+            aria-hidden="true"
+          />
+        </div>
       </div>
     );
   }
