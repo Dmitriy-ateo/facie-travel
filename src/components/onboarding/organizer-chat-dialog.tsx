@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { EmailOtpForm } from "@/components/auth/email-otp-form";
 import { CopilotTurnCard, UserTurnBubble } from "@/components/onboarding/turn-bubble";
 import { CalendarWindowPicker } from "@/components/onboarding/widgets/calendar-window-picker";
@@ -19,9 +19,11 @@ import { redactCardPanStrings } from "@/lib/consensus-math";
 import {
   applyUserStepReply,
   buildStepPromptText,
+  extractTripSignals,
   formatOrganizerDateConfirmation,
   getSelectedDaysFromWindows,
   INTAKE_STEP_ORDER,
+  normalizeVibeTags,
   toggleOrganizerDay,
   toggleOrganizerWindow,
   type AgentTurn,
@@ -35,12 +37,12 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { buildShortInviteUrl } from "@/lib/short-code";
 
 const STEP_PLACEHOLDERS: Record<IntakeStep, string> = {
-  where: "Type a destination (e.g. 'Add Porto') or say 'Looks good' to continue...",
-  when: "Share preferred dates/month or tap 'Confirm dates' above...",
-  who: "e.g. '6 friends, relaxed pace & great food'...",
-  budget: "e.g. 'Under €1,200 per person' or click Create Trip Room...",
+  where: "Or tell Facie to adjust (e.g. 'Add Porto')...",
+  when: "Or tell Facie your dates (e.g. 'Move to Nov')...",
+  who: "Or tell Facie to adjust (e.g. '6 friends, relaxed')...",
+  budget: "Or tell Facie a cap (e.g. 'Under €1,200')...",
   auth: "Verify your email with the 6-digit code above to create the room...",
-  ready: "Refine your room anytime... e.g. 'Add Lisbon' or 'Set budget to €1,100'...",
+  ready: "Or tell Facie to tweak your live room (e.g. 'Add Lisbon')...",
 };
 
 function WhereStepPanel({
@@ -50,6 +52,7 @@ function WhereStepPanel({
   onSetDestinationApproved,
   onUpdateDraft,
   onConfirmStep,
+  onSkipToInvite,
 }: {
   isCurrent: boolean;
   draft: OrganizerDraft;
@@ -57,6 +60,7 @@ function WhereStepPanel({
   onSetDestinationApproved: (id: string, approved: boolean) => void;
   onUpdateDraft: (updater: (d: OrganizerDraft) => OrganizerDraft) => void;
   onConfirmStep: (step: IntakeStep, summaryLabel: string) => void;
+  onSkipToInvite: () => void;
 }) {
   const approved = draft.destinations.filter((d) => !excludedDestIds.includes(d.id));
 
@@ -92,26 +96,36 @@ function WhereStepPanel({
         }
       />
       {isCurrent && (
-        <div className="flex items-center justify-end gap-3 pt-1">
-          {approved.length === 0 && (
-            <span className="text-xs font-medium text-error">
-              Approve at least 1 destination to continue
-            </span>
-          )}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <button
             type="button"
             disabled={approved.length === 0}
-            onClick={() =>
-              onConfirmStep(
-                "where",
-                `Confirmed destinations: ${approved.map((d) => d.name.split(",")[0]).join(", ")}`
-              )
-            }
-            className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-secondary text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-on-secondary-container hover:shadow transition-all disabled:opacity-45"
+            onClick={onSkipToInvite}
+            className="text-xs font-semibold text-primary hover:underline disabled:opacity-45 cursor-pointer"
           >
-            <span>Confirm destinations ({approved.length})</span>
-            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+            Skip to Invite Link (use AI defaults) →
           </button>
+          <div className="flex items-center gap-3 ml-auto">
+            {approved.length === 0 && (
+              <span className="text-xs font-medium text-error">
+                Include at least 1 destination to continue
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={approved.length === 0}
+              onClick={() =>
+                onConfirmStep(
+                  "where",
+                  `Confirmed destinations: ${approved.map((d) => d.name.split(",")[0]).join(", ")}`
+                )
+              }
+              className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-secondary text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-on-secondary-container hover:shadow transition-all disabled:opacity-45 cursor-pointer"
+            >
+              <span>Confirm destinations ({approved.length})</span>
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+            </button>
+          </div>
         </div>
       )}
     </div>
@@ -123,24 +137,30 @@ function AgentStepWidget({
   isCurrent,
   draft,
   copied,
+  messageCopied,
   excludedDestIds,
   onSetDestinationApproved,
   onUpdateDraft,
   onConfirmStep,
+  onSkipToInvite,
   onAuthVerified,
   onCopyInvite,
+  onCopyMessage,
   onSyncRoom,
 }: {
   step: IntakeStep;
   isCurrent: boolean;
   draft: OrganizerDraft;
   copied: boolean;
+  messageCopied: boolean;
   excludedDestIds: string[];
   onSetDestinationApproved: (id: string, approved: boolean) => void;
   onUpdateDraft: (updater: (d: OrganizerDraft) => OrganizerDraft) => void;
   onConfirmStep: (step: IntakeStep, summaryLabel: string) => void;
+  onSkipToInvite: () => void;
   onAuthVerified: (email: string) => void;
   onCopyInvite: () => void;
+  onCopyMessage: () => void;
   onSyncRoom: () => void;
 }) {
   if (step === "where") {
@@ -152,6 +172,7 @@ function AgentStepWidget({
         onSetDestinationApproved={onSetDestinationApproved}
         onUpdateDraft={onUpdateDraft}
         onConfirmStep={onConfirmStep}
+        onSkipToInvite={onSkipToInvite}
       />
     );
   }
@@ -187,10 +208,12 @@ function AgentStepWidget({
   }
 
   if (step === "who") {
+    const promptSignals = extractTripSignals(draft.initialPrompt);
     return (
       <GroupCrewWidget
         groupSize={draft.groupSize}
         vibeTags={draft.vibeTags}
+        preFilledFromPrompt={promptSignals.groupSize !== undefined}
         disabled={!isCurrent}
         onChangeSize={(groupSize) => onUpdateDraft((d) => ({ ...d, groupSize }))}
         onToggleVibe={(tag) =>
@@ -227,7 +250,7 @@ function AgentStepWidget({
         onCreateRoom={() =>
           onConfirmStep(
             "budget",
-            `Floor-Bound target €${draft.budgetMin.toLocaleString("en-US")}–€${draft.budgetMax.toLocaleString("en-US")}/pp — create room!`
+            `Group budget cap ≤ €${draft.budgetMax.toLocaleString("en-US")}/pp — create room!`
           )
         }
       />
@@ -250,7 +273,9 @@ function AgentStepWidget({
     <RoomCreatedShareCard
       draft={draft}
       copied={copied}
+      messageCopied={messageCopied}
       onCopyInvite={onCopyInvite}
+      onCopyMessage={onCopyMessage}
       onOpenWorkspace={onSyncRoom}
     />
   );
@@ -295,8 +320,10 @@ async function fetchGatewaySetup(
     destinations: data.destinations,
     allowWriteIns: true,
     groupSize: typeof data.groupSize === "number" ? data.groupSize : 5,
-    vibeTags:
-      Array.isArray(data.vibeTags) && data.vibeTags.length > 0 ? data.vibeTags : ["Balanced Pace"],
+    vibeTags: (() => {
+      const normalized = Array.isArray(data.vibeTags) ? normalizeVibeTags(data.vibeTags) : [];
+      return normalized.length > 0 ? normalized : ["Beach & Coastal", "Food & Wine"];
+    })(),
     budgetMin: data.budgetRange?.min ?? 950,
     budgetMax: data.budgetRange?.max ?? 1300,
     currency: data.budgetRange?.currency || currency,
@@ -387,6 +414,173 @@ function buildRoomFromOrganizerDraft(
   });
 }
 
+function buildOrganizerSummaryPills(
+  draft: OrganizerDraft | null,
+  activeIdx: number,
+  excludedDestIds: string[]
+): Array<{ step: IntakeStep; label: string }> {
+  if (!draft) return [];
+  const pills: Array<{ step: IntakeStep; label: string }> = [];
+  if (activeIdx > 0) {
+    const names = draft.destinations
+      .filter((d) => !excludedDestIds.includes(d.id))
+      .map((d) => d.name.split(",")[0])
+      .slice(0, 3)
+      .join(", ");
+    pills.push({ step: "where", label: `Where: ${names}` });
+  }
+  if (activeIdx > 1) {
+    pills.push({
+      step: "when",
+      label: `When: ${formatOrganizerDateConfirmation(draft.windows, draft.selectedDays)}`,
+    });
+  }
+  if (activeIdx > 2) {
+    pills.push({ step: "who", label: `Who: ${draft.groupSize} travelers` });
+  }
+  if (activeIdx > 3) {
+    pills.push({
+      step: "budget",
+      label: `Budget: ≤ €${draft.budgetMax.toLocaleString("en-US")}/pp`,
+    });
+  }
+  return pills;
+}
+
+function CompletedStepsBar({
+  pills,
+  onSelectStep,
+}: {
+  pills: Array<{ step: IntakeStep; label: string }>;
+  onSelectStep: (step: IntakeStep) => void;
+}) {
+  if (pills.length === 0) return null;
+  return (
+    <div className="px-5 sm:px-7 pt-3.5 pb-2 border-b border-outline-variant/40 bg-surface-container-low/35 flex flex-wrap items-center gap-2">
+      {pills.map((pill) => (
+        <button
+          key={pill.step}
+          type="button"
+          onClick={() => onSelectStep(pill.step)}
+          title={`Edit ${pill.step}`}
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container/60 hover:bg-secondary-container text-on-secondary-container text-[11px] font-semibold transition-colors cursor-pointer"
+        >
+          <Check className="w-3 h-3 stroke-[2.5]" aria-hidden="true" />
+          <span className="max-w-[220px] truncate">{pill.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ActiveStepPanel({
+  draft,
+  activeStepPrompt,
+  lastRefinementNote,
+  currentStep,
+  turns,
+  copied,
+  messageCopied,
+  excludedDestIds,
+  onSetDestinationApproved,
+  onUpdateDraft,
+  onConfirmStep,
+  onSkipToInvite,
+  onAuthVerified,
+  onCopyInvite,
+  onCopyMessage,
+  onSyncRoom,
+}: {
+  draft: OrganizerDraft | null;
+  activeStepPrompt: { turnLabel: string; text: string } | null;
+  lastRefinementNote?: string;
+  currentStep: IntakeStep;
+  turns: AgentTurn[];
+  copied: boolean;
+  messageCopied: boolean;
+  excludedDestIds: string[];
+  onSetDestinationApproved: (id: string, ok: boolean) => void;
+  onUpdateDraft: (updater: (d: OrganizerDraft) => OrganizerDraft) => void;
+  onConfirmStep: (step: IntakeStep, summary: string) => void;
+  onSkipToInvite: () => void;
+  onAuthVerified: (email: string) => void;
+  onCopyInvite: () => void;
+  onCopyMessage: () => void;
+  onSyncRoom: () => void;
+}) {
+  if (draft && activeStepPrompt) {
+    return (
+      <CopilotTurnCard
+        turnLabel={activeStepPrompt.turnLabel}
+        highlight={currentStep === "ready"}
+      >
+        <p className="text-sm text-on-surface mb-3 leading-relaxed">
+          {(lastRefinementNote || activeStepPrompt.text).replace(/\*\*/g, "")}
+        </p>
+        <AgentStepWidget
+          step={currentStep}
+          isCurrent
+          draft={draft}
+          copied={copied}
+          messageCopied={messageCopied}
+          excludedDestIds={excludedDestIds}
+          onSetDestinationApproved={onSetDestinationApproved}
+          onUpdateDraft={onUpdateDraft}
+          onConfirmStep={onConfirmStep}
+          onSkipToInvite={onSkipToInvite}
+          onAuthVerified={onAuthVerified}
+          onCopyInvite={onCopyInvite}
+          onCopyMessage={onCopyMessage}
+          onSyncRoom={onSyncRoom}
+        />
+      </CopilotTurnCard>
+    );
+  }
+  return (
+    <>
+      {turns.map((turn) =>
+        turn.role === "user" ? (
+          <UserTurnBubble key={turn.id} label="You (Organizer)" content={turn.text} />
+        ) : null
+      )}
+    </>
+  );
+}
+
+function buildSkipToInviteTurns(
+  nextStep: IntakeStep,
+  nextDraft: OrganizerDraft,
+  now: number
+): AgentTurn[] {
+  const promptInfo = buildStepPromptText(nextStep, nextDraft);
+  return [
+    { id: `u_skip_${now}`, role: "user", text: "Using AI defaults — skip to invite link" },
+    {
+      id: `a_${nextStep}_${now + 1}`,
+      role: "agent",
+      text: promptInfo.text,
+      turnLabel: promptInfo.turnLabel,
+      stepWidget: nextStep,
+    },
+  ];
+}
+
+function buildSharePreviewMessage(draft: OrganizerDraft): string {
+  const displayInvite = buildShortInviteUrl(draft.slug).replace(/^https?:\/\//, "");
+  return `Vote on our ${draft.title} trip in 60s — budgets stay private: ${displayInvite}`;
+}
+
+function findLastRefinementNote(currentStep: IntakeStep, turns: AgentTurn[]): string | undefined {
+  if (currentStep !== "ready") return undefined;
+  return [...turns].reverse().find((t) => t.role === "agent" && t.turnLabel === "Live Sync")?.text;
+}
+
+function resolveDialogContainerClass(started: boolean): string {
+  return `w-full mx-auto bg-surface-container-lowest/95 backdrop-blur-sm rounded-3xl ring-1 ring-border-stone/60 shadow-[0_24px_64px_-24px_rgba(22,29,29,0.14)] overflow-hidden flex flex-col transition-all duration-300 ${
+    started ? "max-w-4xl" : "max-w-2xl"
+  }`;
+}
+
 function toggleExcludedId(prev: string[], id: string, ok: boolean): string[] {
   return ok ? prev.filter((x) => x !== id) : prev.includes(id) ? prev : [...prev, id];
 }
@@ -404,7 +598,6 @@ export function OrganizerChatDialog({
   const sessionIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const pendingAuthEmailRef = useRef<string | null>(null);
-
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -412,12 +605,11 @@ export function OrganizerChatDialog({
   const [currentStep, setCurrentStep] = useState<IntakeStep>("where");
   const [turns, setTurns] = useState<AgentTurn[]>([]);
   const [copied, setCopied] = useState(false);
+  const [messageCopied, setMessageCopied] = useState(false);
   const [excludedDestIds, setExcludedDestIds] = useState<string[]>([]);
 
   useEffect(() => {
-    if (started) {
-      scrollBottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-    }
+    if (started) scrollBottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [turns, started]);
 
   const persistRoom = (targetDraft: OrganizerDraft) =>
@@ -544,6 +736,24 @@ export function OrganizerChatDialog({
     window.setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleCopyMessage = async () => {
+    if (!draft || !(await copyToClipboard(buildSharePreviewMessage(draft)))) return;
+    setMessageCopied(true);
+    window.setTimeout(() => setMessageCopied(false), 2000);
+  };
+
+  const handleSkipToInvite = () => {
+    if (!draft) return;
+    const approvedDests = draft.destinations.filter((d) => !excludedDestIds.includes(d.id));
+    const nextDraft = approvedDests.length > 0 ? { ...draft, destinations: approvedDests } : draft;
+    const nextStep: IntakeStep = isAuthenticated ? "ready" : "auth";
+    setExcludedDestIds([]);
+    setDraft(nextDraft);
+    if (nextStep === "ready") persistRoom(nextDraft);
+    setCurrentStep(nextStep);
+    setTurns((prev) => [...prev, ...buildSkipToInviteTurns(nextStep, nextDraft, Date.now())]);
+  };
+
   const handleAuthVerified = (verifiedEmail: string) => {
     pendingAuthEmailRef.current = verifiedEmail;
   };
@@ -559,56 +769,41 @@ export function OrganizerChatDialog({
   }, [isAuthenticated, currentStep, userEmail]);
 
   const activeIdx = currentStep === "auth" ? 3 : INTAKE_STEP_ORDER.indexOf(currentStep);
+  const activeStepPrompt = draft ? buildStepPromptText(currentStep, draft) : null;
+  const lastRefinementNote = findLastRefinementNote(currentStep, turns);
+  const summaryPills = buildOrganizerSummaryPills(draft, activeIdx, excludedDestIds);
 
   return (
-    <div
-      className={`w-full mx-auto bg-surface-container-lowest/95 backdrop-blur-sm rounded-3xl ring-1 ring-border-stone/60 shadow-[0_24px_64px_-24px_rgba(22,29,29,0.14)] overflow-hidden flex flex-col transition-all duration-300 ${started ? "max-w-4xl" : "max-w-2xl"
-        }`}
-    >
+    <div className={resolveDialogContainerClass(started)}>
       {started && <DialogProgressHeader activeIdx={activeIdx} onReset={handleReset} />}
-
+      {started && currentStep !== "ready" && <CompletedStepsBar pills={summaryPills} onSelectStep={setCurrentStep} />}
       {started && (
-        <div className="flex-1 overflow-y-auto p-5 sm:p-7 flex flex-col gap-6 sm:max-h-[calc(100dvh-13rem)]">
-          {turns.map((turn) =>
-            turn.role === "user" ? (
-              <UserTurnBubble key={turn.id} label="You (Organizer)" content={turn.text} />
-            ) : (
-              <CopilotTurnCard
-                key={turn.id}
-                turnLabel={turn.turnLabel || "Facie Agent"}
-                highlight={turn.stepWidget === "ready"}
-              >
-                <p className="text-sm text-on-surface mb-3 leading-relaxed">
-                  {turn.text.replace(/\*\*/g, "")}
-                </p>
-                {turn.stepWidget && draft && (
-                  <AgentStepWidget
-                    step={turn.stepWidget}
-                    isCurrent={turn.stepWidget === currentStep}
-                    draft={draft}
-                    copied={copied}
-                    excludedDestIds={excludedDestIds}
-                    onSetDestinationApproved={(id, ok) =>
-                      setExcludedDestIds((prev) => toggleExcludedId(prev, id, ok))
-                    }
-                    onUpdateDraft={(updater) =>
-                      setDraft((prev) => {
-                        if (!prev) return prev;
-                        const updated = updater(prev);
-                        if (currentStep === "ready") persistRoom(updated);
-                        return updated;
-                      })
-                    }
-                    onConfirmStep={(step, summary) => advanceStep(summary, step, true)}
-                    onAuthVerified={handleAuthVerified}
-                    onCopyInvite={handleCopyInvite}
-                    onSyncRoom={() => draft && persistRoom(draft)}
-                  />
-                )}
-              </CopilotTurnCard>
-            )
-          )}
-
+        <div className="p-5 sm:p-7 flex flex-col gap-4">
+          <ActiveStepPanel
+            draft={draft}
+            activeStepPrompt={activeStepPrompt}
+            lastRefinementNote={lastRefinementNote}
+            currentStep={currentStep}
+            turns={turns}
+            copied={copied}
+            messageCopied={messageCopied}
+            excludedDestIds={excludedDestIds}
+            onSetDestinationApproved={(id, ok) => setExcludedDestIds((prev) => toggleExcludedId(prev, id, ok))}
+            onUpdateDraft={(updater) =>
+              setDraft((prev) => {
+                if (!prev) return prev;
+                const updated = updater(prev);
+                if (currentStep === "ready") persistRoom(updated);
+                return updated;
+              })
+            }
+            onConfirmStep={(step, summary) => advanceStep(summary, step, true)}
+            onSkipToInvite={handleSkipToInvite}
+            onAuthVerified={handleAuthVerified}
+            onCopyInvite={handleCopyInvite}
+            onCopyMessage={() => void handleCopyMessage()}
+            onSyncRoom={() => draft && persistRoom(draft)}
+          />
           {loading && (
             <div className="flex items-center gap-2 text-xs text-on-surface-variant px-2">
               <Sparkles className="w-4 h-4 text-primary animate-pulse" />
@@ -618,18 +813,8 @@ export function OrganizerChatDialog({
           <div ref={scrollBottomRef} />
         </div>
       )}
-
       {currentStep !== "auth" && (
-        <DialogComposerForm
-          started={started}
-          input={input}
-          loading={loading}
-          error={error}
-          placeholder={STEP_PLACEHOLDERS[currentStep]}
-          onInputChange={setInput}
-          onSubmit={handleSubmit}
-          onStartChip={(chip) => void startConversation(chip)}
-        />
+        <DialogComposerForm started={started} input={input} loading={loading} error={error} placeholder={STEP_PLACEHOLDERS[currentStep]} onInputChange={setInput} onSubmit={handleSubmit} onStartChip={(chip) => void startConversation(chip)} />
       )}
     </div>
   );

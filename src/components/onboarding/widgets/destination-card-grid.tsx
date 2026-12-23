@@ -166,38 +166,69 @@ function DestinationOptionRow({
           </div>
         </div>
 
-        {/* Right vote / approve-disapprove controls */}
+        {/* Right include / remove controls */}
         <div className="flex sm:flex-col items-center sm:items-end justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-surface-container">
-          <div className="inline-flex items-center gap-1.5" role="group" aria-label={`Vote for ${dest.name}`}>
-            <button
-              type="button"
-              disabled={disabled}
-              aria-pressed={isApproved}
-              onClick={onApprove}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all disabled:opacity-50 ${
-                isApproved
-                  ? "bg-secondary text-white shadow-xs"
-                  : "bg-surface-container-low text-on-surface ring-1 ring-border-stone/70 hover:bg-secondary/10 hover:text-secondary hover:ring-secondary/40"
-              }`}
-            >
-              {isApproved ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : <ThumbsUp className="w-3.5 h-3.5" />}
-              <span>{isApproved ? "Approved" : "Approve"}</span>
-            </button>
+          <div className="inline-flex items-center gap-1.5" role="group" aria-label={`Include or remove ${dest.name}`}>
+            {mode === "organizer" ? (
+              isDisapproved ? (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={onApprove}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface-container-low text-on-surface ring-1 ring-border-stone/70 hover:bg-secondary/10 hover:text-secondary hover:ring-secondary/40 transition-all disabled:opacity-50 cursor-pointer"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Restore</span>
+                </button>
+              ) : (
+                <>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-secondary-container/70 text-on-secondary-container">
+                    <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                    <span>Included</span>
+                  </span>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={onDisapprove}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-error/10 hover:text-error transition-all disabled:opacity-50 cursor-pointer"
+                  >
+                    <span>Remove</span>
+                  </button>
+                </>
+              )
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-pressed={isApproved}
+                  onClick={onApprove}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all disabled:opacity-50 ${
+                    isApproved
+                      ? "bg-secondary text-white shadow-xs"
+                      : "bg-surface-container-low text-on-surface ring-1 ring-border-stone/70 hover:bg-secondary/10 hover:text-secondary hover:ring-secondary/40"
+                  }`}
+                >
+                  {isApproved ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : <ThumbsUp className="w-3.5 h-3.5" />}
+                  <span>{isApproved ? "Approved" : "Approve"}</span>
+                </button>
 
-            <button
-              type="button"
-              disabled={disabled}
-              aria-pressed={isDisapproved}
-              onClick={onDisapprove}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all disabled:opacity-50 ${
-                isDisapproved
-                  ? "bg-error/15 text-error ring-1 ring-error/40"
-                  : "bg-surface-container-low text-on-surface-variant ring-1 ring-border-stone/70 hover:bg-error/10 hover:text-error hover:ring-error/30"
-              }`}
-            >
-              <ThumbsDown className="w-3.5 h-3.5" />
-              <span>{isDisapproved ? "Skipped" : "Disapprove"}</span>
-            </button>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-pressed={isDisapproved}
+                  onClick={onDisapprove}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all disabled:opacity-50 ${
+                    isDisapproved
+                      ? "bg-error/15 text-error ring-1 ring-error/40"
+                      : "bg-surface-container-low text-on-surface-variant ring-1 ring-border-stone/70 hover:bg-error/10 hover:text-error hover:ring-error/30"
+                  }`}
+                >
+                  <ThumbsDown className="w-3.5 h-3.5" />
+                  <span>{isDisapproved ? "Skipped" : "Pass"}</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>

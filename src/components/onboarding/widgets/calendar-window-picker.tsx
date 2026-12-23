@@ -122,6 +122,23 @@ export function CalendarWindowPicker({
     Boolean(range && day >= range.startDay && day <= range.endDay);
 
   const lockedCount = windows.filter((w) => w.locked).length;
+  const distinctTimezones = new Set(windows.map((w) => w.timezone).filter(Boolean));
+  const showSingleTimezone = mode === "invitee" || distinctTimezones.size === 1;
+  const nightsCount = Math.max(0, selectedDays.length - 1);
+  const shortMonth = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(meta.year, meta.monthIndex, 1)));
+  const sortedDays = [...selectedDays].sort((a, b) => a - b);
+  const isContiguous =
+    sortedDays.length >= 2 &&
+    sortedDays.every((d, i) => i === 0 || d === sortedDays[i - 1] + 1);
+  const selectionBadgeLabel =
+    sortedDays.length === 0
+      ? "No dates selected"
+      : isContiguous
+        ? `${shortMonth} ${sortedDays[0]}–${sortedDays[sortedDays.length - 1]} · ${nightsCount} ${nightsCount === 1 ? "night" : "nights"}`
+        : `${sortedDays.length} ${sortedDays.length === 1 ? "day" : "days"} selected`;
 
   return (
     <div className="space-y-4">
@@ -139,18 +156,16 @@ export function CalendarWindowPicker({
               <p className="text-[11px] text-on-surface-variant flex items-center gap-1">
                 <Clock className="w-3 h-3" />
                 <span>
-                  {monthLabel && monthLabel.includes(meta.tz)
-                    ? "Tap any dates to customize"
-                    : `${meta.tz} · Tap any dates to customize`}
+                  {showSingleTimezone && meta.tz && !(monthLabel && monthLabel.includes(meta.tz))
+                    ? `${meta.tz} · Tap any dates to customize`
+                    : "Tap any dates to customize"}
                 </span>
               </p>
             </div>
           </div>
 
           <span className="px-3 py-1 rounded-full bg-secondary-container/70 text-on-secondary-container text-xs font-bold tabular-nums">
-            {selectedDays.length > 0
-              ? `${selectedDays.length} ${selectedDays.length === 1 ? "day" : "days"} selected`
-              : "No dates selected"}
+            {selectionBadgeLabel}
           </span>
         </div>
 

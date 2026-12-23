@@ -6,6 +6,7 @@ import { Check, Lock, RotateCcw, Send, Sparkles } from "lucide-react";
 export interface StepperItem {
   id: string;
   label: string;
+  isOutcome?: boolean;
 }
 
 export function SharedDialogStepperHeader({
@@ -31,20 +32,20 @@ export function SharedDialogStepperHeader({
 
         <ol className="hidden sm:flex items-center gap-1" aria-label={`${title} progress`}>
           {steps.map((s, idx) => {
-            const done = idx < activeIdx;
-            const current = idx === activeIdx;
+            const done = idx < activeIdx || (s.isOutcome && idx === activeIdx);
+            const current = idx === activeIdx && !s.isOutcome;
             return (
               <li key={s.id} className="flex items-center gap-1">
                 {idx > 0 && (
                   <span
-                    className={`w-3.5 h-px ${done ? "bg-secondary/50" : "bg-border-stone/70"}`}
+                    className={`w-3.5 h-px ${done || current ? "bg-secondary/50" : "bg-border-stone/70"}`}
                     aria-hidden="true"
                   />
                 )}
                 <span
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
                     done
-                      ? "bg-secondary-container/60 text-on-secondary-container"
+                      ? "bg-secondary-container/75 text-on-secondary-container"
                       : current
                         ? "bg-primary text-white shadow-xs"
                         : "text-on-surface-variant/75"
@@ -52,9 +53,9 @@ export function SharedDialogStepperHeader({
                 >
                   {done ? (
                     <Check className="w-3 h-3 stroke-[2.5]" />
-                  ) : (
+                  ) : !s.isOutcome ? (
                     <span className="text-[10px] opacity-80">{idx + 1}</span>
-                  )}
+                  ) : null}
                   <span>{s.label}</span>
                 </span>
               </li>
@@ -99,33 +100,33 @@ export function SharedChatInputBar({
   return (
     <form
       onSubmit={onSubmit}
-      className="px-5 sm:px-6 py-4 bg-surface-container-low/55 border-t border-border-stone/45"
+      className="px-5 sm:px-6 py-3 bg-surface-container-low/40 border-t border-border-stone/35"
     >
       <label htmlFor={inputId} className="sr-only">
         {srLabel}
       </label>
-      <div className="relative flex items-center bg-surface-container-lowest rounded-2xl ring-1 ring-border-stone/80 shadow-xs focus-within:ring-2 focus-within:ring-secondary/60 transition-all">
-        <Sparkles className="w-4 h-4 ml-4 text-secondary shrink-0 pointer-events-none" />
+      <div className="relative flex items-center bg-surface-container-lowest/90 rounded-xl border border-outline-variant/70 focus-within:border-primary/60 transition-all">
+        <Sparkles className="w-3.5 h-3.5 ml-3.5 text-on-surface-variant/70 shrink-0 pointer-events-none" />
         <input
           id={inputId}
           type="text"
           value={input}
           onChange={(e) => onInputChange(e.target.value)}
           placeholder={placeholder}
-          className="w-full px-3 py-3 bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant/65 focus:outline-none"
+          className="w-full px-2.5 py-2 bg-transparent text-xs sm:text-[13px] text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none"
         />
         <button
           type="submit"
           disabled={disabled || !input.trim()}
-          className="mr-1.5 px-3.5 py-2 rounded-xl bg-secondary text-white text-xs font-semibold hover:bg-on-secondary-container transition-all flex items-center gap-1.5 shrink-0 disabled:bg-surface-container disabled:text-on-surface-variant/60"
+          className="mr-1 px-3 py-1.5 rounded-lg bg-surface-container text-on-surface text-xs font-semibold hover:bg-primary hover:text-white transition-all flex items-center gap-1 shrink-0 disabled:opacity-45 cursor-pointer"
         >
           <span>Send</span>
-          <Send className="w-3.5 h-3.5" />
+          <Send className="w-3 h-3" />
         </button>
       </div>
-      <div className="mt-2.5 px-1 flex items-center justify-between text-[11px] text-on-surface-variant/80 gap-2">
+      <div className="mt-2 px-0.5 flex items-center justify-between text-[11px] text-on-surface-variant/75 gap-2">
         <span>{helperText}</span>
-        <span className="text-secondary font-semibold inline-flex items-center gap-1 shrink-0">
+        <span className="text-secondary font-medium inline-flex items-center gap-1 shrink-0">
           <Lock className="w-3 h-3" /> {privacyBadge}
         </span>
       </div>
@@ -153,12 +154,14 @@ export function SharedVibeCardGrid({
   disabled?: boolean;
   onToggle: (id: string) => void;
 }) {
+  const validSelectedIds = selectedIds.filter((id) => options.some((o) => o.id === id));
+
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between px-1">
         <span className="text-xs font-semibold text-on-surface-variant">{heading}</span>
         <span className="text-[11px] font-bold text-secondary tabular-nums">
-          {selectedIds.length} selected
+          {validSelectedIds.length} selected
         </span>
       </div>
 

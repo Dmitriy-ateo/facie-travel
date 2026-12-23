@@ -49,7 +49,7 @@ const AVATAR_TONES = [
 ];
 
 function getCrewGuidance(groupSize: number): string {
-  if (groupSize <= 4) return "Small group · Floor-bound cap protects everyone's comfort zone";
+  if (groupSize <= 4) return "Small group · Lowest-comfort cap protects everyone's budget";
   if (groupSize <= 8) return "Sweet-spot crew · Great for shared villas & group rates";
   return "Big expedition · Facie keeps consensus voting & cost splits effortless";
 }
@@ -57,6 +57,7 @@ function getCrewGuidance(groupSize: number): string {
 export function GroupCrewWidget({
   groupSize,
   vibeTags,
+  preFilledFromPrompt,
   disabled,
   onChangeSize,
   onToggleVibe,
@@ -64,6 +65,7 @@ export function GroupCrewWidget({
 }: {
   groupSize: number;
   vibeTags: string[];
+  preFilledFromPrompt?: boolean;
   disabled?: boolean;
   onChangeSize: (next: number) => void;
   onToggleVibe: (tag: string) => void;
@@ -78,11 +80,14 @@ export function GroupCrewWidget({
       <div className="bg-surface-container-lowest rounded-2xl p-4 sm:p-5 ring-1 ring-border-stone/70 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex -space-x-2 shrink-0" aria-hidden="true">
+            <div className="flex -space-x-1.5 shrink-0" aria-hidden="true">
               {Array.from({ length: visibleAvatars }).map((_, idx) => (
                 <span
                   key={idx}
-                  className={`w-8 h-8 rounded-full text-[11px] font-bold flex items-center justify-center ring-2 ring-surface-container-lowest ${
+                  style={{ zIndex: visibleAvatars - idx }}
+                  className={`${
+                    idx === 0 ? "min-w-9 px-2" : "w-8"
+                  } relative h-8 rounded-full text-[11px] font-bold flex items-center justify-center ring-2 ring-surface-container-lowest ${
                     AVATAR_TONES[idx % AVATAR_TONES.length]
                   }`}
                 >
@@ -90,15 +95,20 @@ export function GroupCrewWidget({
                 </span>
               ))}
               {overflowCount > 0 && (
-                <span className="w-8 h-8 rounded-full bg-surface-sandstone text-on-surface text-[11px] font-bold flex items-center justify-center ring-2 ring-surface-container-lowest">
+                <span className="relative z-0 w-8 h-8 rounded-full bg-surface-sandstone text-on-surface text-[11px] font-bold flex items-center justify-center ring-2 ring-surface-container-lowest">
                   +{overflowCount}
                 </span>
               )}
             </div>
             <div>
-              <h3 className="font-display text-sm sm:text-base font-bold text-on-surface flex items-center gap-1.5">
+              <h3 className="font-display text-sm sm:text-base font-bold text-on-surface flex items-center gap-1.5 flex-wrap">
                 <Users className="w-4 h-4 text-secondary" />
                 <span>How many travelers?</span>
+                {preFilledFromPrompt && (
+                  <span className="px-2 py-0.5 rounded-full bg-secondary-container/70 text-on-secondary-container text-[10px] font-semibold">
+                    Pre-filled from your prompt: {groupSize} travelers
+                  </span>
+                )}
               </h3>
               <p className="text-[11px] text-on-surface-variant mt-0.5">
                 {getCrewGuidance(groupSize)}
@@ -186,7 +196,6 @@ export function GroupCrewWidget({
 }
 
 export function BudgetRuleWidget({
-  budgetMin,
   budgetMax,
   disabled,
   onChangeMax,
@@ -201,12 +210,12 @@ export function BudgetRuleWidget({
   return (
     <div className="bg-surface-container-lowest rounded-xl p-4 border border-border-stone space-y-3.5">
       <div className="bg-surface-container-low rounded-lg p-3.5">
-        <div className="flex items-baseline justify-between mb-2">
+        <div className="flex items-baseline justify-between gap-2 mb-2">
           <span className="text-xs font-medium text-on-surface-variant">
-            Target budget ceiling per person
+            Max comfortable budget per person
           </span>
           <span className="font-display text-xl text-primary font-bold tabular-nums">
-            €{budgetMin.toLocaleString("en-US")}–€{budgetMax.toLocaleString("en-US")}{" "}
+            ≤ €{budgetMax.toLocaleString("en-US")}{" "}
             <span className="text-xs text-on-surface-variant font-normal">/ pp</span>
           </span>
         </div>
@@ -218,12 +227,14 @@ export function BudgetRuleWidget({
           disabled={disabled}
           value={budgetMax}
           onChange={(e) => onChangeMax(Number(e.target.value))}
-          aria-label="Target maximum budget per person"
+          aria-label="Max comfortable budget per person"
           className="w-full accent-primary cursor-pointer"
         />
         <div className="flex justify-between mt-1 text-[11px] text-on-surface-variant tabular-nums">
           <span>€400</span>
-          <span className="text-secondary font-semibold">Floor-Bound Rule (Self + AI only)</span>
+          <span className="text-secondary font-semibold">
+            Lowest-comfort cap (only you &amp; Facie see yours)
+          </span>
           <span>€3,000</span>
         </div>
       </div>
@@ -232,13 +243,13 @@ export function BudgetRuleWidget({
         <div className="flex items-start gap-2">
           <Shield className="w-4 h-4 text-secondary shrink-0 mt-0.5" />
           <p className="text-on-surface-variant leading-relaxed">
-            Friends enter private caps; Facie anchors spending to the lowest comfortable threshold.
+            Private budgets — nobody sees your max. Facie sets the group target to the lowest comfortable cap so no one gets priced out.
           </p>
         </div>
         <div className="flex items-start gap-2">
           <Timer className="w-4 h-4 text-warning-ochre shrink-0 mt-0.5" />
           <p className="text-on-surface-variant leading-relaxed">
-            72-hour decision window with automated nudges so fares don&apos;t drift.
+            72-hour voting window with gentle nudges so everyone responds before prices move.
           </p>
         </div>
       </div>
@@ -248,7 +259,7 @@ export function BudgetRuleWidget({
           <button
             type="button"
             onClick={onCreateRoom}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-white text-xs font-semibold shadow hover:bg-on-primary-fixed-variant transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-white text-xs font-semibold shadow hover:bg-on-primary-fixed-variant transition-colors cursor-pointer"
           >
             <span>Create Trip Room &amp; Invite Link</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -262,17 +273,23 @@ export function BudgetRuleWidget({
 export function RoomCreatedShareCard({
   draft,
   copied,
+  messageCopied,
   onCopyInvite,
+  onCopyMessage,
   onOpenWorkspace,
 }: {
   draft: OrganizerDraft;
   copied: boolean;
+  messageCopied: boolean;
   onCopyInvite: () => void;
+  onCopyMessage: () => void;
   onOpenWorkspace: () => void;
 }) {
   const inviteUrl = buildShortInviteUrl(draft.slug);
   const displayInvite = inviteUrl.replace(/^https?:\/\//, "");
   const lockedCount = draft.windows.filter((w) => w.locked).length;
+  const activeWindows = lockedCount || draft.windows.length;
+  const shareMessage = `Vote on our ${draft.title} trip in 60s — budgets stay private: ${displayInvite}`;
 
   return (
     <div className="space-y-4">
@@ -283,12 +300,18 @@ export function RoomCreatedShareCard({
             Your trip room is ready to share!
           </span>
         </div>
-        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-secondary-container text-on-secondary-container">
-          Live Room
-        </span>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-warning-container text-on-warning-container">
+            <Timer className="w-3 h-3" aria-hidden="true" />
+            <span>72h voting window</span>
+          </span>
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-secondary-container text-on-secondary-container">
+            Live Room
+          </span>
+        </div>
       </div>
 
-      <div className="bg-surface-sandstone/60 rounded-xl p-4 border border-border-stone">
+      <div className="bg-surface-sandstone/60 rounded-xl p-4 border border-border-stone space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <span className="text-[11px] uppercase tracking-wider text-secondary font-semibold">
@@ -305,7 +328,7 @@ export function RoomCreatedShareCard({
           <button
             type="button"
             onClick={onCopyInvite}
-            className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-white text-xs font-semibold transition-all shadow-sm active:scale-95 ${
+            className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-white text-xs font-semibold transition-all shadow-sm active:scale-95 cursor-pointer ${
               copied ? "bg-on-secondary-container" : "bg-secondary hover:bg-on-secondary-container"
             }`}
           >
@@ -314,13 +337,28 @@ export function RoomCreatedShareCard({
           </button>
         </div>
 
-        <div className="mt-3 pt-3 border-t border-border-stone/60 flex items-center justify-between flex-wrap gap-2">
+        {/* Ready-to-send invite message preview */}
+        <div className="rounded-lg bg-surface-container-lowest border border-outline-variant/80 px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <p className="text-xs text-on-surface leading-snug">
+            &ldquo;{shareMessage}&rdquo;
+          </p>
+          <button
+            type="button"
+            onClick={onCopyMessage}
+            className="shrink-0 inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-md border border-outline-variant text-[11px] font-semibold text-on-surface hover:border-primary hover:text-primary transition-colors cursor-pointer"
+          >
+            {messageCopied ? <Check className="w-3 h-3 text-secondary" /> : <Copy className="w-3 h-3" />}
+            <span>{messageCopied ? "Copied!" : "Copy message"}</span>
+          </button>
+        </div>
+
+        <div className="pt-2 border-t border-border-stone/60 flex items-center justify-between flex-wrap gap-2">
           <span className="text-[11px] font-medium text-on-surface-variant">
             Instant share to chat:
           </span>
           <div className="flex items-center gap-2">
             <a
-              href={`https://wa.me/?text=${encodeURIComponent(`Let's plan ${draft.title}! Tap your dates & preferences in 60s: ${inviteUrl}`)}`}
+              href={`https://wa.me/?text=${encodeURIComponent(`Vote on our ${draft.title} trip in 60s — budgets stay private: ${inviteUrl}`)}`}
               target="_blank"
               rel="noreferrer"
               className="px-3 py-1 rounded-md bg-surface-container-lowest border border-border-stone text-[11px] font-semibold text-on-surface hover:text-secondary flex items-center gap-1"
@@ -329,14 +367,14 @@ export function RoomCreatedShareCard({
               WhatsApp
             </a>
             <a
-              href={`sms:&body=${encodeURIComponent(`Plan ${draft.title} in 60s: ${inviteUrl}`)}`}
+              href={`sms:&body=${encodeURIComponent(`Vote on our ${draft.title} trip in 60s — budgets stay private: ${inviteUrl}`)}`}
               className="px-3 py-1 rounded-md bg-surface-container-lowest border border-border-stone text-[11px] font-semibold text-on-surface hover:text-secondary flex items-center gap-1"
             >
               <Smartphone className="w-3.5 h-3.5 text-sky-600" />
               iMessage
             </a>
             <a
-              href={`mailto:?subject=${encodeURIComponent(`Join our trip: ${draft.title}`)}&body=${encodeURIComponent(`Tap your dates & private budget ceiling in 60s: ${inviteUrl}`)}`}
+              href={`mailto:?subject=${encodeURIComponent(`Join our trip: ${draft.title}`)}&body=${encodeURIComponent(`Vote on our ${draft.title} trip in 60s — budgets stay private: ${inviteUrl}`)}`}
               className="px-3 py-1 rounded-md bg-surface-container-lowest border border-border-stone text-[11px] font-semibold text-on-surface hover:text-secondary flex items-center gap-1"
             >
               <Mail className="w-3.5 h-3.5 text-on-surface-variant" />
@@ -360,7 +398,7 @@ export function RoomCreatedShareCard({
             Candidate Dates
           </span>
           <div className="text-xs font-semibold text-on-surface mt-0.5">
-            {lockedCount || draft.windows.length} Windows Active
+            {activeWindows} {activeWindows === 1 ? "Window" : "Windows"} Active
           </div>
         </div>
         <div>
@@ -373,7 +411,7 @@ export function RoomCreatedShareCard({
         </div>
         <div>
           <span className="text-[10px] text-on-surface-variant uppercase font-semibold">
-            Floor Target
+            Group Budget Cap
           </span>
           <div className="text-xs font-semibold text-on-surface mt-0.5 tabular-nums">
             ≤ €{draft.budgetMax.toLocaleString("en-US")} / pp
@@ -387,7 +425,7 @@ export function RoomCreatedShareCard({
           onClick={onOpenWorkspace}
           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-semibold shadow hover:bg-on-primary-fixed-variant transition-all hover:scale-[1.01]"
         >
-          <span>Open Trip Workspace / Dashboard</span>
+          <span>Open Trip Room</span>
           <ArrowRight className="w-4 h-4" />
         </Link>
       </div>

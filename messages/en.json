@@ -51,7 +51,7 @@
     "heroLead": "Where are we",
     "heroAccent": "heading?",
     "heroSubtitle": "Describe your trip in one sentence. Facie curates destinations, aligns dates, and builds a 60-second invite room where everyone's budget stays private.",
-    "trustPrivateBudgets": "Private floor-bound budgets",
+    "trustPrivateBudgets": "Private budgets — nobody sees your max",
     "trustVotingLink": "60-second friend voting link",
     "trustNoAppStore": "Zero app store download"
   },
@@ -642,8 +642,8 @@
     "summaryLine": "{dates} · {travelers} · {bookings} · {total} total ({perPerson}/pp)"
   },
   "legal": {
-    "footerTagline": "Non-custodial group travel planner · Private budgets stay strictly yours",
-    "footerSummary": "Non-custodial group travel planner. Align dates, book transport, and split expenses while private budgets stay strictly yours.",
+    "footerTagline": "We never hold your money · Private budgets stay strictly yours",
+    "footerSummary": "Group travel planner that never holds your money. Align dates, book transport, and split expenses while nobody sees your max budget.",
     "footerProduct": "Product",
     "footerAiOrganizer": "AI Trip Co-Organizer",
     "footerSharedExpenses": "Shared Expenses",

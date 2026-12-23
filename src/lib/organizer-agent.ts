@@ -43,13 +43,47 @@ export interface ExtractedSignals {
   hasDateMention: boolean;
 }
 
-const VIBE_KEYWORDS: Array<{ label: string; pattern: RegExp }> = [
-  { label: "Beach & Coastal", pattern: /\b(beach|coast|coastal|sea|island|swim|water)\b/i },
-  { label: "Food & Wine", pattern: /\b(food|foodie|wine|eat|tapas|pasta|dining|ramen)\b/i },
-  { label: "Hiking & Nature", pattern: /\b(hik|trail|walk|mountain|nature|ski|alps|powder)\b/i },
-  { label: "Culture & Cities", pattern: /\b(city|cities|museum|culture|history|temple|kyoto)\b/i },
-  { label: "Relaxed Pace", pattern: /\b(relax|chill|slow|easy|spa|onsen|sunset)\b/i },
+export const CANONICAL_VIBE_IDS = [
+  "Beach & Coastal",
+  "Food & Wine",
+  "Hiking & Nature",
+  "Culture & Cities",
+  "Relaxed Pace",
+  "Nightlife & Bars",
+] as const;
+
+export type CanonicalVibeId = (typeof CANONICAL_VIBE_IDS)[number];
+
+const VIBE_KEYWORDS: Array<{ label: CanonicalVibeId; pattern: RegExp }> = [
+  { label: "Beach & Coastal", pattern: /\b(beach|coast|coastal|sea|island|swim|water|sun|warm)\b/i },
+  { label: "Food & Wine", pattern: /\b(food|foodie|wine|eat|tapas|pasta|dining|ramen|culinary|market)\b/i },
+  { label: "Hiking & Nature", pattern: /\b(hik|trail|walk|mountain|nature|ski|alps|powder|outdoor)\b/i },
+  { label: "Culture & Cities", pattern: /\b(city|cities|museum|culture|cultural|history|historic|temple|kyoto|old town|art)\b/i },
+  { label: "Relaxed Pace", pattern: /\b(relax|relaxation|chill|slow|easy|spa|onsen|sunset|calm|laid)\b/i },
+  { label: "Nightlife & Bars", pattern: /\b(nightlife|bar|bars|club|rooftop|cocktail|party)\b/i },
 ];
+
+/**
+ * Maps free-form AI or user vibe strings (e.g. "Warm Beach", "Relaxation",
+ * "Budget-friendly") strictly onto the 6 canonical `VIBE_OPTIONS` IDs so the
+ * checked card state, `N selected` counter, and summary copy never drift.
+ */
+export function normalizeVibeTags(rawTags: readonly string[]): string[] {
+  const result = new Set<string>();
+  const canonicalSet = new Set<string>(CANONICAL_VIBE_IDS);
+  for (const raw of rawTags) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    if (canonicalSet.has(trimmed)) {
+      result.add(trimmed);
+      continue;
+    }
+    for (const entry of VIBE_KEYWORDS) {
+      if (entry.pattern.test(trimmed)) result.add(entry.label);
+    }
+  }
+  return Array.from(result);
+}
 
 export function extractTripSignals(text: string): ExtractedSignals {
   const lower = text.toLowerCase();
@@ -277,8 +311,8 @@ export function buildStepPromptText(step: IntakeStep, draft: OrganizerDraft): {
       };
     case "budget":
       return {
-        turnLabel: "Step 4 of 4 · Budget Rule",
-        text: `Got it — ${draft.groupSize} travelers (${draft.vibeTags.slice(0, 2).join(" & ") || "balanced pace"}). Last step: set your **Floor-Bound Budget** target so nobody gets priced out, then create the room.`,
+        turnLabel: "Step 4 of 4 · Budget",
+        text: `Got it — ${draft.groupSize} travelers (${draft.vibeTags.slice(0, 2).join(" & ") || "balanced pace"}). Last step: pick the max comfortable budget per person. Nobody sees your max, and the group never overspends.`,
       };
     case "auth":
       return {
@@ -322,7 +356,7 @@ function applyPostReadyRefinement(
     return {
       nextDraft,
       nextStep: "ready",
-      agentNote: `Updated the Floor-Bound Budget target to €${nextDraft.budgetMin.toLocaleString("en-US")}–€${nextDraft.budgetMax.toLocaleString("en-US")}/pp and synced the room link.`,
+      agentNote: `Updated the group budget cap to ≤ €${nextDraft.budgetMax.toLocaleString("en-US")}/pp and synced the room link.`,
     };
   }
   if (signals.customPlace) {
@@ -379,7 +413,7 @@ function applyWhoReply(
   if (signals.groupSize) nextDraft.groupSize = signals.groupSize;
   else if (fallbackN && fallbackN >= 2 && fallbackN <= 12) nextDraft.groupSize = fallbackN;
   if (signals.vibeTags.length > 0) {
-    nextDraft.vibeTags = Array.from(new Set([...nextDraft.vibeTags, ...signals.vibeTags]));
+    nextDraft.vibeTags = normalizeVibeTags([...nextDraft.vibeTags, ...signals.vibeTags]);
   }
   return nextDraft;
 }

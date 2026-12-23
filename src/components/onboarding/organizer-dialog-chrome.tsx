@@ -20,10 +20,14 @@ const STEP_LABELS: Record<IntakeStep, string> = {
   who: "Who",
   budget: "Budget",
   auth: "Verify",
-  ready: "Invite Link",
+  ready: "Room Ready",
 };
 
-const ORGANIZER_STEPS = INTAKE_STEP_ORDER.map((id) => ({ id, label: STEP_LABELS[id] }));
+const ORGANIZER_STEPS = INTAKE_STEP_ORDER.map((id) => ({
+  id,
+  label: STEP_LABELS[id],
+  isOutcome: id === "ready",
+}));
 
 export function DialogProgressHeader({
   activeIdx,
@@ -70,8 +74,8 @@ export function DialogComposerForm({
           input={input}
           placeholder={placeholder}
           disabled={loading}
-          helperText="Type naturally or click the controls above."
-          privacyBadge="Private & non-custodial"
+          helperText="Optional — use the controls above or ask Facie to tweak anything."
+          privacyBadge="Private budgets · We never hold your money"
           onInputChange={onInputChange}
           onSubmit={onSubmit}
         />
@@ -134,14 +138,14 @@ export function DialogComposerForm({
 
       <div className="mt-4 pt-3.5 border-t border-border-stone/35 flex flex-wrap items-center gap-2">
         <span className="text-[11px] font-semibold text-on-surface-variant/80 mr-0.5">
-          Try an idea:
+          Try an idea <span className="font-normal">(starts immediately):</span>
         </span>
         {STARTER_CHIPS.map((chip) => (
           <button
             key={chip}
             type="button"
             onClick={() => onStartChip(chip)}
-            className="px-3 py-1.5 rounded-full bg-surface-container-low/80 ring-1 ring-border-stone/60 text-on-surface text-xs font-medium hover:bg-surface-sandstone hover:ring-primary-container/50 transition-all"
+            className="px-3 py-1.5 rounded-full bg-surface-container-low/80 ring-1 ring-border-stone/60 text-on-surface text-xs font-medium hover:bg-surface-sandstone hover:ring-primary-container/50 transition-all cursor-pointer"
           >
             {chip}
           </button>
