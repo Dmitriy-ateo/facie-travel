@@ -388,24 +388,35 @@ describe("Organizer Step-by-Step Conversational Agent", () => {
     expect(step1.nextStep).toBe("where");
     expect(step1.nextDraft.destinations.some((d) => d.name === "Algarve")).toBe(true);
 
-    const step1Confirm = applyUserStepReply(step1.nextDraft, "where", "Looks good", 1050);
+    // Chat never advances steps — only clicking Confirm (fromControl: true) advances.
+    const step1Confirm = applyUserStepReply(step1.nextDraft, "where", "Confirmed", 1050, {
+      fromControl: true,
+    });
     expect(step1Confirm.nextStep).toBe("when");
 
     const step2 = applyUserStepReply(step1Confirm.nextDraft, "when", "Mid October works", 1100);
-    expect(step2.nextStep).toBe("who");
+    expect(step2.nextStep).toBe("when");
+    const step2Confirm = applyUserStepReply(step2.nextDraft, "when", "Confirmed", 1150, {
+      fromControl: true,
+    });
+    expect(step2Confirm.nextStep).toBe("who");
 
-    const step3 = applyUserStepReply(step2.nextDraft, "who", "7 friends, relaxed foodies", 1200);
+    const step3 = applyUserStepReply(step2Confirm.nextDraft, "who", "7 friends, relaxed foodies", 1200);
     expect(step3.nextStep).toBe("who");
     expect(step3.nextDraft.groupSize).toBe(7);
 
-    const step3Confirm = applyUserStepReply(step3.nextDraft, "who", "Looks good", 1250);
+    const step3Confirm = applyUserStepReply(step3.nextDraft, "who", "Confirmed", 1250, {
+      fromControl: true,
+    });
     expect(step3Confirm.nextStep).toBe("budget");
 
     const step4 = applyUserStepReply(step3Confirm.nextDraft, "budget", "under €1,100", 1300);
     expect(step4.nextStep).toBe("budget");
     expect(step4.nextDraft.budgetMax).toBe(1100);
 
-    const step4Confirm = applyUserStepReply(step4.nextDraft, "budget", "Confirm", 1350);
+    const step4Confirm = applyUserStepReply(step4.nextDraft, "budget", "Confirmed", 1350, {
+      fromControl: true,
+    });
     expect(step4Confirm.nextStep).toBe("ready");
   });
 
@@ -435,11 +446,12 @@ describe("Organizer Step-by-Step Conversational Agent", () => {
       "Oct 10–25 (15 nights)"
     );
 
-    // Typed date range on Step 2 ("when") syncs selectedDays and window locks in place
+    // Typed date range on Step 2 ("when") syncs selectedDays and updates Window 1 label
     const typedRange = applyUserStepReply(draft, "when", "Oct 12-18 works best", 1500);
     expect(typedRange.nextStep).toBe("when");
     expect(typedRange.nextDraft.selectedDays).toEqual([12, 13, 14, 15, 16, 17, 18]);
-    expect(typedRange.nextDraft.windows.every((w) => !w.locked)).toBe(true);
+    expect(typedRange.nextDraft.windows[0]?.locked).toBe(true);
+    expect(typedRange.nextDraft.windows[0]?.label).toContain("Oct 12–18");
 
     // Switching preset via typed reply on "when" recomputes selectedDays from the new preset windows
     const switchedPreset = applyUserStepReply(draft, "when", "Actually ski in Alps", 1600);
@@ -453,7 +465,8 @@ describe("Organizer Step-by-Step Conversational Agent", () => {
     });
     expect(unauthAdjust.nextStep).toBe("budget");
 
-    const unauth = applyUserStepReply(unauthAdjust.nextDraft, "budget", "Confirm", 2000, {
+    const unauth = applyUserStepReply(unauthAdjust.nextDraft, "budget", "Confirmed", 2000, {
+      fromControl: true,
       isAuthenticated: false,
     });
     expect(unauth.nextStep).toBe("auth");
@@ -464,7 +477,8 @@ describe("Organizer Step-by-Step Conversational Agent", () => {
     });
     expect(bypassAttempt.nextStep).toBe("auth");
 
-    const authed = applyUserStepReply(draft, "budget", "Confirm", 2002, {
+    const authed = applyUserStepReply(draft, "budget", "Confirmed", 2002, {
+      fromControl: true,
       isAuthenticated: true,
     });
     expect(authed.nextStep).toBe("ready");

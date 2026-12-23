@@ -70,12 +70,47 @@ describe("applyUserStepReply in-step chat updates", () => {
     );
   });
 
-  it("advances to the next step on pure confirmation phrases", () => {
+  it("stays on 'when' even on 'Looks good' until Confirm button is clicked", () => {
     const draft = createInitialDraft("Warm beach in October");
     const res = applyUserStepReply(draft, "when", "Looks good", 1000, {
       isAuthenticated: true,
     });
-    expect(res.nextStep).toBe("who");
+    expect(res.nextStep).toBe("when");
+    expect(res.agentNote).toContain("Confirm dates");
+  });
+
+  it("handles 'from 8 till 14' and updates Window 1 label", () => {
+    const draft = createInitialDraft("Warm beach in October");
+    const res = applyUserStepReply(draft, "when", "from 8 till 14", 1000, {
+      isAuthenticated: true,
+    });
+    expect(res.nextStep).toBe("when");
+    expect(res.nextDraft.selectedDays).toEqual([8, 9, 10, 11, 12, 13, 14]);
+    expect(res.nextDraft.windows[0]?.label).toContain("8–14 (6 nights)");
+  });
+
+  it("handles relative budget and crew tweaks without advancing", () => {
+    const draft = createInitialDraft("Warm beach in October");
+    const budgetRes = applyUserStepReply(draft, "budget", "raise by 200", 1000);
+    expect(budgetRes.nextStep).toBe("budget");
+    expect(budgetRes.nextDraft.budgetMax).toBe(draft.budgetMax + 200);
+
+    const whoRes = applyUserStepReply(draft, "who", "add 2 more", 1000);
+    expect(whoRes.nextStep).toBe("who");
+    expect(whoRes.nextDraft.groupSize).toBe(draft.groupSize + 2);
+  });
+
+  it("handles multiple destinations and removals on 'where'", () => {
+    const draft = createInitialDraft("Warm beach in October");
+    const addRes = applyUserStepReply(draft, "where", "Add Porto and Valencia", 1000);
+    expect(addRes.nextStep).toBe("where");
+    expect(addRes.nextDraft.destinations.some((d) => d.name === "Porto")).toBe(true);
+    expect(addRes.nextDraft.destinations.some((d) => d.name === "Valencia")).toBe(true);
+
+    const first = addRes.nextDraft.destinations[0].name.split(",")[0];
+    const removeRes = applyUserStepReply(addRes.nextDraft, "where", `remove ${first}`, 1001);
+    expect(removeRes.nextStep).toBe("where");
+    expect(removeRes.nextDraft.destinations.length).toBe(addRes.nextDraft.destinations.length - 1);
   });
 
   it("formats contiguous date ranges using nights instead of days", () => {
