@@ -385,19 +385,28 @@ describe("Organizer Step-by-Step Conversational Agent", () => {
     expect(draft.slug).toMatch(/^[a-hjkmnpqrstuvwxyz2-9]{7}$/);
 
     const step1 = applyUserStepReply(draft, "where", "Add Algarve", 1000);
-    expect(step1.nextStep).toBe("when");
+    expect(step1.nextStep).toBe("where");
     expect(step1.nextDraft.destinations.some((d) => d.name === "Algarve")).toBe(true);
 
-    const step2 = applyUserStepReply(step1.nextDraft, "when", "Mid October works", 1100);
+    const step1Confirm = applyUserStepReply(step1.nextDraft, "where", "Looks good", 1050);
+    expect(step1Confirm.nextStep).toBe("when");
+
+    const step2 = applyUserStepReply(step1Confirm.nextDraft, "when", "Mid October works", 1100);
     expect(step2.nextStep).toBe("who");
 
     const step3 = applyUserStepReply(step2.nextDraft, "who", "7 friends, relaxed foodies", 1200);
-    expect(step3.nextStep).toBe("budget");
+    expect(step3.nextStep).toBe("who");
     expect(step3.nextDraft.groupSize).toBe(7);
 
-    const step4 = applyUserStepReply(step3.nextDraft, "budget", "under €1,100", 1300);
-    expect(step4.nextStep).toBe("ready");
+    const step3Confirm = applyUserStepReply(step3.nextDraft, "who", "Looks good", 1250);
+    expect(step3Confirm.nextStep).toBe("budget");
+
+    const step4 = applyUserStepReply(step3Confirm.nextDraft, "budget", "under €1,100", 1300);
+    expect(step4.nextStep).toBe("budget");
     expect(step4.nextDraft.budgetMax).toBe(1100);
+
+    const step4Confirm = applyUserStepReply(step4.nextDraft, "budget", "Confirm", 1350);
+    expect(step4Confirm.nextStep).toBe("ready");
   });
 
   it("keeps calendar selectedDays, window locked pills, and confirmation label strictly in sync", () => {
@@ -423,12 +432,12 @@ describe("Organizer Step-by-Step Conversational Agent", () => {
     expect(customDays.windows.find((w) => w.id === "win_1")?.locked).toBe(true);
     expect(customDays.windows.find((w) => w.id === "win_2")?.locked).toBe(false);
     expect(formatOrganizerDateConfirmation(customDays.windows, customDays.selectedDays)).toBe(
-      "Oct 10–25 (16 days)"
+      "Oct 10–25 (15 nights)"
     );
 
-    // Typed date range on Step 2 ("when") syncs selectedDays and window locks
+    // Typed date range on Step 2 ("when") syncs selectedDays and window locks in place
     const typedRange = applyUserStepReply(draft, "when", "Oct 12-18 works best", 1500);
-    expect(typedRange.nextStep).toBe("who");
+    expect(typedRange.nextStep).toBe("when");
     expect(typedRange.nextDraft.selectedDays).toEqual([12, 13, 14, 15, 16, 17, 18]);
     expect(typedRange.nextDraft.windows.every((w) => !w.locked)).toBe(true);
 
@@ -439,7 +448,12 @@ describe("Organizer Step-by-Step Conversational Agent", () => {
 
   it("gates room creation behind inline Email + OTP auth step when unauthenticated", () => {
     const draft = createInitialDraft("Sicily trip for 5 friends", "EUR", 888);
-    const unauth = applyUserStepReply(draft, "budget", "under €1,200", 2000, {
+    const unauthAdjust = applyUserStepReply(draft, "budget", "under €1,200", 2000, {
+      isAuthenticated: false,
+    });
+    expect(unauthAdjust.nextStep).toBe("budget");
+
+    const unauth = applyUserStepReply(unauthAdjust.nextDraft, "budget", "Confirm", 2000, {
       isAuthenticated: false,
     });
     expect(unauth.nextStep).toBe("auth");
@@ -450,7 +464,7 @@ describe("Organizer Step-by-Step Conversational Agent", () => {
     });
     expect(bypassAttempt.nextStep).toBe("auth");
 
-    const authed = applyUserStepReply(draft, "budget", "under €1,200", 2002, {
+    const authed = applyUserStepReply(draft, "budget", "Confirm", 2002, {
       isAuthenticated: true,
     });
     expect(authed.nextStep).toBe("ready");

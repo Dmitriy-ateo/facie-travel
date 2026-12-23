@@ -231,6 +231,11 @@ export function formatOrganizerDateConfirmation(
       prev = cur;
     }
   }
+  const isSingleContiguous = ranges.length === 1 && sorted.length >= 2;
+  if (isSingleContiguous) {
+    const nights = sorted.length - 1;
+    return `${ranges[0]} (${nights} ${nights === 1 ? "night" : "nights"})`;
+  }
   return `${ranges.join(", ")} (${sorted.length} ${sorted.length === 1 ? "day" : "days"})`;
 }
 
@@ -384,14 +389,76 @@ function applyPostReadyRefinement(
   };
 }
 
+const CONFIRM_ONLY_RE =
+  /^\s*(?:looks good|next|ok|okay|yes|confirm|continue|great|done|go ahead|ship it|perfect)[.!]*\s*$/i;
+
+const MONTH_PATTERNS: Array<{ monthIndex: number; pattern: RegExp }> = [
+  { monthIndex: 0, pattern: /\b(jan|january)\b/i },
+  { monthIndex: 1, pattern: /\b(feb|february)\b/i },
+  { monthIndex: 2, pattern: /\b(mar|march)\b/i },
+  { monthIndex: 3, pattern: /\b(apr|april)\b/i },
+  { monthIndex: 4, pattern: /\b(may)\b/i },
+  { monthIndex: 5, pattern: /\b(jun|june)\b/i },
+  { monthIndex: 6, pattern: /\b(jul|july)\b/i },
+  { monthIndex: 7, pattern: /\b(aug|august)\b/i },
+  { monthIndex: 8, pattern: /\b(sep|sept|september)\b/i },
+  { monthIndex: 9, pattern: /\b(oct|october)\b/i },
+  { monthIndex: 10, pattern: /\b(nov|november)\b/i },
+  { monthIndex: 11, pattern: /\b(dec|december)\b/i },
+];
+
+function parseTargetMonthIndex(userText: string, currentMonthIndex: number): number | null {
+  for (const entry of MONTH_PATTERNS) {
+    if (entry.pattern.test(userText)) return entry.monthIndex;
+  }
+  if (/\bnext month\b/i.test(userText)) return (currentMonthIndex + 1) % 12;
+  if (/\b(?:prev|previous|last) month\b/i.test(userText)) return (currentMonthIndex + 11) % 12;
+  return null;
+}
+
+function formatWindowIso(year: number, monthIndex: number, day: number): string {
+  const m = String(monthIndex + 1).padStart(2, "0");
+  const d = String(day).padStart(2, "0");
+  return `${year}-${m}-${d}`;
+}
+
+function shiftWindowsToMonth(windows: TravelWindow[], targetMonthIndex: number): TravelWindow[] {
+  const refStart = windows[0]?.start || "2026-10-01";
+  const [refY, refM] = refStart.split("-").map(Number);
+  const currentYear = refY || 2026;
+  const currentMonthIdx = (refM || 10) - 1;
+  const targetYear =
+    targetMonthIndex < currentMonthIdx ? currentYear + 1 : currentYear;
+  const daysInTargetMonth = new Date(Date.UTC(targetYear, targetMonthIndex + 1, 0)).getUTCDate();
+  const shortMonth = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(targetYear, targetMonthIndex, 1)));
+
+  return windows.map((win, idx) => {
+    const [, , sdRaw] = win.start.split("-").map(Number);
+    const [, , edRaw] = win.end.split("-").map(Number);
+    const nights = Math.max(1, (edRaw || 17) - (sdRaw || 10));
+    const startDay = Math.max(1, Math.min(daysInTargetMonth - nights, sdRaw || 10));
+    const endDay = Math.min(daysInTargetMonth, startDay + nights);
+    const actualNights = Math.max(1, endDay - startDay);
+    return {
+      ...win,
+      start: formatWindowIso(targetYear, targetMonthIndex, startDay),
+      end: formatWindowIso(targetYear, targetMonthIndex, endDay),
+      label: `Window ${idx + 1}: ${shortMonth} ${startDay}–${endDay} (${actualNights} ${actualNights === 1 ? "night" : "nights"})`,
+    };
+  });
+}
+
 function applyWhereReply(
   nextDraft: OrganizerDraft,
   signals: ExtractedSignals,
   userText: string,
   now: number
-): OrganizerDraft {
+): { nextDraft: OrganizerDraft; changed: boolean; agentNote?: string } {
   const place = signals.customPlace || (userText.trim().length <= 40 ? userText.trim() : undefined);
-  const isConfirmOnly = place ? /^(looks good|next|ok|yes|confirm|continue|great)/i.test(place) : true;
+  const isConfirmOnly = place ? CONFIRM_ONLY_RE.test(place) : true;
   const alreadyPresent = place
     ? nextDraft.destinations.some((d) => d.name.toLowerCase() === place.toLowerCase())
     : true;
@@ -399,51 +466,126 @@ function applyWhereReply(
     nextDraft.destinations.push(
       makeCustomDestination(place, nextDraft.budgetMax, `dest_user_${now}`)
     );
+    return {
+      nextDraft,
+      changed: true,
+      agentNote: `Added "${place}" to your destination options — click Confirm destinations when ready.`,
+    };
   }
-  return nextDraft;
+  return { nextDraft, changed: false };
 }
 
 function applyWhoReply(
   nextDraft: OrganizerDraft,
   signals: ExtractedSignals,
   userText: string
-): OrganizerDraft {
+): { nextDraft: OrganizerDraft; changed: boolean; agentNote?: string } {
+  let changed = false;
   const bareNum = userText.match(/\b(\d{1,2})\b/);
   const fallbackN = bareNum ? Number(bareNum[1]) : undefined;
-  if (signals.groupSize) nextDraft.groupSize = signals.groupSize;
-  else if (fallbackN && fallbackN >= 2 && fallbackN <= 12) nextDraft.groupSize = fallbackN;
-  if (signals.vibeTags.length > 0) {
-    nextDraft.vibeTags = normalizeVibeTags([...nextDraft.vibeTags, ...signals.vibeTags]);
+  if (signals.groupSize && signals.groupSize !== nextDraft.groupSize) {
+    nextDraft.groupSize = signals.groupSize;
+    changed = true;
+  } else if (fallbackN && fallbackN >= 2 && fallbackN <= 12 && fallbackN !== nextDraft.groupSize) {
+    nextDraft.groupSize = fallbackN;
+    changed = true;
   }
-  return nextDraft;
+  if (signals.vibeTags.length > 0) {
+    const merged = normalizeVibeTags([...nextDraft.vibeTags, ...signals.vibeTags]);
+    if (merged.length !== nextDraft.vibeTags.length) changed = true;
+    nextDraft.vibeTags = merged;
+  }
+  return {
+    nextDraft,
+    changed,
+    agentNote: changed
+      ? `Updated to ${nextDraft.groupSize} travelers${nextDraft.vibeTags.length > 0 ? ` (${nextDraft.vibeTags.slice(0, 2).join(" & ")})` : ""} — click Confirm crew & vibe when ready.`
+      : undefined,
+  };
+}
+
+function formatIsoMonthLong(isoDate: string): string {
+  const [y, m] = isoDate.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(y || 2026, (m || 1) - 1, 1)));
+}
+
+function applyDayRangeToDraft(nextDraft: OrganizerDraft, userText: string): boolean {
+  const rangeMatch = userText.match(/\b(\d{1,2})\s*(?:-|–|to)\s*(\d{1,2})\b/i);
+  if (!rangeMatch) return false;
+  const refStart = nextDraft.windows[0]?.start || "2026-10-01";
+  const [y, m] = refStart.split("-").map(Number);
+  const daysInMonth = y && m ? new Date(Date.UTC(y, m, 0)).getUTCDate() : 31;
+  const start = Math.max(1, Math.min(daysInMonth, Number(rangeMatch[1])));
+  const end = Math.max(start, Math.min(daysInMonth, Number(rangeMatch[2])));
+  const nextDays = Array.from({ length: end - start + 1 }, (_, i) => start + i);
+  nextDraft.selectedDays = nextDays;
+  nextDraft.windows = syncWindowLocksFromDays(nextDraft.windows, nextDays);
+  return true;
 }
 
 function applyWhenReply(
   nextDraft: OrganizerDraft,
   signals: ExtractedSignals,
   userText: string
-): OrganizerDraft {
-  if (signals.preset) {
+): { nextDraft: OrganizerDraft; changed: boolean; agentNote?: string } {
+  const refStart = nextDraft.windows[0]?.start || "2026-10-01";
+  const currentMonthIdx = (Number(refStart.split("-")[1]) || 10) - 1;
+  const targetMonthIdx = parseTargetMonthIndex(userText, currentMonthIdx);
+  let changed = false;
+
+  if (targetMonthIdx !== null && targetMonthIdx !== currentMonthIdx) {
+    nextDraft.windows = shiftWindowsToMonth(nextDraft.windows, targetMonthIdx);
+    nextDraft.selectedDays = getSelectedDaysFromWindows(nextDraft.windows);
+    changed = true;
+  } else if (signals.preset && targetMonthIdx === null) {
     nextDraft.windows = signals.preset.windows.map((w) => ({ ...w }));
     nextDraft.selectedDays = getSelectedDaysFromWindows(nextDraft.windows);
+    changed = true;
   }
-  const rangeMatch = userText.match(/\b(\d{1,2})\s*(?:-|–|to)\s*(\d{1,2})\b/i);
-  if (rangeMatch) {
-    const refStart = nextDraft.windows[0]?.start || "2026-10-01";
-    const [y, m] = refStart.split("-").map(Number);
-    const daysInMonth = y && m ? new Date(Date.UTC(y, m, 0)).getUTCDate() : 31;
-    const start = Math.max(1, Math.min(daysInMonth, Number(rangeMatch[1])));
-    const end = Math.max(start, Math.min(daysInMonth, Number(rangeMatch[2])));
-    const nextDays = Array.from({ length: end - start + 1 }, (_, i) => start + i);
-    nextDraft.selectedDays = nextDays;
-    nextDraft.windows = syncWindowLocksFromDays(nextDraft.windows, nextDays);
+
+  if (applyDayRangeToDraft(nextDraft, userText)) changed = true;
+  if (!changed) return { nextDraft, changed: false };
+  return {
+    nextDraft,
+    changed: true,
+    agentNote: `Moved dates to ${formatIsoMonthLong(nextDraft.windows[0]?.start || refStart)} — tap Confirm dates when ready.`,
+  };
+}
+
+function applyBudgetReply(
+  nextDraft: OrganizerDraft,
+  signals: ExtractedSignals,
+  userText: string,
+  isConfirmOnly: boolean,
+  isAuthed: boolean
+): { nextDraft: OrganizerDraft; nextStep: IntakeStep; agentNote?: string } {
+  const parsedMax = signals.budgetMax ?? parseBudgetMaxFromPrompt(userText);
+  const hasNumber = /\d/.test(userText) && parsedMax >= 150 && parsedMax <= 15000;
+  if (hasNumber) {
+    nextDraft.budgetMax = parsedMax;
+    nextDraft.budgetMin = Math.min(
+      parsedMax,
+      Math.max(150, Math.round((parsedMax * 0.78) / 50) * 50)
+    );
+    if (!isConfirmOnly) {
+      return {
+        nextDraft,
+        nextStep: "budget",
+        agentNote: `Updated max budget to ≤ €${parsedMax.toLocaleString("en-US")}/pp — click Create Trip Room when ready.`,
+      };
+    }
   }
-  return nextDraft;
+  return { nextDraft, nextStep: isAuthed ? "ready" : "auth" };
 }
 
 /**
- * Applies a natural-language user reply to the current step's draft state and returns
- * an updated draft + confirmation summary before advancing to the next step.
+ * Applies a natural-language user reply to the current step's draft state.
+ * Pure confirmation phrases advance to the next step; adjustments keep the user
+ * on the current step so they can immediately see and confirm the updated controls.
  */
 export function applyUserStepReply(
   draft: OrganizerDraft,
@@ -453,14 +595,13 @@ export function applyUserStepReply(
   options?: { fromControl?: boolean; isAuthenticated?: boolean }
 ): { nextDraft: OrganizerDraft; nextStep: IntakeStep; agentNote?: string } {
   const isAuthed = options?.isAuthenticated ?? true;
-  if (step === "auth") {
-    return { nextDraft: draft, nextStep: "auth" };
-  }
+  if (step === "auth") return { nextDraft: draft, nextStep: "auth" };
   if (options?.fromControl && step !== "ready") {
     return { nextDraft: draft, nextStep: getNextStep(step, isAuthed) };
   }
 
   const signals = extractTripSignals(userText);
+  const isConfirmOnly = CONFIRM_ONLY_RE.test(userText);
   const nextDraft: OrganizerDraft = {
     ...draft,
     destinations: [...draft.destinations],
@@ -470,24 +611,31 @@ export function applyUserStepReply(
   };
 
   if (step === "where") {
-    return { nextDraft: applyWhereReply(nextDraft, signals, userText, now), nextStep: "when" };
+    const res = applyWhereReply(nextDraft, signals, userText, now);
+    return {
+      nextDraft: res.nextDraft,
+      nextStep: res.changed && !isConfirmOnly ? "where" : "when",
+      agentNote: res.agentNote,
+    };
   }
   if (step === "when") {
-    return { nextDraft: applyWhenReply(nextDraft, signals, userText), nextStep: "who" };
+    const res = applyWhenReply(nextDraft, signals, userText);
+    return {
+      nextDraft: res.nextDraft,
+      nextStep: res.changed && !isConfirmOnly ? "when" : "who",
+      agentNote: res.agentNote,
+    };
   }
   if (step === "who") {
-    return { nextDraft: applyWhoReply(nextDraft, signals, userText), nextStep: "budget" };
+    const res = applyWhoReply(nextDraft, signals, userText);
+    return {
+      nextDraft: res.nextDraft,
+      nextStep: res.changed && !isConfirmOnly ? "who" : "budget",
+      agentNote: res.agentNote,
+    };
   }
   if (step === "budget") {
-    const parsedMax = signals.budgetMax ?? parseBudgetMaxFromPrompt(userText);
-    if (/\d/.test(userText) && parsedMax >= 150 && parsedMax <= 15000) {
-      nextDraft.budgetMax = parsedMax;
-      nextDraft.budgetMin = Math.min(
-        parsedMax,
-        Math.max(150, Math.round((parsedMax * 0.78) / 50) * 50)
-      );
-    }
-    return { nextDraft, nextStep: isAuthed ? "ready" : "auth" };
+    return applyBudgetReply(nextDraft, signals, userText, isConfirmOnly, isAuthed);
   }
   return applyPostReadyRefinement(nextDraft, signals, now);
 }

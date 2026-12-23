@@ -359,6 +359,18 @@ function buildOrganizerReplyTurns(
       },
     ];
   }
+  if (activeStep === nextStep && agentNote) {
+    return [
+      userTurn,
+      {
+        id: `a_adj_${now + 1}`,
+        role: "agent",
+        text: agentNote,
+        turnLabel: "Updated",
+        stepWidget: activeStep,
+      },
+    ];
+  }
   const promptInfo = buildStepPromptText(nextStep, nextDraft);
   return [
     userTurn,
@@ -580,8 +592,15 @@ function buildSharePreviewMessage(draft: OrganizerDraft): string {
 }
 
 function findLastRefinementNote(currentStep: IntakeStep, turns: AgentTurn[]): string | undefined {
-  if (currentStep !== "ready") return undefined;
-  return [...turns].reverse().find((t) => t.role === "agent" && t.turnLabel === "Live Sync")?.text;
+  const latestAgent = [...turns].reverse().find((t) => t.role === "agent");
+  if (!latestAgent) return undefined;
+  if (currentStep === "ready" && latestAgent.turnLabel === "Live Sync") {
+    return latestAgent.text;
+  }
+  if (latestAgent.stepWidget === currentStep && latestAgent.turnLabel === "Updated") {
+    return latestAgent.text;
+  }
+  return undefined;
 }
 
 function resolveDialogContainerClass(started: boolean): string {
