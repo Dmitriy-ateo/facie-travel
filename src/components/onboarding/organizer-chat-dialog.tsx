@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, Check, Sparkles, X } from "lucide-react";
+import { ArrowRight, Check, Plus, Sparkles, X } from "lucide-react";
 import { EmailOtpForm } from "@/components/auth/email-otp-form";
 import { CopilotTurnCard, UserTurnBubble } from "@/components/onboarding/turn-bubble";
 import { CalendarWindowPicker } from "@/components/onboarding/widgets/calendar-window-picker";
@@ -30,6 +30,8 @@ import {
   type IntakeStep,
   type OrganizerDraft,
 } from "@/lib/organizer-agent";
+import { isStepHelpHint } from "@/lib/organizer-chat-tools";
+import type { DestinationCandidate } from "@/lib/types";
 import { useFacieAuth } from "@/lib/auth-state";
 import { useFacieStore } from "@/lib/store";
 import { createDraftTripRoom } from "@/lib/trip-factory";
@@ -606,9 +608,11 @@ function findLastRefinementNote(currentStep: IntakeStep, turns: AgentTurn[]): st
 function InlineChatReplyStrip({
   reply,
   onDismiss,
+  onAddSuggestion,
 }: {
-  reply: { userText: string; agentText: string };
+  reply: InlineReplyState;
   onDismiss: () => void;
+  onAddSuggestion?: (dest: DestinationCandidate) => void;
 }) {
   return (
     <div
@@ -616,14 +620,32 @@ function InlineChatReplyStrip({
       aria-live="polite"
       className="mx-5 sm:mx-6 mt-3 rounded-xl bg-surface-container-low/80 border border-outline-variant/70 px-3.5 py-2.5 flex items-start justify-between gap-3"
     >
-      <div className="min-w-0 flex flex-col gap-1 text-xs">
+      <div className="min-w-0 flex flex-col gap-1.5 text-xs">
         <div className="text-on-surface-variant truncate">
           <span className="font-semibold text-on-surface">You:</span> {reply.userText}
         </div>
         <div className="flex items-start gap-1.5 text-on-surface leading-snug">
-          <Sparkles className="w-3.5 h-3.5 text-secondary shrink-0 mt-0.5" aria-hidden="true" />
+          <Sparkles
+            className={`w-3.5 h-3.5 text-secondary shrink-0 mt-0.5 ${reply.loading ? "animate-pulse" : ""}`}
+            aria-hidden="true"
+          />
           <span>{reply.agentText}</span>
         </div>
+        {reply.suggestions && reply.suggestions.length > 0 && onAddSuggestion && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5 pl-5">
+            {reply.suggestions.map((dest) => (
+              <button
+                key={dest.id}
+                type="button"
+                onClick={() => onAddSuggestion(dest)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-lowest border border-secondary/35 text-[11px] font-semibold text-secondary hover:bg-secondary hover:text-white transition-colors cursor-pointer"
+              >
+                <Plus className="w-3 h-3" aria-hidden="true" />
+                <span>Add {dest.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <button
         type="button"
@@ -641,6 +663,104 @@ interface InlineReplyState {
   step: IntakeStep;
   userText: string;
   agentText: string;
+  loading?: boolean;
+  suggestions?: DestinationCandidate[];
+}
+
+async function fetchSetupChatReply(
+  step: IntakeStep,
+  message: string,
+  draft: OrganizerDraft,
+  signal: AbortSignal
+): Promise<{ reply: string; suggestedDestinations: DestinationCandidate[] }> {
+  const res = await fetch("/api/agent/setup/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      step,
+      message,
+      draft: {
+        title: draft.title,
+        destinations: draft.destinations.map((d) => ({
+          name: d.name,
+          subRegion: d.subRegion,
+          estimatedCostPerPerson: d.estimatedCostPerPerson,
+        })),
+        windows: draft.windows.map((w) => ({
+          label: w.label,
+          start: w.start,
+          end: w.end,
+          locked: w.locked,
+        })),
+        groupSize: draft.groupSize,
+        vibeTags: draft.vibeTags,
+        budgetMax: draft.budgetMax,
+        currency: draft.currency,
+      },
+    }),
+    signal,
+  });
+  const data = (await res.json().catch(() => null)) as {
+    reply?: string;
+    suggestedDestinations?: DestinationCandidate[];
+    error?: string;
+  } | null;
+  if (!res.ok || !data?.reply) {
+    throw new Error(data?.error || "Facie AI could not answer right now. Please try again.");
+  }
+  return {
+    reply: data.reply,
+    suggestedDestinations: Array.isArray(data.suggestedDestinations)
+      ? data.suggestedDestinations
+      : [],
+  };
+}
+
+function shouldAskSetupLlm(step: IntakeStep, fromControl: boolean, agentNote?: string): boolean {
+  if (fromControl) return false;
+  if (step === "ready") {
+    return typeof agentNote === "string" && agentNote.startsWith("Updated your room and re-synced");
+  }
+  return isStepHelpHint(agentNote);
+}
+
+function appendUniqueDestination(draft: OrganizerDraft, dest: DestinationCandidate): OrganizerDraft {
+  const exists = draft.destinations.some(
+    (d) => d.name.trim().toLowerCase() === dest.name.trim().toLowerCase()
+  );
+  if (exists) return draft;
+  return { ...draft, destinations: [...draft.destinations, dest] };
+}
+
+function runSetupLlmRequest(params: {
+  step: IntakeStep;
+  sanitized: string;
+  draft: OrganizerDraft;
+  fallbackNote?: string;
+  chatAbortRef: React.MutableRefObject<AbortController | null>;
+  setInlineReply: React.Dispatch<React.SetStateAction<InlineReplyState | null>>;
+  setTurns: React.Dispatch<React.SetStateAction<AgentTurn[]>>;
+}) {
+  const { step, sanitized, draft, fallbackNote, chatAbortRef, setInlineReply, setTurns } = params;
+  chatAbortRef.current?.abort();
+  const controller = new AbortController();
+  chatAbortRef.current = controller;
+  setInlineReply({ step, userText: sanitized, agentText: "Facie is thinking...", loading: true });
+  void fetchSetupChatReply(step, sanitized, draft, controller.signal)
+    .then(({ reply, suggestedDestinations }) => {
+      if (controller.signal.aborted) return;
+      setInlineReply({ step, userText: sanitized, agentText: reply, suggestions: suggestedDestinations });
+      setTurns((prev) => [
+        ...prev,
+        { id: `u_llm_${Date.now()}`, role: "user", text: sanitized },
+        { id: `a_llm_${Date.now() + 1}`, role: "agent", text: reply, turnLabel: "Updated", stepWidget: step },
+      ]);
+    })
+    .catch((err) => {
+      if (controller.signal.aborted) return;
+      const fallback = err instanceof Error ? err.message : fallbackNote || "Please try again.";
+      setInlineReply({ step, userText: sanitized, agentText: fallback });
+    });
 }
 
 function resolveDialogContainerClass(started: boolean): string {
@@ -673,6 +793,85 @@ function toggleExcludedId(prev: string[], id: string, ok: boolean): string[] {
   return ok ? prev.filter((x) => x !== id) : prev.includes(id) ? prev : [...prev, id];
 }
 
+function resolveApprovedBaseDraft(
+  draft: OrganizerDraft,
+  activeStep: IntakeStep,
+  excludedDestIds: string[]
+): { baseDraft: OrganizerDraft; emptyWhere: boolean } {
+  if (activeStep !== "where" || excludedDestIds.length === 0) {
+    return { baseDraft: draft, emptyWhere: false };
+  }
+  const approved = draft.destinations.filter((d) => !excludedDestIds.includes(d.id));
+  if (approved.length === 0) return { baseDraft: draft, emptyWhere: true };
+  return {
+    baseDraft: approved.length !== draft.destinations.length ? { ...draft, destinations: approved } : draft,
+    emptyWhere: false,
+  };
+}
+
+function removeSuggestedChip(prev: InlineReplyState | null, destId: string): InlineReplyState | null {
+  return prev ? { ...prev, suggestions: prev.suggestions?.filter((s) => s.id !== destId) } : null;
+}
+
+function buildOrganizerDialogBodyProps(params: {
+  draft: OrganizerDraft | null;
+  currentStep: IntakeStep;
+  turns: AgentTurn[];
+  copied: boolean;
+  messageCopied: boolean;
+  excludedDestIds: string[];
+  setExcludedDestIds: React.Dispatch<React.SetStateAction<string[]>>;
+  setDraft: React.Dispatch<React.SetStateAction<OrganizerDraft | null>>;
+  persistRoom: (d: OrganizerDraft) => void;
+  advanceStep: (msg: string, step?: IntakeStep, fromControl?: boolean) => void;
+  handleSkipToInvite: () => void;
+  handleAuthVerified: (email: string) => void;
+  handleCopyInvite: () => void;
+  handleCopyMessage: () => void;
+}) {
+  const {
+    draft,
+    currentStep,
+    turns,
+    copied,
+    messageCopied,
+    excludedDestIds,
+    setExcludedDestIds,
+    setDraft,
+    persistRoom,
+    advanceStep,
+    handleSkipToInvite,
+    handleAuthVerified,
+    handleCopyInvite,
+    handleCopyMessage,
+  } = params;
+  return {
+    draft,
+    activeStepPrompt: draft ? buildStepPromptText(currentStep, draft) : null,
+    lastRefinementNote: findLastRefinementNote(currentStep, turns),
+    currentStep,
+    turns,
+    copied,
+    messageCopied,
+    excludedDestIds,
+    onSetDestinationApproved: (id: string, ok: boolean) =>
+      setExcludedDestIds((prev) => toggleExcludedId(prev, id, ok)),
+    onUpdateDraft: (updater: (d: OrganizerDraft) => OrganizerDraft) =>
+      setDraft((prev) => {
+        if (!prev) return prev;
+        const updated = updater(prev);
+        if (currentStep === "ready") persistRoom(updated);
+        return updated;
+      }),
+    onConfirmStep: (step: IntakeStep, summary: string) => advanceStep(summary, step, true),
+    onSkipToInvite: handleSkipToInvite,
+    onAuthVerified: handleAuthVerified,
+    onCopyInvite: handleCopyInvite,
+    onCopyMessage: () => void handleCopyMessage(),
+    onSyncRoom: () => draft && persistRoom(draft),
+  };
+}
+
 export function OrganizerChatDialog({
   started,
   onStartedChange,
@@ -685,6 +884,7 @@ export function OrganizerChatDialog({
   const scrollBottomRef = useRef<HTMLDivElement>(null);
   const sessionIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
+  const chatAbortRef = useRef<AbortController | null>(null);
   const pendingAuthEmailRef = useRef<string | null>(null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -758,19 +958,12 @@ export function OrganizerChatDialog({
 
     const activeStep = explicitStep ?? currentStep;
     if (activeStep === "auth") return;
-    const approvedDests =
-      activeStep === "where" && excludedDestIds.length > 0
-        ? draft.destinations.filter((d) => !excludedDestIds.includes(d.id))
-        : draft.destinations;
-    if (activeStep === "where" && approvedDests.length === 0) {
+    const { baseDraft, emptyWhere } = resolveApprovedBaseDraft(draft, activeStep, excludedDestIds);
+    if (emptyWhere) {
       setError("Approve at least 1 destination before continuing.");
       return;
     }
     setError(null);
-    const baseDraft =
-      approvedDests.length !== draft.destinations.length
-        ? { ...draft, destinations: approvedDests }
-        : draft;
     const { nextDraft, nextStep, agentNote } = applyUserStepReply(
       baseDraft,
       activeStep,
@@ -782,16 +975,14 @@ export function OrganizerChatDialog({
 
     setDraft(nextDraft);
     setCurrentStep(nextStep);
+    if (shouldAskSetupLlm(activeStep, fromControl, agentNote)) {
+      runSetupLlmRequest({ step: activeStep, sanitized, draft: baseDraft, fallbackNote: agentNote, chatAbortRef, setInlineReply, setTurns });
+      return;
+    }
+    chatAbortRef.current?.abort();
     setInlineReply(makeInlineReply(fromControl, activeStep, sanitized, agentNote));
     if (activeStep === "ready" || nextStep === "ready") persistRoom(nextDraft);
-    const newTurns = buildOrganizerReplyTurns(
-      activeStep,
-      nextStep,
-      sanitized,
-      agentNote,
-      nextDraft,
-      Date.now()
-    );
+    const newTurns = buildOrganizerReplyTurns(activeStep, nextStep, sanitized, agentNote, nextDraft, Date.now());
     setTurns((prev) => [...prev, ...newTurns]);
   };
 
@@ -809,6 +1000,7 @@ export function OrganizerChatDialog({
 
   const handleReset = () => {
     abortRef.current?.abort();
+    chatAbortRef.current?.abort();
     sessionIdRef.current += 1;
     setLoading(false);
     setTurns([]);
@@ -856,9 +1048,28 @@ export function OrganizerChatDialog({
   }, [isAuthenticated, currentStep, userEmail]);
 
   const activeIdx = currentStep === "auth" ? 3 : INTAKE_STEP_ORDER.indexOf(currentStep);
-  const activeStepPrompt = draft ? buildStepPromptText(currentStep, draft) : null;
-  const lastRefinementNote = findLastRefinementNote(currentStep, turns);
   const summaryPills = buildOrganizerSummaryPills(draft, activeIdx, excludedDestIds);
+
+  const handleAddSuggestion = (dest: DestinationCandidate) => {
+    setDraft((prev) => {
+      if (!prev) return prev;
+      const updated = appendUniqueDestination(prev, dest);
+      if (currentStep === "ready") persistRoom(updated);
+      return updated;
+    });
+    setInlineReply((prev) => removeSuggestedChip(prev, dest.id));
+  };
+
+  const handleDismissReply = () => {
+    chatAbortRef.current?.abort();
+    setInlineReply(null);
+  };
+
+  const activePanelProps = buildOrganizerDialogBodyProps({
+    draft, currentStep, turns, copied, messageCopied, excludedDestIds,
+    setExcludedDestIds, setDraft, persistRoom, advanceStep,
+    handleSkipToInvite, handleAuthVerified, handleCopyInvite, handleCopyMessage,
+  });
 
   return (
     <div className={resolveDialogContainerClass(started)}>
@@ -866,31 +1077,7 @@ export function OrganizerChatDialog({
       {started && currentStep !== "ready" && <CompletedStepsBar pills={summaryPills} onSelectStep={setCurrentStep} />}
       {started && (
         <div className="p-5 sm:p-7 flex flex-col gap-4">
-          <ActiveStepPanel
-            draft={draft}
-            activeStepPrompt={activeStepPrompt}
-            lastRefinementNote={lastRefinementNote}
-            currentStep={currentStep}
-            turns={turns}
-            copied={copied}
-            messageCopied={messageCopied}
-            excludedDestIds={excludedDestIds}
-            onSetDestinationApproved={(id, ok) => setExcludedDestIds((prev) => toggleExcludedId(prev, id, ok))}
-            onUpdateDraft={(updater) =>
-              setDraft((prev) => {
-                if (!prev) return prev;
-                const updated = updater(prev);
-                if (currentStep === "ready") persistRoom(updated);
-                return updated;
-              })
-            }
-            onConfirmStep={(step, summary) => advanceStep(summary, step, true)}
-            onSkipToInvite={handleSkipToInvite}
-            onAuthVerified={handleAuthVerified}
-            onCopyInvite={handleCopyInvite}
-            onCopyMessage={() => void handleCopyMessage()}
-            onSyncRoom={() => draft && persistRoom(draft)}
-          />
+          <ActiveStepPanel {...activePanelProps} />
           {loading && (
             <div className="flex items-center gap-2 text-xs text-on-surface-variant px-2">
               <Sparkles className="w-4 h-4 text-primary animate-pulse" />
@@ -901,7 +1088,11 @@ export function OrganizerChatDialog({
         </div>
       )}
       {currentStep !== "auth" && inlineReply && inlineReply.step === currentStep && (
-        <InlineChatReplyStrip reply={inlineReply} onDismiss={() => setInlineReply(null)} />
+        <InlineChatReplyStrip
+          reply={inlineReply}
+          onDismiss={handleDismissReply}
+          onAddSuggestion={handleAddSuggestion}
+        />
       )}
       {currentStep !== "auth" && (
         <DialogComposerForm started={started} input={input} loading={loading} error={error} placeholder={STEP_PLACEHOLDERS[currentStep]} onInputChange={setInput} onSubmit={handleSubmit} onStartChip={(chip) => void startConversation(chip)} />

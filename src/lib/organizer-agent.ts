@@ -469,6 +469,17 @@ function applyWhereReply(
       return { nextDraft, agentNote: `Removed "${match.name}" — click Confirm destinations when ready.` };
     }
   }
+  const isQuestionOrAdvice =
+    /\?$/.test(userText.trim()) ||
+    (/^\s*(?:recommend|suggest|give me|show me|what|which|where|how|why|compare|tell me|any)\b/i.test(
+      userText
+    ) &&
+      !/^\s*(?:add|include|remove|drop|delete|skip|restore|allow|disable|enable)\b/i.test(
+        userText
+      ));
+  if (isQuestionOrAdvice) {
+    return { nextDraft, agentNote: STEP_HELP_HINTS.where };
+  }
   const multiAdds = parseDestinationsToAdd(userText);
   const candidates =
     multiAdds.length > 0

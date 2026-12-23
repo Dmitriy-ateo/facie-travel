@@ -6,6 +6,7 @@ import {
   formatOrganizerDateConfirmation,
   normalizeVibeTags,
 } from "@/lib/organizer-agent";
+import { isStepHelpHint, STEP_HELP_HINTS } from "@/lib/organizer-chat-tools";
 
 describe("normalizeVibeTags", () => {
   it("maps free-form AI vibe tags onto canonical VIBE_OPTIONS IDs without duplicates", () => {
@@ -132,5 +133,29 @@ describe("applyUserStepReply in-step chat updates", () => {
     const res = applyUserStepReply(single, "where", `remove ${name}`, 1000);
     expect(res.nextDraft.destinations.length).toBe(1);
     expect(res.agentNote).toContain("at least 1");
+  });
+
+  it("routes recommendation prompts and questions on 'where' to LLM fallback hint", () => {
+    const draft = createInitialDraft("Warm beach in October");
+    const rec = applyUserStepReply(
+      draft,
+      "where",
+      "Recommend some small towns nearby with good cuisine",
+      1000
+    );
+    expect(rec.nextStep).toBe("where");
+    expect(rec.nextDraft.destinations.length).toBe(draft.destinations.length);
+    expect(rec.agentNote).toBe(STEP_HELP_HINTS.where);
+    expect(isStepHelpHint(rec.agentNote)).toBe(true);
+
+    const question = applyUserStepReply(
+      draft,
+      "where",
+      "What are some small towns in Andalusia with good food?",
+      1001
+    );
+    expect(question.nextDraft.destinations.length).toBe(draft.destinations.length);
+    expect(isStepHelpHint(question.agentNote)).toBe(true);
+    expect(isStepHelpHint("Added \"Porto\" — click Confirm destinations when ready.")).toBe(false);
   });
 });

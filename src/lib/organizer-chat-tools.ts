@@ -220,3 +220,9 @@ export const STEP_HELP_HINTS: Record<"where" | "when" | "who" | "budget", string
   budget:
     "Try e.g. \"under €1,100\", \"raise by 200\", or \"cheaper\" — then click Create Trip Room.",
 };
+
+const STEP_HELP_HINT_SET = new Set<string>(Object.values(STEP_HELP_HINTS));
+
+export function isStepHelpHint(note: string | undefined): boolean {
+  return typeof note === "string" && STEP_HELP_HINT_SET.has(note);
+}
