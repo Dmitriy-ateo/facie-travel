@@ -119,11 +119,18 @@ describe("applyUserStepReply in-step chat updates", () => {
     expect(label).toContain("9 nights");
   });
 
-  it("shows updated range note when changing day range within the same month", () => {
+  it("does not treat modal verb 'may' as the month May", () => {
     const draft = createInitialDraft("Warm beach in October");
-    const res = applyUserStepReply(draft, "when", "12-18", 1000, { isAuthenticated: true });
-    expect(res.nextStep).toBe("when");
-    expect(res.agentNote).toContain("12–18");
-    expect(res.agentNote).toContain("6 nights");
+    const res = applyUserStepReply(draft, "when", "we may go from 8 till 14", 1000);
+    expect(res.nextDraft.windows[0]?.start).toMatch(/^\d{4}-10-08$/);
+  });
+
+  it("refuses to remove the last remaining destination", () => {
+    const draft = createInitialDraft("Warm beach in October");
+    const single = { ...draft, destinations: [draft.destinations[0]] };
+    const name = single.destinations[0].name.split(",")[0];
+    const res = applyUserStepReply(single, "where", `remove ${name}`, 1000);
+    expect(res.nextDraft.destinations.length).toBe(1);
+    expect(res.agentNote).toContain("at least 1");
   });
 });

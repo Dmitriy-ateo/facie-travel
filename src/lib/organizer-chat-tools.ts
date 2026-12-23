@@ -6,7 +6,7 @@ const MONTH_PATTERNS: Array<{ monthIndex: number; pattern: RegExp }> = [
   { monthIndex: 1, pattern: /\b(feb|february)\b/i },
   { monthIndex: 2, pattern: /\b(mar|march)\b/i },
   { monthIndex: 3, pattern: /\b(apr|april)\b/i },
-  { monthIndex: 4, pattern: /\b(may)\b/i },
+  { monthIndex: 4, pattern: /(?:(?:\bin|\bto|\bfor|\bof|\bduring|\bmove to|\bshift to)\s+may\b|\bMay\b)/ },
   { monthIndex: 5, pattern: /\b(jun|june)\b/i },
   { monthIndex: 6, pattern: /\b(jul|july)\b/i },
   { monthIndex: 7, pattern: /\b(aug|august)\b/i },
@@ -67,9 +67,9 @@ export function parseDayRange(userText: string, daysInMonth: number): ParsedDayR
     /\b(?:from\s+)?(\d{1,2})(?:st|nd|rd|th)?\s*(?:-|–|—|to|till|until|through|thru)\s*(\d{1,2})(?:st|nd|rd|th)?\b/i
   );
   if (between) {
-    const start = clamp(Number(between[1]));
-    const end = clamp(Math.max(start, Number(between[2])));
-    return { start, end };
+    const a = clamp(Number(between[1]));
+    const b = clamp(Number(between[2]));
+    return { start: Math.min(a, b), end: Math.max(a, b) };
   }
 
   const durationStart = userText.match(

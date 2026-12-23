@@ -459,6 +459,12 @@ function applyWhereReply(
       d.name.toLowerCase().includes(toggle.target.toLowerCase())
     );
     if (match) {
+      if (nextDraft.destinations.length <= 1) {
+        return {
+          nextDraft,
+          agentNote: "Keep at least 1 destination — add another before removing this one.",
+        };
+      }
       nextDraft.destinations = nextDraft.destinations.filter((d) => d.id !== match.id);
       return { nextDraft, agentNote: `Removed "${match.name}" — click Confirm destinations when ready.` };
     }
