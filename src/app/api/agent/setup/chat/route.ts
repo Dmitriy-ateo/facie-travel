@@ -85,17 +85,16 @@ function sanitizeSuggestedDestinations(
   return results;
 }
 
-function formatDestinationLine(d: {
-  name?: string;
-  subRegion?: string;
-  estimatedCostPerPerson?: number;
-}): string {
+function formatDestinationLine(
+  d: { name?: string; subRegion?: string; estimatedCostPerPerson?: number },
+  currency: string
+): string {
   const name = nonEmpty(d?.name, "", 50);
   if (!name) return "";
   const region = nonEmpty(d?.subRegion, "", 40);
   const cost =
     typeof d?.estimatedCostPerPerson === "number" && d.estimatedCostPerPerson > 0
-      ? ` (~€${Math.round(d.estimatedCostPerPerson)}/pp)`
+      ? ` (~${currency} ${Math.round(d.estimatedCostPerPerson)}/pp)`
       : "";
   return `${name}${region ? ` (${region})` : ""}${cost}`;
 }
@@ -108,8 +107,13 @@ function safePositiveInt(value: unknown, min: number, max: number, fallback: num
 
 function buildDraftContextSummary(draft: SetupChatRequest["draft"]): string {
   const title = nonEmpty(draft?.title, "Group Trip", 80);
+  const currency = nonEmpty(draft?.currency, "EUR", 8);
   const destinations = Array.isArray(draft?.destinations)
-    ? draft.destinations.slice(0, 8).map(formatDestinationLine).filter(Boolean).join(", ")
+    ? draft.destinations
+        .slice(0, 8)
+        .map((d) => formatDestinationLine(d, currency))
+        .filter(Boolean)
+        .join(", ")
     : "";
   const windows = Array.isArray(draft?.windows)
     ? draft.windows.slice(0, 3).map((w) => nonEmpty(w?.label, "", 80)).filter(Boolean).join(" | ")
@@ -119,7 +123,6 @@ function buildDraftContextSummary(draft: SetupChatRequest["draft"]): string {
     ? draft.vibeTags.filter((v): v is string => typeof v === "string").slice(0, 6).join(", ")
     : "";
   const budgetMax = safePositiveInt(draft?.budgetMax, 50, 50000, 1200);
-  const currency = nonEmpty(draft?.currency, "EUR", 8);
 
   return [
     `Trip: ${title}`,
@@ -137,6 +140,20 @@ function resolveGatewayEndpoint(): { gatewayUrl: string; model: string } {
     ? rawGateway
     : `${rawGateway.replace(/\/+$/, "")}/chat/completions`;
   return { gatewayUrl, model: process.env.FACIE_SETUP_MODEL || "google/gemini-2.5-flash" };
+}
+
+function filterStepSuggestions(
+  suggestions: DestinationCandidate[],
+  step: SetupChatStep,
+  existingDestinations: SetupChatRequest["draft"]
+): DestinationCandidate[] {
+  if (step !== "where" && step !== "ready") return [];
+  const existingNames = new Set(
+    (Array.isArray(existingDestinations?.destinations) ? existingDestinations.destinations : [])
+      .map((d) => (typeof d?.name === "string" ? d.name.trim().toLowerCase() : ""))
+      .filter(Boolean)
+  );
+  return suggestions.filter((s) => !existingNames.has(s.name.trim().toLowerCase()));
 }
 
 function parseChatJson(rawContent: string, fallbackBudget: number) {
@@ -241,9 +258,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return NextResponse.json(parsed, {
-      headers: { "X-Facie-Setup-Chat-Source": "gateway" },
-    });
+    return NextResponse.json(
+      {
+        reply: parsed.reply,
+        suggestedDestinations: filterStepSuggestions(
+          parsed.suggestedDestinations,
+          step,
+          body.draft
+        ),
+      },
+      { headers: { "X-Facie-Setup-Chat-Source": "gateway" } }
+    );
   } catch (err) {
     console.error("[setup/chat] AI Gateway exception:", err instanceof Error ? err.message : err);
     return NextResponse.json(

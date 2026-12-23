@@ -23,6 +23,7 @@ import {
   formatOrganizerDateConfirmation,
   getSelectedDaysFromWindows,
   INTAKE_STEP_ORDER,
+  isPostReadyFallbackNote,
   normalizeVibeTags,
   toggleOrganizerDay,
   toggleOrganizerWindow,
@@ -718,9 +719,7 @@ async function fetchSetupChatReply(
 
 function shouldAskSetupLlm(step: IntakeStep, fromControl: boolean, agentNote?: string): boolean {
   if (fromControl) return false;
-  if (step === "ready") {
-    return typeof agentNote === "string" && agentNote.startsWith("Updated your room and re-synced");
-  }
+  if (step === "ready") return isPostReadyFallbackNote(agentNote);
   return isStepHelpHint(agentNote);
 }
 
@@ -901,6 +900,11 @@ export function OrganizerChatDialog({
     if (started && turns.length === 2) window.scrollTo({ top: 0, behavior: "smooth" });
   }, [turns.length, started]);
 
+  useEffect(() => () => {
+    abortRef.current?.abort();
+    chatAbortRef.current?.abort();
+  }, []);
+
   const persistRoom = (targetDraft: OrganizerDraft) =>
     createRoomFromOrganizerSetup(buildRoomFromOrganizerDraft(targetDraft, currentUser));
 
@@ -959,13 +963,14 @@ export function OrganizerChatDialog({
     const activeStep = explicitStep ?? currentStep;
     if (activeStep === "auth") return;
     const { baseDraft, emptyWhere } = resolveApprovedBaseDraft(draft, activeStep, excludedDestIds);
-    if (emptyWhere) {
+    if (fromControl && emptyWhere) {
       setError("Approve at least 1 destination before continuing.");
       return;
     }
     setError(null);
+    const stepDraft = fromControl ? baseDraft : draft;
     const { nextDraft, nextStep, agentNote } = applyUserStepReply(
-      baseDraft,
+      stepDraft,
       activeStep,
       sanitized,
       Date.now(),
@@ -1071,10 +1076,16 @@ export function OrganizerChatDialog({
     handleSkipToInvite, handleAuthVerified, handleCopyInvite, handleCopyMessage,
   });
 
+  const handleSelectStep = (step: IntakeStep) => {
+    chatAbortRef.current?.abort();
+    setInlineReply(null);
+    setCurrentStep(step);
+  };
+
   return (
     <div className={resolveDialogContainerClass(started)}>
       {started && <DialogProgressHeader activeIdx={activeIdx} onReset={handleReset} />}
-      {started && currentStep !== "ready" && <CompletedStepsBar pills={summaryPills} onSelectStep={setCurrentStep} />}
+      {started && currentStep !== "ready" && <CompletedStepsBar pills={summaryPills} onSelectStep={handleSelectStep} />}
       {started && (
         <div className="p-5 sm:p-7 flex flex-col gap-4">
           <ActiveStepPanel {...activePanelProps} />

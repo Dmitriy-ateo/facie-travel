@@ -362,6 +362,12 @@ function makeCustomDestination(name: string, budgetMax: number, id: string): Des
   };
 }
 
+const POST_READY_FALLBACK_PREFIX = "Updated your room and re-synced ";
+
+export function isPostReadyFallbackNote(note: string | undefined): boolean {
+  return typeof note === "string" && note.startsWith(POST_READY_FALLBACK_PREFIX);
+}
+
 function applyPostReadyRefinement(
   nextDraft: OrganizerDraft,
   signals: ExtractedSignals,
@@ -400,7 +406,7 @@ function applyPostReadyRefinement(
   return {
     nextDraft,
     nextStep: "ready",
-    agentNote: `Updated your room and re-synced ${buildShortInviteUrl(nextDraft.slug)}.`,
+    agentNote: `${POST_READY_FALLBACK_PREFIX}${buildShortInviteUrl(nextDraft.slug)}.`,
   };
 }
 
