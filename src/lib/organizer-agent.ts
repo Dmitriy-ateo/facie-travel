@@ -427,8 +427,9 @@ function shiftWindowsToMonth(windows: TravelWindow[], targetMonthIndex: number):
   const [refY, refM] = refStart.split("-").map(Number);
   const currentYear = refY || 2026;
   const currentMonthIdx = (refM || 10) - 1;
-  const targetYear =
-    targetMonthIndex < currentMonthIdx ? currentYear + 1 : currentYear;
+  const isEarlierInYear = targetMonthIndex < currentMonthIdx;
+  const wouldBePast = Date.UTC(currentYear, targetMonthIndex + 1, 0) < Date.now();
+  const targetYear = isEarlierInYear && wouldBePast ? currentYear + 1 : currentYear;
   const daysInTargetMonth = new Date(Date.UTC(targetYear, targetMonthIndex + 1, 0)).getUTCDate();
   const shortMonth = new Intl.DateTimeFormat("en-US", {
     month: "short",
@@ -436,9 +437,15 @@ function shiftWindowsToMonth(windows: TravelWindow[], targetMonthIndex: number):
   }).format(new Date(Date.UTC(targetYear, targetMonthIndex, 1)));
 
   return windows.map((win, idx) => {
-    const [, , sdRaw] = win.start.split("-").map(Number);
-    const [, , edRaw] = win.end.split("-").map(Number);
-    const nights = Math.max(1, (edRaw || 17) - (sdRaw || 10));
+    const [sy, sm, sdRaw] = win.start.split("-").map(Number);
+    const [ey, em, edRaw] = win.end.split("-").map(Number);
+    const computedNights =
+      sy && sm && sdRaw && ey && em && edRaw
+        ? Math.round(
+            (Date.UTC(ey, em - 1, edRaw) - Date.UTC(sy, sm - 1, sdRaw)) / 86_400_000
+          )
+        : 7;
+    const nights = Math.max(1, Math.min(21, computedNights));
     const startDay = Math.max(1, Math.min(daysInTargetMonth - nights, sdRaw || 10));
     const endDay = Math.min(daysInTargetMonth, startDay + nights);
     const actualNights = Math.max(1, endDay - startDay);
@@ -537,7 +544,8 @@ function applyWhenReply(
   const targetMonthIdx = parseTargetMonthIndex(userText, currentMonthIdx);
   let changed = false;
 
-  if (targetMonthIdx !== null && targetMonthIdx !== currentMonthIdx) {
+  const monthChanged = targetMonthIdx !== null && targetMonthIdx !== currentMonthIdx;
+  if (monthChanged) {
     nextDraft.windows = shiftWindowsToMonth(nextDraft.windows, targetMonthIdx);
     nextDraft.selectedDays = getSelectedDaysFromWindows(nextDraft.windows);
     changed = true;
@@ -547,12 +555,17 @@ function applyWhenReply(
     changed = true;
   }
 
-  if (applyDayRangeToDraft(nextDraft, userText)) changed = true;
+  const dayRangeChanged = applyDayRangeToDraft(nextDraft, userText);
+  if (dayRangeChanged) changed = true;
   if (!changed) return { nextDraft, changed: false };
+  const noteText =
+    monthChanged || !dayRangeChanged
+      ? `Moved dates to ${formatIsoMonthLong(nextDraft.windows[0]?.start || refStart)} — tap Confirm dates when ready.`
+      : `Updated dates to ${formatOrganizerDateConfirmation(nextDraft.windows, nextDraft.selectedDays)} — tap Confirm dates when ready.`;
   return {
     nextDraft,
     changed: true,
-    agentNote: `Moved dates to ${formatIsoMonthLong(nextDraft.windows[0]?.start || refStart)} — tap Confirm dates when ready.`,
+    agentNote: noteText,
   };
 }
 

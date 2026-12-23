@@ -83,4 +83,12 @@ describe("applyUserStepReply in-step chat updates", () => {
     const label = formatOrganizerDateConfirmation(draft.windows, [5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
     expect(label).toContain("9 nights");
   });
+
+  it("shows updated range note when changing day range within the same month", () => {
+    const draft = createInitialDraft("Warm beach in October");
+    const res = applyUserStepReply(draft, "when", "12-18", 1000, { isAuthenticated: true });
+    expect(res.nextStep).toBe("when");
+    expect(res.agentNote).toContain("12–18");
+    expect(res.agentNote).toContain("6 nights");
+  });
 });
