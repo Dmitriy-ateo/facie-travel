@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Sparkles, X } from "lucide-react";
 import { EmailOtpForm } from "@/components/auth/email-otp-form";
 import { CopilotTurnCard, UserTurnBubble } from "@/components/onboarding/turn-bubble";
 import { CalendarWindowPicker } from "@/components/onboarding/widgets/calendar-window-picker";
@@ -603,10 +603,70 @@ function findLastRefinementNote(currentStep: IntakeStep, turns: AgentTurn[]): st
   return undefined;
 }
 
+function InlineChatReplyStrip({
+  reply,
+  onDismiss,
+}: {
+  reply: { userText: string; agentText: string };
+  onDismiss: () => void;
+}) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="mx-5 sm:mx-6 mt-3 rounded-xl bg-surface-container-low/80 border border-outline-variant/70 px-3.5 py-2.5 flex items-start justify-between gap-3"
+    >
+      <div className="min-w-0 flex flex-col gap-1 text-xs">
+        <div className="text-on-surface-variant truncate">
+          <span className="font-semibold text-on-surface">You:</span> {reply.userText}
+        </div>
+        <div className="flex items-start gap-1.5 text-on-surface leading-snug">
+          <Sparkles className="w-3.5 h-3.5 text-secondary shrink-0 mt-0.5" aria-hidden="true" />
+          <span>{reply.agentText}</span>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Dismiss reply"
+        className="p-1 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container shrink-0 cursor-pointer"
+      >
+        <X className="w-3.5 h-3.5" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+interface InlineReplyState {
+  step: IntakeStep;
+  userText: string;
+  agentText: string;
+}
+
 function resolveDialogContainerClass(started: boolean): string {
   return `w-full mx-auto bg-surface-container-lowest/95 backdrop-blur-sm rounded-3xl ring-1 ring-border-stone/60 shadow-[0_24px_64px_-24px_rgba(22,29,29,0.14)] overflow-hidden flex flex-col transition-all duration-300 ${
     started ? "max-w-4xl" : "max-w-2xl"
   }`;
+}
+
+async function copyWithFlash(text: string, setFlag: (v: boolean) => void) {
+  if (!(await copyToClipboard(text))) return;
+  setFlag(true);
+  window.setTimeout(() => setFlag(false), 2000);
+}
+
+function makeInlineReply(
+  fromControl: boolean,
+  step: IntakeStep,
+  userText: string,
+  agentNote?: string
+): InlineReplyState | null {
+  if (fromControl) return null;
+  return {
+    step,
+    userText,
+    agentText: agentNote || `Updated your ${step} settings — click Confirm when ready.`,
+  };
 }
 
 function toggleExcludedId(prev: string[], id: string, ok: boolean): string[] {
@@ -635,11 +695,10 @@ export function OrganizerChatDialog({
   const [copied, setCopied] = useState(false);
   const [messageCopied, setMessageCopied] = useState(false);
   const [excludedDestIds, setExcludedDestIds] = useState<string[]>([]);
+  const [inlineReply, setInlineReply] = useState<InlineReplyState | null>(null);
 
   useEffect(() => {
-    if (started && turns.length === 2) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
+    if (started && turns.length === 2) window.scrollTo({ top: 0, behavior: "smooth" });
   }, [turns.length, started]);
 
   const persistRoom = (targetDraft: OrganizerDraft) =>
@@ -723,6 +782,7 @@ export function OrganizerChatDialog({
 
     setDraft(nextDraft);
     setCurrentStep(nextStep);
+    setInlineReply(makeInlineReply(fromControl, activeStep, sanitized, agentNote));
     if (activeStep === "ready" || nextStep === "ready") persistRoom(nextDraft);
     const newTurns = buildOrganizerReplyTurns(
       activeStep,
@@ -754,22 +814,18 @@ export function OrganizerChatDialog({
     setTurns([]);
     setDraft(null);
     setExcludedDestIds([]);
+    setInlineReply(null);
     setCurrentStep("where");
     setInput("");
     setError(null);
     onStartedChange(false);
   };
 
-  const handleCopyInvite = async () => {
-    if (!draft || !(await copyToClipboard(buildShortInviteUrl(draft.slug)))) return;
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
+  const handleCopyInvite = () => {
+    if (draft) void copyWithFlash(buildShortInviteUrl(draft.slug), setCopied);
   };
-
-  const handleCopyMessage = async () => {
-    if (!draft || !(await copyToClipboard(buildSharePreviewMessage(draft)))) return;
-    setMessageCopied(true);
-    window.setTimeout(() => setMessageCopied(false), 2000);
+  const handleCopyMessage = () => {
+    if (draft) void copyWithFlash(buildSharePreviewMessage(draft), setMessageCopied);
   };
 
   const handleSkipToInvite = () => {
@@ -778,6 +834,7 @@ export function OrganizerChatDialog({
     const nextDraft = approvedDests.length > 0 ? { ...draft, destinations: approvedDests } : draft;
     const nextStep: IntakeStep = isAuthenticated ? "ready" : "auth";
     setExcludedDestIds([]);
+    setInlineReply(null);
     setDraft(nextDraft);
     if (nextStep === "ready") persistRoom(nextDraft);
     setCurrentStep(nextStep);
@@ -842,6 +899,9 @@ export function OrganizerChatDialog({
           )}
           <div ref={scrollBottomRef} />
         </div>
+      )}
+      {currentStep !== "auth" && inlineReply && inlineReply.step === currentStep && (
+        <InlineChatReplyStrip reply={inlineReply} onDismiss={() => setInlineReply(null)} />
       )}
       {currentStep !== "auth" && (
         <DialogComposerForm started={started} input={input} loading={loading} error={error} placeholder={STEP_PLACEHOLDERS[currentStep]} onInputChange={setInput} onSubmit={handleSubmit} onStartChip={(chip) => void startConversation(chip)} />
