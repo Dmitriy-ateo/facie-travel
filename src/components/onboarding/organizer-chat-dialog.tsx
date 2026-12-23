@@ -178,10 +178,17 @@ function AgentStepWidget({
   }
 
   if (step === "when") {
+    const approvedRegions = new Set(
+      draft.destinations
+        .filter((d) => !excludedDestIds.includes(d.id))
+        .map((d) => d.subRegion.trim().toLowerCase())
+        .filter(Boolean)
+    );
     return (
       <div className="space-y-3">
         <CalendarWindowPicker
           mode="organizer"
+          showTimezone={approvedRegions.size <= 1}
           windows={draft.windows}
           selectedDays={draft.selectedDays}
           disabled={!isCurrent}
@@ -213,7 +220,9 @@ function AgentStepWidget({
       <GroupCrewWidget
         groupSize={draft.groupSize}
         vibeTags={draft.vibeTags}
-        preFilledFromPrompt={promptSignals.groupSize !== undefined}
+        preFilledFromPrompt={
+          promptSignals.groupSize !== undefined && promptSignals.groupSize === draft.groupSize
+        }
         disabled={!isCurrent}
         onChangeSize={(groupSize) => onUpdateDraft((d) => ({ ...d, groupSize }))}
         onToggleVibe={(tag) =>
@@ -609,8 +618,10 @@ export function OrganizerChatDialog({
   const [excludedDestIds, setExcludedDestIds] = useState<string[]>([]);
 
   useEffect(() => {
-    if (started) scrollBottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [turns, started]);
+    if (started && turns.length === 2) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [turns.length, started]);
 
   const persistRoom = (targetDraft: OrganizerDraft) =>
     createRoomFromOrganizerSetup(buildRoomFromOrganizerDraft(targetDraft, currentUser));

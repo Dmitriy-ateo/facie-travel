@@ -6,6 +6,7 @@ import type { TravelWindow } from "@/lib/types";
 interface CalendarWindowPickerProps {
   mode: "organizer" | "invitee";
   monthLabel?: string;
+  showTimezone?: boolean;
   windows: TravelWindow[];
   selectedDays: number[];
   disabled?: boolean;
@@ -103,6 +104,7 @@ function getDayCellClasses(args: {
 export function CalendarWindowPicker({
   mode,
   monthLabel,
+  showTimezone,
   windows,
   selectedDays,
   disabled,
@@ -123,7 +125,8 @@ export function CalendarWindowPicker({
 
   const lockedCount = windows.filter((w) => w.locked).length;
   const distinctTimezones = new Set(windows.map((w) => w.timezone).filter(Boolean));
-  const showSingleTimezone = mode === "invitee" || distinctTimezones.size === 1;
+  const showSingleTimezone =
+    showTimezone ?? (mode === "invitee" || distinctTimezones.size === 1);
   const nightsCount = Math.max(0, selectedDays.length - 1);
   const shortMonth = new Intl.DateTimeFormat("en-US", {
     month: "short",
