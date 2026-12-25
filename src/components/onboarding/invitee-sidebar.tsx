@@ -49,7 +49,7 @@ export function GroupVotesSidebarCard({
             className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-container-low/70 text-xs"
           >
             <span className="font-semibold text-on-surface truncate">
-              {p.role === "organizer" ? p.name.split(" ")[0] || "Organizer" : p.name.split(" ")[0]}
+              {p.name.split(" ")[0] || (p.role === "organizer" ? "Organizer" : "Guest")}
             </span>
             <span className="inline-flex items-center gap-1 text-secondary font-semibold shrink-0">
               <Check className="w-3.5 h-3.5" aria-hidden="true" />
@@ -303,6 +303,15 @@ export function InviteeAuthModal({
   onClose: () => void;
   onAuthenticated: (email: string) => void;
 }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (

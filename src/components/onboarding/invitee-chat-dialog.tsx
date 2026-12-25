@@ -158,6 +158,21 @@ function makeWildcardDestination(name: string, trip: TripRoom, guestName: string
   };
 }
 
+function toggleWindowSelection(
+  prevDays: number[],
+  trip: TripRoom,
+  winId: string,
+  refStart?: string
+): number[] {
+  const target = trip.candidateWindows.find((w) => w.id === winId);
+  if (!target) return prevDays;
+  const winDays = getWindowDaysInMonth(target, refStart);
+  const allSelected = winDays.length > 0 && winDays.every((d) => prevDays.includes(d));
+  return allSelected
+    ? prevDays.filter((d) => !winDays.includes(d))
+    : Array.from(new Set([...prevDays, ...winDays])).sort((a, b) => a - b);
+}
+
 export function InviteeChatDialog({ trip }: { trip: TripRoom }) {
   const { submitMemberOnboarding, updateUserPreferences, currentUser } = useFacieStore();
   const { isAuthenticated, userEmail, userName } = useFacieAuth();
@@ -230,38 +245,42 @@ export function InviteeChatDialog({ trip }: { trip: TripRoom }) {
 
   const handleAddCustomDestination = (name: string) => {
     const newDest = makeWildcardDestination(name, trip, draft.guestName);
-    setDraft((prev) => {
-      if (prev.localDestinations.some((d) => d.name.trim().toLowerCase() === newDest.name.toLowerCase())) {
-        return prev;
-      }
-      return {
-        ...prev,
-        localDestinations: [...prev.localDestinations, newDest],
-        customDestinations: [...prev.customDestinations, newDest.name],
-      };
-    });
+    const existing = draft.localDestinations.find(
+      (d) => d.name.trim().toLowerCase() === newDest.name.toLowerCase()
+    );
+    if (existing) {
+      setVoteChoices((prev) => ({ ...prev, [existing.id]: "love" }));
+      return;
+    }
+    setDraft((prev) => ({
+      ...prev,
+      localDestinations: [...prev.localDestinations, newDest],
+      customDestinations: [...prev.customDestinations, newDest.name],
+    }));
     setVoteChoices((prev) => ({ ...prev, [newDest.id]: "love" }));
   };
 
   const handleAddAiSuggestion = (suggested: DestinationCandidate) => {
     const cleanName = redactCardPanStrings(suggested.name.trim());
     if (!cleanName) return;
+    const existing = draft.localDestinations.find(
+      (d) => d.name.trim().toLowerCase() === cleanName.toLowerCase()
+    );
+    if (existing) {
+      setVoteChoices((prev) => ({ ...prev, [existing.id]: "love" }));
+      return;
+    }
     const safeDest: DestinationCandidate = {
       ...suggested,
       name: cleanName,
       // Never copy private budget onto wildcard cards
       estimatedCostPerPerson: suggested.estimatedCostPerPerson || trip.budgetRule.targetRangeMax,
     };
-    setDraft((prev) => {
-      if (prev.localDestinations.some((d) => d.name.trim().toLowerCase() === cleanName.toLowerCase())) {
-        return prev;
-      }
-      return {
-        ...prev,
-        localDestinations: [...prev.localDestinations, safeDest],
-        customDestinations: [...prev.customDestinations, cleanName],
-      };
-    });
+    setDraft((prev) => ({
+      ...prev,
+      localDestinations: [...prev.localDestinations, safeDest],
+      customDestinations: [...prev.customDestinations, cleanName],
+    }));
     setVoteChoices((prev) => ({ ...prev, [safeDest.id]: "love" }));
   };
 
@@ -337,19 +356,12 @@ export function InviteeChatDialog({ trip }: { trip: TripRoom }) {
                   : [...prev.selectedDays, day].sort((a, b) => a - b),
               }))
             }
-            onToggleWindow={(winId) => {
-              const target = trip.candidateWindows.find((w) => w.id === winId);
-              if (!target) return;
-              const winDays = getWindowDaysInMonth(target, refStart);
-              setDraft((prev) => {
-                const allSelected =
-                  winDays.length > 0 && winDays.every((d) => prev.selectedDays.includes(d));
-                const nextDays = allSelected
-                  ? prev.selectedDays.filter((d) => !winDays.includes(d))
-                  : Array.from(new Set([...prev.selectedDays, ...winDays])).sort((a, b) => a - b);
-                return { ...prev, selectedDays: nextDays };
-              });
-            }}
+            onToggleWindow={(winId) =>
+              setDraft((prev) => ({
+                ...prev,
+                selectedDays: toggleWindowSelection(prev.selectedDays, trip, winId, refStart),
+              }))
+            }
           />
 
           <InviteePrivateBudgetCard
@@ -385,6 +397,10 @@ export function InviteeChatDialog({ trip }: { trip: TripRoom }) {
         initialEmail={draft.guestEmail}
         onClose={() => setAuthModalOpen(false)}
         onAuthenticated={(verifiedEmail) => {
+          if (isAuthenticated) {
+            finalizeSubmission(verifiedEmail);
+            return;
+          }
           pendingAuthEmailRef.current = verifiedEmail;
           pendingSubmitAfterAuthRef.current = true;
         }}
