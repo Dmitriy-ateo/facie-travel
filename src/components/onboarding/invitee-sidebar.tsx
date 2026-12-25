@@ -5,6 +5,7 @@ import { ArrowRight, Check, Plus, Send, Sparkles, X } from "lucide-react";
 import { EmailOtpForm } from "@/components/auth/email-otp-form";
 import { TravelLoadingGif } from "@/components/ui/travel-loading-gif";
 import { redactCardPanStrings } from "@/lib/consensus-math";
+import { parseInviteeAgentCommand } from "@/lib/invitee-chat-commands";
 import type { DestinationCandidate, TripRoom } from "@/lib/types";
 
 export function GroupVotesSidebarCard({
@@ -157,16 +158,28 @@ async function askSetupAssistant(
 
 export function InviteeAiAssistantCard({
   trip,
+  currentDays,
+  destinations,
+  currentBudget,
   onAddSuggestion,
+  onApplyDates,
+  onUpdateBudget,
+  onSelectVote,
 }: {
   trip: TripRoom;
+  currentDays: number[];
+  destinations: DestinationCandidate[];
+  currentBudget: number;
   onAddSuggestion: (dest: DestinationCandidate) => void;
+  onApplyDates: (days: number[]) => void;
+  onUpdateBudget: (max: number) => void;
+  onSelectVote: (destId: string, choice: "love" | "pass") => void;
 }) {
   const abortRef = useRef<AbortController | null>(null);
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [reply, setReply] = useState(
-    "Ask me about weather, direct flights from your city, or suggest another spot for the group."
+    "Ask me about weather, direct flights, suggest a spot — or tell me e.g. \"dates 12 to 18\" or \"love Paphos\"."
   );
   const [suggestions, setSuggestions] = useState<DestinationCandidate[]>([]);
 
@@ -175,6 +188,26 @@ export function InviteeAiAssistantCard({
   const sendQuestion = (raw: string) => {
     const clean = redactCardPanStrings(raw.trim());
     if (!clean || loading) return;
+
+    const cmd = parseInviteeAgentCommand({
+      text: clean,
+      windows: trip.candidateWindows,
+      currentDays,
+      destinations,
+      currentBudget,
+      currency: trip.currency,
+    });
+    if (cmd) {
+      abortRef.current?.abort();
+      setQuestion("");
+      setSuggestions([]);
+      if (cmd.type === "set_dates") onApplyDates(cmd.days);
+      else if (cmd.type === "set_budget") onUpdateBudget(cmd.budgetMax);
+      else if (cmd.type === "set_vote") onSelectVote(cmd.destId, cmd.choice);
+      setReply(cmd.reply);
+      return;
+    }
+
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;

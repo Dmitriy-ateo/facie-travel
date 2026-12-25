@@ -173,6 +173,37 @@ function toggleWindowSelection(
     : Array.from(new Set([...prevDays, ...winDays])).sort((a, b) => a - b);
 }
 
+function InviteeBannerHeader({
+  title,
+  displayInviteUrl,
+}: {
+  title: string;
+  displayInviteUrl: string;
+}) {
+  return (
+    <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant/80 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="space-y-1.5 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="px-2.5 py-0.5 rounded-full bg-primary-fixed/80 text-on-primary-fixed font-semibold">
+            Invite Room
+          </span>
+          <span className="font-mono text-on-surface-variant truncate">{displayInviteUrl}</span>
+        </div>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-on-surface tracking-tight leading-tight">
+          {title}
+        </h1>
+        <p className="text-xs sm:text-sm text-on-surface-variant">
+          Vote on your favorite spots, mark the dates that work, and set your private budget cap.
+        </p>
+      </div>
+      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/60 text-xs font-semibold text-primary shrink-0 self-start sm:self-center">
+        <Lock className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
+        <span>Budgets stay strictly private</span>
+      </span>
+    </section>
+  );
+}
+
 export function InviteeChatDialog({ trip }: { trip: TripRoom }) {
   const { submitMemberOnboarding, updateUserPreferences, currentUser } = useFacieStore();
   const { isAuthenticated, userEmail, userName } = useFacieAuth();
@@ -309,26 +340,7 @@ export function InviteeChatDialog({ trip }: { trip: TripRoom }) {
 
   return (
     <div className="w-full space-y-5">
-      <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant/80 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1.5 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="px-2.5 py-0.5 rounded-full bg-primary-fixed/80 text-on-primary-fixed font-semibold">
-              Invite Room
-            </span>
-            <span className="font-mono text-on-surface-variant truncate">{displayInviteUrl}</span>
-          </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-on-surface tracking-tight leading-tight">
-            {trip.title}
-          </h1>
-          <p className="text-xs sm:text-sm text-on-surface-variant">
-            Vote on your favorite spots, mark the dates that work, and set your private budget cap.
-          </p>
-        </div>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/60 text-xs font-semibold text-primary shrink-0 self-start sm:self-center">
-          <Lock className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
-          <span>Budgets stay strictly private</span>
-        </span>
-      </section>
+      <InviteeBannerHeader title={trip.title} displayInviteUrl={displayInviteUrl} />
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
         <div className="space-y-5 min-w-0">
@@ -387,7 +399,20 @@ export function InviteeChatDialog({ trip }: { trip: TripRoom }) {
             onSubmit={handleSubmitVote}
           />
 
-          <InviteeAiAssistantCard trip={trip} onAddSuggestion={handleAddAiSuggestion} />
+          <InviteeAiAssistantCard
+            trip={trip}
+            currentDays={draft.selectedDays}
+            destinations={draft.localDestinations}
+            currentBudget={draft.budgetMaxPrivate}
+            onAddSuggestion={handleAddAiSuggestion}
+            onApplyDates={(days) => setDraft((prev) => ({ ...prev, selectedDays: days }))}
+            onUpdateBudget={(budgetMaxPrivate) =>
+              setDraft((prev) => ({ ...prev, budgetMaxPrivate }))
+            }
+            onSelectVote={(destId, choice) =>
+              setVoteChoices((prev) => ({ ...prev, [destId]: choice }))
+            }
+          />
         </aside>
       </div>
 
