@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Check, Plus, Sparkles, X } from "lucide-react";
 import { EmailOtpForm } from "@/components/auth/email-otp-form";
+import { TravelLoadingGif } from "@/components/ui/travel-loading-gif";
 import { CopilotTurnCard, UserTurnBubble } from "@/components/onboarding/turn-bubble";
 import { CalendarWindowPicker } from "@/components/onboarding/widgets/calendar-window-picker";
 import { DestinationCardGrid } from "@/components/onboarding/widgets/destination-card-grid";
@@ -625,13 +626,14 @@ function InlineChatReplyStrip({
         <div className="text-on-surface-variant truncate">
           <span className="font-semibold text-on-surface">You:</span> {reply.userText}
         </div>
-        <div className="flex items-start gap-1.5 text-on-surface leading-snug">
-          <Sparkles
-            className={`w-3.5 h-3.5 text-secondary shrink-0 mt-0.5 ${reply.loading ? "animate-pulse" : ""}`}
-            aria-hidden="true"
-          />
-          <span>{reply.agentText}</span>
-        </div>
+        {reply.loading ? (
+          <TravelLoadingGif label={reply.agentText} size="sm" />
+        ) : (
+          <div className="flex items-start gap-1.5 text-on-surface leading-snug">
+            <Sparkles className="w-3.5 h-3.5 text-secondary shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{reply.agentText}</span>
+          </div>
+        )}
         {reply.suggestions && reply.suggestions.length > 0 && onAddSuggestion && (
           <div className="flex flex-wrap items-center gap-1.5 pt-0.5 pl-5">
             {reply.suggestions.map((dest) => (
@@ -1090,9 +1092,8 @@ export function OrganizerChatDialog({
         <div className="p-5 sm:p-7 flex flex-col gap-4">
           <ActiveStepPanel {...activePanelProps} />
           {loading && (
-            <div className="flex items-center gap-2 text-xs text-on-surface-variant px-2">
-              <Sparkles className="w-4 h-4 text-primary animate-pulse" />
-              <span>Facie Agent is preparing your next step...</span>
+            <div className="px-1">
+              <TravelLoadingGif label="Facie Agent is preparing your next step..." size="md" />
             </div>
           )}
           <div ref={scrollBottomRef} />

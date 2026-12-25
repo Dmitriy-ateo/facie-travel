@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AtSign, Lock, MessageCircle, Send, Sparkles } from "lucide-react";
+import { TravelLoadingGif } from "@/components/ui/travel-loading-gif";
 import { useTranslations } from "next-intl";
 import {
   ChatMessageList,
@@ -369,9 +370,8 @@ export function RoomChatPanel({
         )}
 
         {aiThinking && (
-          <div className="flex items-center gap-2 text-xs text-secondary font-medium px-1">
-            <Sparkles className="w-3.5 h-3.5 animate-pulse" />
-            <span>{tChat("replying")}</span>
+          <div className="px-1">
+            <TravelLoadingGif label={tChat("replying")} size="sm" />
           </div>
         )}
       </div>
