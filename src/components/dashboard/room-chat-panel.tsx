@@ -1,8 +1,14 @@
 "use client";
 
+import { useConvex } from "convex/react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AtSign, Lock, MessageCircle, Send, Sparkles } from "lucide-react";
+import {
+  VoiceRecorderControl,
+  type RecordedVoiceDraft,
+} from "@/components/dashboard/voice-recorder-button";
 import { TravelLoadingGif } from "@/components/ui/travel-loading-gif";
+import { uploadVoiceNoteToConvex } from "@/lib/convex-sync";
 import { useTranslations } from "next-intl";
 import {
   ChatMessageList,
@@ -41,6 +47,9 @@ function RoomChatComposer({
   onSubmit,
   onInsertMention,
   onQuickAsk,
+  onSendVoice,
+  onVoiceError,
+  voiceSending,
 }: {
   inputRef: React.RefObject<HTMLInputElement | null>;
   chatInput: string;
@@ -53,6 +62,9 @@ function RoomChatComposer({
   onSubmit: (e: FormEvent) => void;
   onInsertMention: () => void;
   onQuickAsk: (prompt: string) => void;
+  onSendVoice: (draft: RecordedVoiceDraft) => Promise<void>;
+  onVoiceError: (msg: string | null) => void;
+  voiceSending: boolean;
 }) {
   const tChat = useTranslations("chat");
   return (
@@ -113,40 +125,134 @@ function RoomChatComposer({
         ))}
       </div>
 
-      <form onSubmit={onSubmit} className="flex items-center gap-1.5">
-        <input
-          ref={inputRef}
-          type="text"
-          value={chatInput}
-          onChange={(e) => onInputChange(e.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder={tChat("placeholder")}
-          aria-label={tChat("title")}
-          className={`flex-1 px-3 py-2 rounded-xl bg-surface-container-low text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none transition-all ${
-            mentionsFacie
-              ? "ring-2 ring-secondary/50 bg-surface-container-lowest"
-              : "ring-1 ring-border-stone/50 focus:ring-2 focus:ring-primary/30"
-          }`}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <VoiceRecorderControl
+          disabled={aiThinking}
+          sending={voiceSending}
+          onSendVoice={onSendVoice}
+          onError={onVoiceError}
         />
-        <button
-          type="submit"
-          disabled={!chatInput.trim() || aiThinking}
-          aria-label="Send message"
-          className={`w-9 h-9 rounded-xl text-white transition-colors flex items-center justify-center shrink-0 disabled:opacity-45 ${
-            mentionsFacie
-              ? "bg-secondary hover:bg-on-secondary-container"
-              : "bg-primary hover:bg-on-primary-fixed-variant"
-          }`}
-        >
-          <Send className="w-4 h-4" />
-        </button>
-      </form>
+        <form onSubmit={onSubmit} className="flex-1 min-w-0 flex items-center gap-1.5">
+          <input
+            ref={inputRef}
+            type="text"
+            value={chatInput}
+            onChange={(e) => onInputChange(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder={tChat("placeholder")}
+            aria-label={tChat("title")}
+            className={`flex-1 min-w-0 px-3 py-2 rounded-xl bg-surface-container-low text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none transition-all ${
+              mentionsFacie
+                ? "ring-2 ring-secondary/50 bg-surface-container-lowest"
+                : "ring-1 ring-border-stone/50 focus:ring-2 focus:ring-primary/30"
+            }`}
+          />
+          <button
+            type="submit"
+            disabled={!chatInput.trim() || aiThinking}
+            aria-label="Send message"
+            className={`w-9 h-9 rounded-xl text-white transition-colors flex items-center justify-center shrink-0 disabled:opacity-45 ${
+              mentionsFacie
+                ? "bg-secondary hover:bg-on-secondary-container"
+                : "bg-primary hover:bg-on-primary-fixed-variant"
+            }`}
+          >
+            <Send className="w-4 h-4" />
+          </button>
+        </form>
+      </div>
 
       <div className="flex items-center justify-between px-1 text-[10px] text-on-surface-variant">
         <span>{tChat("footerAskAi")}</span>
         <span className="text-secondary font-medium inline-flex items-center gap-1">
           <Lock className="w-3 h-3" /> {tChat("footerPrivateBudgets")}
         </span>
+      </div>
+    </div>
+  );
+}
+
+async function persistAndRouteVoiceMessage(params: {
+  convex: ReturnType<typeof useConvex>;
+  trip: TripRoom;
+  voiceDraft: RecordedVoiceDraft;
+  addRoomMessage: ReturnType<typeof useFacieStore>["addRoomMessage"];
+  setPendingExpense: (p: PendingExpensePrompt) => void;
+  invokeAi: (prompt: string) => Promise<void>;
+}) {
+  const { convex, trip, voiceDraft, addRoomMessage, setPendingExpense, invokeAi } = params;
+  const storageId = await uploadVoiceNoteToConvex(convex, trip, voiceDraft.blob, voiceDraft.mimeType);
+  const text = voiceDraft.transcript.trim();
+  addRoomMessage(trip.slug, text || "Voice message", false, {
+    audioFileId: storageId ?? undefined,
+    audioMimeType: voiceDraft.mimeType,
+    audioDurationSec: voiceDraft.durationSec,
+    transcript: text || undefined,
+  });
+  if (!text) return;
+  const expenseIntent = extractNaturalExpenseIntent(text, trip.currency);
+  if (expenseIntent) setPendingExpense({ draft: expenseIntent, originalMessage: text });
+  else if (shouldTriggerCoOrganizer(text)) void invokeAi(text);
+}
+
+function RoomChatHeader({
+  isInbox,
+  headerLeading,
+  headerTitle,
+  headerSubtitle,
+  headerActions,
+  participants,
+  activeCount,
+  onInsertMention,
+}: {
+  isInbox: boolean;
+  headerLeading?: ReactNode;
+  headerTitle?: string;
+  headerSubtitle?: string;
+  headerActions?: ReactNode;
+  participants: TripRoom["participants"];
+  activeCount: number;
+  onInsertMention: () => void;
+}) {
+  const tChat = useTranslations("chat");
+  const tCommon = useTranslations("common");
+  return (
+    <div className="px-4 py-3.5 bg-surface-container-lowest border-b border-outline-variant/70 flex items-center justify-between gap-2 shrink-0">
+      <div className="flex items-center gap-2.5 min-w-0">
+        {headerLeading}
+        {!isInbox && (
+          <div className="w-8 h-8 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/60 text-primary flex items-center justify-center shrink-0">
+            <MessageCircle className="w-4 h-4" />
+          </div>
+        )}
+        <div className="min-w-0">
+          <div className="font-display text-sm font-bold text-on-surface leading-tight truncate">
+            {headerTitle || tChat("title")}
+          </div>
+          {headerSubtitle ? (
+            <div className="text-[11px] text-on-surface-variant truncate mt-0.5">{headerSubtitle}</div>
+          ) : (
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <div className="flex -space-x-1.5">
+                {participants.slice(0, 3).map((p) => (
+                  <span key={p.userId} title={p.name} className="w-4 h-4 rounded-full bg-primary text-white text-[8px] font-bold flex items-center justify-center ring-1 ring-surface-container-lowest">
+                    {p.initials}
+                  </span>
+                ))}
+              </div>
+              <span className="text-[11px] text-on-surface-variant truncate">
+                {tCommon("travelersCount", { count: activeCount })}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="flex items-center gap-1.5 shrink-0">
+        <button type="button" onClick={onInsertMention} title={tChat("mentionTooltip")} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-success-container hover:bg-secondary-container text-on-success-container text-[11px] font-bold transition-colors shrink-0 cursor-pointer">
+          <Sparkles className="w-3 h-3" />
+          <span>@facie</span>
+        </button>
+        {headerActions}
       </div>
     </div>
   );
@@ -185,7 +291,9 @@ export function RoomChatPanel({
   onAskCoOrganizer,
   onConfirmExpense,
 }: RoomChatPanelProps) {
-  const { saveStayOption } = useFacieStore();
+  const { addRoomMessage, saveStayOption } = useFacieStore();
+  const convex = useConvex();
+  const [voiceSending, setVoiceSending] = useState(false);
   const [chatInput, setChatInput] = useState("");
   const [aiThinking, setAiThinking] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -279,8 +387,26 @@ export function RoomChatPanel({
   };
 
   const tChat = useTranslations("chat");
-  const tCommon = useTranslations("common");
   const isInbox = layout === "inbox";
+
+  const handleSendVoice = async (voiceDraft: RecordedVoiceDraft) => {
+    setVoiceSending(true);
+    setAiError(null);
+    try {
+      await persistAndRouteVoiceMessage({
+        convex,
+        trip,
+        voiceDraft,
+        addRoomMessage,
+        setPendingExpense,
+        invokeAi,
+      });
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : tChat("voiceUploadFailed"));
+    } finally {
+      setVoiceSending(false);
+    }
+  };
 
   return (
     <div
@@ -290,56 +416,16 @@ export function RoomChatPanel({
           : "rounded-2xl border border-outline-variant h-[460px] xl:h-[calc(100dvh-8.25rem)]"
       }`}
     >
-      <div className="px-4 py-3.5 bg-surface-container-lowest border-b border-outline-variant/70 flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
-          {headerLeading}
-          {!isInbox && (
-            <div className="w-8 h-8 rounded-xl bg-surface-container-lowest ring-1 ring-border-stone/60 text-primary flex items-center justify-center shrink-0">
-              <MessageCircle className="w-4 h-4" />
-            </div>
-          )}
-          <div className="min-w-0">
-            <div className="font-display text-sm font-bold text-on-surface leading-tight truncate">
-              {headerTitle || tChat("title")}
-            </div>
-            {headerSubtitle ? (
-              <div className="text-[11px] text-on-surface-variant truncate mt-0.5">
-                {headerSubtitle}
-              </div>
-            ) : (
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <div className="flex -space-x-1.5">
-                  {participants.slice(0, 3).map((p) => (
-                    <span
-                      key={p.userId}
-                      title={p.name}
-                      className="w-4 h-4 rounded-full bg-primary text-white text-[8px] font-bold flex items-center justify-center ring-1 ring-surface-container-lowest"
-                    >
-                      {p.initials}
-                    </span>
-                  ))}
-                </div>
-                <span className="text-[11px] text-on-surface-variant truncate">
-                  {tCommon("travelersCount", { count: activeCount })}
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={insertFacieMention}
-            title={tChat("mentionTooltip")}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-success-container hover:bg-secondary-container text-on-success-container text-[11px] font-bold transition-colors shrink-0 cursor-pointer"
-          >
-            <Sparkles className="w-3 h-3" />
-            <span>@facie</span>
-          </button>
-          {headerActions}
-        </div>
-      </div>
+      <RoomChatHeader
+        isInbox={isInbox}
+        headerLeading={headerLeading}
+        headerTitle={headerTitle}
+        headerSubtitle={headerSubtitle}
+        headerActions={headerActions}
+        participants={participants}
+        activeCount={activeCount}
+        onInsertMention={insertFacieMention}
+      />
 
       <div ref={feedRef} className="flex-1 overflow-y-auto p-3.5 flex flex-col gap-3 text-[13px]">
         <ChatMessageList
@@ -388,6 +474,9 @@ export function RoomChatPanel({
         onSubmit={handleSubmit}
         onInsertMention={insertFacieMention}
         onQuickAsk={(prompt) => void dispatchMessage(prompt)}
+        onSendVoice={handleSendVoice}
+        onVoiceError={setAiError}
+        voiceSending={voiceSending}
       />
     </div>
   );

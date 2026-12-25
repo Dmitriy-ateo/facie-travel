@@ -108,6 +108,11 @@ export interface TripMessage {
   senderRole: string;
   content: string;
   timestampLabel: string;
+  messageType?: "text" | "voice";
+  audioFileId?: string;
+  audioMimeType?: string;
+  audioDurationSec?: number;
+  transcript?: string;
   cardType?:
     | "poll"
     | "poll_resolved"

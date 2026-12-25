@@ -8,6 +8,7 @@ import {
 } from "@/components/dashboard/room-item-action-cards";
 import { TripDatesActionCard } from "@/components/dashboard/room-trip-dates-card";
 import { RoomPollCard } from "@/components/dashboard/room-poll-card";
+import { VoiceMessageBubble } from "@/components/dashboard/voice-message-bubble";
 import type { NaturalExpenseDraft } from "@/lib/co-organizer";
 import type { StayOptionInput } from "@/lib/stay-shortlist";
 import { formatCurrencyExact } from "@/lib/trip-card-display";
@@ -188,7 +189,17 @@ export function ChatMessageList({
                         : "bg-surface-container-low text-on-surface rounded-bl-xs"
                 }`}
               >
-                {renderMessageWithMentions(msg.content, isMe)}
+                {msg.audioFileId ? (
+                  <VoiceMessageBubble
+                    tripConvexId={trip.convexId}
+                    audioFileId={msg.audioFileId}
+                    durationSec={msg.audioDurationSec}
+                    transcript={msg.transcript}
+                    isMe={isMe}
+                  />
+                ) : (
+                  renderMessageWithMentions(msg.content, isMe)
+                )}
               </div>
               {msg.cardType === "stay_search_results" && onSaveStayOption && (
                 <ChatStayResultsCard

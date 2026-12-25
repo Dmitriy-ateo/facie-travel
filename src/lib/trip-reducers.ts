@@ -268,10 +268,16 @@ export function applyRoomMessage(
   rawContent: string,
   actor: ActorIdentity,
   asAi = false,
-  now = Date.now()
+  now = Date.now(),
+  voice?: {
+    audioFileId?: string;
+    audioMimeType?: string;
+    audioDurationSec?: number;
+    transcript?: string;
+  }
 ): TripRoom {
   const sanitized = redactCardPanStrings(rawContent.trim());
-  if (!sanitized) return trip;
+  if (!sanitized && !voice?.audioFileId) return trip;
 
   const nextMsg: TripMessage = {
     id: asAi ? `msg_ai_${now}` : `msg_${now}`,
@@ -281,7 +287,16 @@ export function applyRoomMessage(
     senderInitials: asAi ? undefined : actor.initials,
     senderRole: asAi ? "Co-organizer" : "member",
     timestampLabel: "Just now",
-    content: sanitized,
+    content: sanitized || voice?.transcript || "Voice message",
+    ...(voice?.audioFileId
+      ? {
+          messageType: "voice" as const,
+          audioFileId: voice.audioFileId,
+          audioMimeType: voice.audioMimeType,
+          audioDurationSec: voice.audioDurationSec,
+          transcript: voice.transcript ? redactCardPanStrings(voice.transcript.trim()) : undefined,
+        }
+      : {}),
   };
 
   return {

@@ -110,6 +110,7 @@ async function deleteSoloTripGraph(
   await Promise.all([
     ...bookings.map((b) => deleteStorageFileSafe(ctx, b.voucherFileId)),
     ...expenses.map((e) => deleteStorageFileSafe(ctx, e.receiptFileId)),
+    ...messages.map((m) => deleteStorageFileSafe(ctx, m.audioFileId)),
   ]);
 
   for (const row of [

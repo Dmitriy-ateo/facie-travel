@@ -39,7 +39,17 @@ export const getFileUrl = queryGeneric({
       );
 
       if (!isTripVoucher) {
-        throw new Error("Forbidden: File does not belong to this trip room.");
+        const tripMessages = await ctx.db
+          .query("messages")
+          .withIndex("by_trip_and_scope", (q) => q.eq("tripId", args.tripId))
+          .collect();
+        const isTripVoiceNote = tripMessages.some(
+          (msg) => msg.audioFileId === args.storageId
+        );
+
+        if (!isTripVoiceNote) {
+          throw new Error("Forbidden: File does not belong to this trip room.");
+        }
       }
     }
 

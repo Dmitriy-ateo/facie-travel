@@ -23,15 +23,34 @@ export const sendRoomMessage = appMutation({
   args: {
     tripId: v.id("trips"),
     content: v.string(),
+    audioFileId: v.optional(v.id("_storage")),
+    audioMimeType: v.optional(v.string()),
+    audioDurationSec: v.optional(v.number()),
+    transcript: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const { userId, membership } = await assertRoomAccess(ctx, args.tripId, {
       requireActive: true,
     });
-    const sanitized = redactCardPanStrings(args.content.trim());
-    if (!sanitized) {
+    const isVoice = Boolean(args.audioFileId);
+    const sanitizedTranscript =
+      typeof args.transcript === "string"
+        ? redactCardPanStrings(args.transcript.trim()).slice(0, 2000)
+        : undefined;
+    const sanitizedContent =
+      redactCardPanStrings(args.content.trim()).slice(0, 2000) ||
+      sanitizedTranscript ||
+      (isVoice ? "Voice message" : "");
+    if (!sanitizedContent) {
       throw new Error("Message content cannot be empty.");
     }
+
+    const duration =
+      isVoice &&
+      typeof args.audioDurationSec === "number" &&
+      Number.isFinite(args.audioDurationSec)
+        ? Math.min(60, Math.max(0.5, Math.round(args.audioDurationSec * 10) / 10))
+        : undefined;
 
     await ctx.db.insert("messages", {
       tripId: args.tripId,
@@ -39,7 +58,16 @@ export const sendRoomMessage = appMutation({
       senderId: userId,
       senderName: membership.name,
       senderRole: membership.role,
-      content: sanitized,
+      content: sanitizedContent,
+      ...(isVoice
+        ? {
+            messageType: "voice" as const,
+            audioFileId: args.audioFileId,
+            audioMimeType: args.audioMimeType?.slice(0, 64),
+            audioDurationSec: duration,
+            transcript: sanitizedTranscript,
+          }
+        : {}),
       createdAt: Date.now(),
     });
   },

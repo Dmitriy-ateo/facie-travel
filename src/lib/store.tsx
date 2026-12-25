@@ -169,7 +169,17 @@ interface FacieStoreValue {
   ) => Promise<void>;
   voteOnPoll: (slug: string, pollId: string, optionId: string) => void;
   lockPollWinner: (slug: string, pollId: string, optionId?: string) => void;
-  addRoomMessage: (slug: string, content: string, asAi?: boolean) => void;
+  addRoomMessage: (
+    slug: string,
+    content: string,
+    asAi?: boolean,
+    voice?: {
+      audioFileId?: string;
+      audioMimeType?: string;
+      audioDurationSec?: number;
+      transcript?: string;
+    }
+  ) => void;
   askCoOrganizer: (slug: string, prompt: string) => Promise<{ error?: string }>;
   searchStays: (
     slug: string,
@@ -625,9 +635,21 @@ function useRoomInteractionActions(
   );
 
   const addRoomMessage = useCallback(
-    (slug: string, content: string, asAi = false) => {
-      updateTrip(slug, (trip) => applyRoomMessage(trip, content, currentUser, asAi));
-      syncMessageToConvex(convexRef.current, findTrip(slug), content, asAi);
+    (
+      slug: string,
+      content: string,
+      asAi = false,
+      voice?: {
+        audioFileId?: string;
+        audioMimeType?: string;
+        audioDurationSec?: number;
+        transcript?: string;
+      }
+    ) => {
+      updateTrip(slug, (trip) =>
+        applyRoomMessage(trip, content, currentUser, asAi, Date.now(), voice)
+      );
+      syncMessageToConvex(convexRef.current, findTrip(slug), content, asAi, voice);
     },
     [updateTrip, currentUser, findTrip, convexRef]
   );

@@ -314,7 +314,19 @@
     "rescheduleTitle": "Reschedule trip dates",
     "datesUpdatedTo": "Dates updated to {range}",
     "onlyOrganizerReschedule": "Only the trip organizer can apply trip date changes.",
-    "applyDates": "Apply dates"
+    "applyDates": "Apply dates",
+    "voiceRecordTooltip": "Record a voice message or command",
+    "voiceStop": "Stop",
+    "voiceDiscard": "Discard",
+    "voiceSend": "Send",
+    "voiceTranscribing": "Transcribing voice note...",
+    "voiceTranscriptPlaceholder": "Review or edit transcript before sending...",
+    "voiceTranscribeUnavailable": "Transcription unavailable — you can still send the audio or add a caption.",
+    "voiceUnsupported": "Voice recording is not supported in this browser.",
+    "voiceMicDenied": "Microphone access denied. Allow mic access in browser settings to record.",
+    "voiceTooLarge": "Recording is over the 4 MB limit. Try a shorter note (max 60s).",
+    "voiceRecordFailed": "Could not save this recording. Please try again.",
+    "voiceUploadFailed": "Could not upload the voice message. Please try again."
   },
   "bookings": {
     "title": "Stays & Bookings",

@@ -178,9 +178,28 @@ export const lockPollWinnerRef = makeFunctionReference<
 
 export const sendRoomMessageRef = makeFunctionReference<
   "mutation",
-  { tripId: string; content: string },
+  {
+    tripId: string;
+    content: string;
+    audioFileId?: string;
+    audioMimeType?: string;
+    audioDurationSec?: number;
+    transcript?: string;
+  },
   void
 >("messages:sendRoomMessage");
+
+export const generateFileUploadUrlRef = makeFunctionReference<
+  "mutation",
+  { tripId: string },
+  string
+>("files:generateUploadUrl");
+
+export const getPrivateFileUrlRef = makeFunctionReference<
+  "query",
+  { tripId: string; storageId: string },
+  string | null
+>("files:getFileUrl");
 
 export const logExpenseRef = makeFunctionReference<
   "mutation",
@@ -575,15 +594,67 @@ export function syncPollLockToConvex(
   }
 }
 
+export interface VoiceMessageMeta {
+  audioFileId?: string;
+  audioMimeType?: string;
+  audioDurationSec?: number;
+  transcript?: string;
+}
+
 export function syncMessageToConvex(
   client: ConvexReactClient | null,
   trip: TripRoom | undefined,
   content: string,
-  asAi: boolean
+  asAi: boolean,
+  voice?: VoiceMessageMeta
 ): void {
   if (!asAi && client && isConvexDocumentId(trip?.convexId)) {
-    void client.mutation(sendRoomMessageRef, { tripId: trip.convexId, content }).catch(() => undefined);
+    void client
+      .mutation(sendRoomMessageRef, {
+        tripId: trip.convexId,
+        content,
+        ...(voice?.audioFileId
+          ? {
+              audioFileId: voice.audioFileId,
+              audioMimeType: voice.audioMimeType,
+              audioDurationSec: voice.audioDurationSec,
+              transcript: voice.transcript,
+            }
+          : {}),
+      })
+      .catch(() => undefined);
   }
+}
+
+export async function uploadVoiceNoteToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  blob: Blob,
+  mimeType: string
+): Promise<string | null> {
+  if (!client || !isConvexDocumentId(trip?.convexId)) return null;
+  const uploadUrl = await client.mutation(generateFileUploadUrlRef, {
+    tripId: trip.convexId,
+  });
+  const res = await fetch(uploadUrl, {
+    method: "POST",
+    headers: { "Content-Type": mimeType || "audio/webm" },
+    body: blob,
+  });
+  if (!res.ok) {
+    throw new Error("Could not upload voice recording to trip room storage.");
+  }
+  const data = (await res.json()) as { storageId?: string };
+  return typeof data.storageId === "string" && data.storageId ? data.storageId : null;
+}
+
+export async function resolvePrivateFileUrl(
+  client: ConvexReactClient | null,
+  tripId: string | undefined,
+  storageId: string | undefined
+): Promise<string | null> {
+  if (!client || !isConvexDocumentId(tripId) || !storageId) return null;
+  return await client.query(getPrivateFileUrlRef, { tripId, storageId });
 }
 
 export function syncExpenseToConvex(

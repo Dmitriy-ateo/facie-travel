@@ -205,6 +205,11 @@ export interface ConvexRoomSnapshot {
     senderName: string;
     senderRole: string;
     content: string;
+    messageType?: "text" | "voice";
+    audioFileId?: string;
+    audioMimeType?: string;
+    audioDurationSec?: number;
+    transcript?: string;
     cardType?: string;
     cardPayload?: Record<string, unknown>;
     createdAt: number;
@@ -451,6 +456,11 @@ function mapMessages(rows: ConvexRoomSnapshot["messages"]): TripMessage[] {
     senderRole: m.senderRole,
     content: m.content,
     timestampLabel: formatShortDate(m.createdAt),
+    messageType: m.messageType,
+    audioFileId: m.audioFileId,
+    audioMimeType: m.audioMimeType,
+    audioDurationSec: m.audioDurationSec,
+    transcript: m.transcript,
     cardType:
       m.cardType && VALID_CARD_TYPES.has(m.cardType as NonNullable<TripMessage["cardType"]>)
         ? (m.cardType as NonNullable<TripMessage["cardType"]>)
