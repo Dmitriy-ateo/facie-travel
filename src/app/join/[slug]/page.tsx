@@ -3,8 +3,7 @@
 import { useConvex, useQuery } from "convex/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { PlaneTakeoff } from "lucide-react";
+import { useEffect, useMemo, useRef } from "react";
 import { PublicFooter, PublicHeader } from "@/components/layout/public-chrome";
 import { InviteeChatDialog } from "@/components/onboarding/invitee-chat-dialog";
 import {
@@ -12,7 +11,7 @@ import {
   syncInviteOpenToConvex,
   type InvitePreviewPayload,
 } from "@/lib/convex-sync";
-import { formatHostDisplayName, formatHostFirstName } from "@/lib/invitee-agent";
+import { formatHostDisplayName } from "@/lib/invitee-agent";
 import { useFacieStore } from "@/lib/store";
 import type { TripRoom } from "@/lib/types";
 
@@ -106,8 +105,6 @@ function InvitePageBody({
   trip: TripRoom | null;
   loading: boolean;
 }) {
-  const [started, setStarted] = useState(false);
-
   if (loading) {
     return (
       <main className="w-full flex-1 py-16 flex flex-col items-center justify-center px-4 text-center">
@@ -138,35 +135,9 @@ function InvitePageBody({
   }
 
   return (
-    <main className="w-full flex-1 flex flex-col items-center min-h-[calc(100dvh-4rem)]">
-      <div
-        className={`w-full max-w-4xl mx-auto px-4 sm:px-6 flex flex-col flex-1 transition-all duration-300 ${
-          started ? "py-5 gap-4" : "justify-center py-10 gap-6"
-        }`}
-      >
-        {started ? (
-          <h1 className="sr-only">
-            {formatHostFirstName(trip.organizerName)} invited you to {trip.title}
-          </h1>
-        ) : (
-          <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-lowest/90 border border-border-stone/70 shadow-xs text-on-surface-variant text-xs font-semibold">
-              <PlaneTakeoff className="w-3.5 h-3.5 text-primary" />
-              <span>60-Second Group Alignment</span>
-            </div>
-
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-on-surface tracking-tight leading-[1.12]">
-              {formatHostFirstName(trip.organizerName)} invited you to {trip.title}
-            </h1>
-
-            <p className="text-on-surface-variant text-sm sm:text-base leading-relaxed">
-              {trip.dateRangeLabel} · Chat with Facie step by step in under a minute to align
-              dates, destinations, and your private floor-bound budget cap.
-            </p>
-          </div>
-        )}
-
-        <InviteeChatDialog trip={trip} started={started} onStartedChange={setStarted} />
+    <main className="w-full flex-1 flex flex-col items-center">
+      <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <InviteeChatDialog trip={trip} />
       </div>
     </main>
   );
