@@ -627,7 +627,7 @@ function InlineChatReplyStrip({
           <span className="font-semibold text-on-surface">You:</span> {reply.userText}
         </div>
         {reply.loading ? (
-          <TravelLoadingGif label={reply.agentText} size="sm" />
+          <TravelLoadingGif label={reply.agentText} size="sm" announce={false} />
         ) : (
           <div className="flex items-start gap-1.5 text-on-surface leading-snug">
             <Sparkles className="w-3.5 h-3.5 text-secondary shrink-0 mt-0.5" aria-hidden="true" />

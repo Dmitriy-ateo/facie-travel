@@ -5,16 +5,15 @@ import { Sparkles } from "lucide-react";
 
 export interface TravelLoadingGifItem {
   src: string;
-  alt: string;
   width: number;
   height: number;
 }
 
 export const TRAVEL_LOADING_GIFS: readonly TravelLoadingGifItem[] = [
-  { src: "/media/loading/paper-plane.gif", alt: "Paper plane gliding", width: 220, height: 96 },
-  { src: "/media/loading/route-pins.gif", alt: "Route connecting map pins", width: 220, height: 96 },
-  { src: "/media/loading/compass-spin.gif", alt: "Compass finding direction", width: 112, height: 112 },
-  { src: "/media/loading/globe-orbit.gif", alt: "Plane orbiting globe", width: 132, height: 116 },
+  { src: "/media/loading/paper-plane.gif", width: 220, height: 96 },
+  { src: "/media/loading/route-pins.gif", width: 220, height: 96 },
+  { src: "/media/loading/compass-spin.gif", width: 112, height: 112 },
+  { src: "/media/loading/globe-orbit.gif", width: 132, height: 116 },
 ];
 
 let nextGifCursor = 0;
@@ -29,15 +28,16 @@ export function TravelLoadingGif({
   label,
   size = "sm",
   rotateMs = 2800,
+  announce = true,
 }: {
   label: string;
   size?: "sm" | "md";
   rotateMs?: number;
+  announce?: boolean;
 }) {
-  const [index, setIndex] = useState<number>(0);
+  const [index, setIndex] = useState<number>(() => pickNextGifIndex());
 
   useEffect(() => {
-    setIndex(pickNextGifIndex());
     if (rotateMs <= 0) return;
     const timer = window.setInterval(() => {
       setIndex(pickNextGifIndex());
@@ -46,13 +46,13 @@ export function TravelLoadingGif({
   }, [rotateMs]);
 
   const item = TRAVEL_LOADING_GIFS[index] ?? TRAVEL_LOADING_GIFS[0];
-  const heightClass = size === "md" ? "h-12" : "h-8";
+  const sizeClass = size === "md" ? "h-12 max-w-[112px]" : "h-8 max-w-[74px]";
 
   return (
     <div
-      role="status"
-      aria-live="polite"
-      className="inline-flex items-center gap-2.5 rounded-xl bg-[#eff4ff] border border-outline-variant/50 pl-1.5 pr-3 py-1 text-xs font-medium text-on-surface"
+      role={announce ? "status" : undefined}
+      aria-live={announce ? "polite" : undefined}
+      className="inline-flex items-center gap-2.5 rounded-xl bg-surface-container-low border border-outline-variant/50 pl-1.5 pr-3 py-1 text-xs font-medium text-on-surface"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -61,7 +61,7 @@ export function TravelLoadingGif({
         width={item.width}
         height={item.height}
         aria-hidden="true"
-        className={`${heightClass} w-auto max-w-[78px] rounded-lg object-contain shrink-0 motion-reduce:hidden`}
+        className={`${sizeClass} w-auto rounded-lg object-contain shrink-0 motion-reduce:hidden`}
       />
       <Sparkles
         className="hidden motion-reduce:inline-flex w-3.5 h-3.5 text-secondary shrink-0"
