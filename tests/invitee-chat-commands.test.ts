@@ -134,15 +134,17 @@ describe("parseInviteeAgentCommand", () => {
     });
   });
 
-  it("leaves open-ended questions for the LLM", () => {
-    const cmd = parseInviteeAgentCommand({
-      text: "Which destination is warmest in October?",
+  it("leaves open-ended questions and info requests for the LLM", () => {
+    const base = {
       windows: WINDOWS,
       currentDays: [10, 11, 12],
       destinations: DESTS,
       currentBudget: 950,
       currency: "EUR",
-    });
-    expect(cmd).toBeNull();
+    };
+    expect(parseInviteeAgentCommand({ ...base, text: "Which destination is warmest in October?" })).toBeNull();
+    expect(parseInviteeAgentCommand({ ...base, text: "I'd love to know about weather in Fuerteventura" })).toBeNull();
+    expect(parseInviteeAgentCommand({ ...base, text: "tell me what you like about Paphos" })).toBeNull();
+    expect(parseInviteeAgentCommand({ ...base, text: "is Oct 10-17 warm" })).toBeNull();
   });
 });

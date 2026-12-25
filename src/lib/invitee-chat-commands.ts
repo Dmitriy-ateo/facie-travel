@@ -93,6 +93,13 @@ function tryParseDateCommand(
   return null;
 }
 
+function matchesDestinationName(text: string, destName: string): boolean {
+  const token = destName.split(",")[0].trim();
+  if (!token) return false;
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?:^|[^\\p{L}\\p{N}])${escaped}(?:$|[^\\p{L}\\p{N}])`, "iu").test(text);
+}
+
 function tryParseVoteCommand(
   text: string,
   destinations: DestinationCandidate[]
@@ -101,10 +108,7 @@ function tryParseVoteCommand(
   const isLove = /\b(love|vote|pick|choose|prefer|like|yes)\b/i.test(text);
   if (!isPass && !isLove) return null;
 
-  const lower = text.toLowerCase();
-  const matched = destinations.find((d) =>
-    lower.includes(d.name.split(",")[0].trim().toLowerCase())
-  );
+  const matched = destinations.find((d) => matchesDestinationName(text, d.name));
   if (!matched) return null;
   const choice: "love" | "pass" = isPass ? "pass" : "love";
   return {
@@ -140,6 +144,19 @@ function tryParseBudgetCommand(
   };
 }
 
+const QUESTION_OR_INFO_START_RE =
+  /^\s*(?:what|which|where|when|how|why|is|are|can|could|would|should|tell me|recommend|suggest|compare|explain|show me)\b/i;
+const INFO_TOPIC_RE =
+  /\b(?:weather|flights?|hotels?|warm(?:er|est)?|cold(?:er)?|rain|temperature|know about|pros and cons)\b/i;
+const EXPLICIT_ACTION_START_RE =
+  /^\s*(?:change|set|move|shift|pick|select|update|use|love|pass|vote|skip|remove|raise|lower|increase|decrease)\b/i;
+
+function isQuestionOrInfoPrompt(text: string): boolean {
+  if (/\?$/.test(text)) return true;
+  if (EXPLICIT_ACTION_START_RE.test(text)) return false;
+  return QUESTION_OR_INFO_START_RE.test(text) || INFO_TOPIC_RE.test(text);
+}
+
 /**
  * Parses direct date, private budget, and destination vote commands from the
  * invitee AI assistant input so changes apply immediately without sending
@@ -154,7 +171,7 @@ export function parseInviteeAgentCommand(params: {
   currency: string;
 }): InviteeAgentCommand | null {
   const clean = params.text.trim();
-  if (!clean || /\?$/.test(clean)) return null;
+  if (!clean || isQuestionOrInfoPrompt(clean)) return null;
 
   const dateCmd = tryParseDateCommand(clean, params.windows, params.currentDays);
   if (dateCmd) return dateCmd;
