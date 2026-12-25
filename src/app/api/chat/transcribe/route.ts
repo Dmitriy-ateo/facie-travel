@@ -61,11 +61,47 @@ function validateAudioFormData(
   return { ok: true, blob: audioEntry, mimeType, language };
 }
 
+const RATE_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX = 15;
+const rateBuckets = new Map<string, number[]>();
+
+function isSameOriginAllowed(request: NextRequest): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === request.nextUrl.host;
+  } catch {
+    return false;
+  }
+}
+
+function isRateLimited(request: NextRequest): boolean {
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip")?.trim() ||
+    "unknown";
+  const now = Date.now();
+  const recent = (rateBuckets.get(ip) ?? []).filter((ts) => now - ts < RATE_WINDOW_MS);
+  if (recent.length >= RATE_LIMIT_MAX) return true;
+  recent.push(now);
+  rateBuckets.set(ip, recent);
+  return false;
+}
+
 /**
  * Transcribes short trip-chat voice notes (<= 60s / 4 MB) via Whisper-compatible API.
  * Always scrubs card PAN digits before returning transcripts.
  */
 export async function POST(request: NextRequest) {
+  if (!isSameOriginAllowed(request)) {
+    return NextResponse.json({ error: "Forbidden cross-origin request." }, { status: 403 });
+  }
+  if (isRateLimited(request)) {
+    return NextResponse.json(
+      { error: "Too many voice transcription requests. Please wait a moment." },
+      { status: 429 }
+    );
+  }
   const validated = validateAudioFormData(await request.formData().catch(() => null));
   if (!validated.ok) {
     return NextResponse.json({ error: validated.error }, { status: validated.status });

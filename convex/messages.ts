@@ -33,6 +33,18 @@ export const sendRoomMessage = appMutation({
       requireActive: true,
     });
     const isVoice = Boolean(args.audioFileId);
+    if (args.audioFileId) {
+      const meta = await ctx.storage.getMetadata(args.audioFileId);
+      if (!meta) {
+        throw new Error("Voice recording not found in storage.");
+      }
+      if (meta.size > 4 * 1024 * 1024) {
+        throw new Error("Voice recording exceeds the 4 MB limit.");
+      }
+      if (meta.contentType && !meta.contentType.toLowerCase().startsWith("audio/")) {
+        throw new Error("Uploaded file must be an audio recording.");
+      }
+    }
     const sanitizedTranscript =
       typeof args.transcript === "string"
         ? redactCardPanStrings(args.transcript.trim()).slice(0, 2000)

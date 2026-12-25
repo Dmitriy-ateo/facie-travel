@@ -62,7 +62,7 @@ function RoomChatComposer({
   onSubmit: (e: FormEvent) => void;
   onInsertMention: () => void;
   onQuickAsk: (prompt: string) => void;
-  onSendVoice: (draft: RecordedVoiceDraft) => Promise<void>;
+  onSendVoice: (draft: RecordedVoiceDraft) => Promise<boolean>;
   onVoiceError: (msg: string | null) => void;
   voiceSending: boolean;
 }) {
@@ -389,7 +389,7 @@ export function RoomChatPanel({
   const tChat = useTranslations("chat");
   const isInbox = layout === "inbox";
 
-  const handleSendVoice = async (voiceDraft: RecordedVoiceDraft) => {
+  const handleSendVoice = async (voiceDraft: RecordedVoiceDraft): Promise<boolean> => {
     setVoiceSending(true);
     setAiError(null);
     try {
@@ -401,8 +401,10 @@ export function RoomChatPanel({
         setPendingExpense,
         invokeAi,
       });
+      return true;
     } catch (err) {
       setAiError(err instanceof Error ? err.message : tChat("voiceUploadFailed"));
+      return false;
     } finally {
       setVoiceSending(false);
     }

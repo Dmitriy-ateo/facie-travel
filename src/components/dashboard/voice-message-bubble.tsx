@@ -85,7 +85,9 @@ export function VoiceMessageBubble({
           }}
           onTimeUpdate={(e) => {
             const el = e.currentTarget;
-            if (el.duration > 0) setProgress(el.currentTime / el.duration);
+            const total =
+              Number.isFinite(el.duration) && el.duration > 0 ? el.duration : (durationSec ?? 0);
+            if (total > 0) setProgress(Math.min(1, el.currentTime / total));
           }}
         />
       )}

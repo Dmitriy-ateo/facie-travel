@@ -134,7 +134,7 @@ export function VoiceRecorderControl({
 }: {
   disabled?: boolean;
   sending?: boolean;
-  onSendVoice: (draft: RecordedVoiceDraft) => Promise<void> | void;
+  onSendVoice: (draft: RecordedVoiceDraft) => Promise<boolean> | boolean | void;
   onError?: (msg: string | null) => void;
 }) {
   const tChat = useTranslations("chat");
@@ -313,8 +313,8 @@ export function VoiceRecorderControl({
       ...draft,
       transcript: redactCardPanStrings(normalizeVoiceWakePhrase(draft.transcript.trim())),
     };
-    await onSendVoice(toSend);
-    handleDiscard();
+    const ok = await onSendVoice(toSend);
+    if (ok !== false) handleDiscard();
   };
 
   if (draft) {
