@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Sparkles } from "lucide-react";
 
 export interface TravelLoadingGifItem {
@@ -27,23 +27,13 @@ function pickNextGifIndex(): number {
 export function TravelLoadingGif({
   label,
   size = "sm",
-  rotateMs = 2800,
   announce = true,
 }: {
   label: string;
   size?: "sm" | "md";
-  rotateMs?: number;
   announce?: boolean;
 }) {
-  const [index, setIndex] = useState<number>(() => pickNextGifIndex());
-
-  useEffect(() => {
-    if (rotateMs <= 0) return;
-    const timer = window.setInterval(() => {
-      setIndex(pickNextGifIndex());
-    }, rotateMs);
-    return () => window.clearInterval(timer);
-  }, [rotateMs]);
+  const [index] = useState<number>(() => pickNextGifIndex());
 
   const item = TRAVEL_LOADING_GIFS[index] ?? TRAVEL_LOADING_GIFS[0];
   const sizeClass = size === "md" ? "h-12 max-w-[112px]" : "h-8 max-w-[74px]";
