@@ -722,6 +722,46 @@ export const deleteTrip = appMutation({
 });
 
 /**
+ * Updates a trip's lifecycle status manually (organizer only) and posts a short room update.
+ */
+export const updateTripStatus = appMutation({
+  args: {
+    tripId: v.id("trips"),
+    status: v.union(
+      v.literal("planning"),
+      v.literal("booked"),
+      v.literal("active"),
+      v.literal("settled"),
+      v.literal("archived")
+    ),
+  },
+  handler: async (ctx, args) => {
+    const { membership } = await assertOrganizerAccess(ctx, args.tripId);
+    const trip = await ctx.db.get(args.tripId);
+    if (!trip) throw new Error("Trip not found.");
+    if (trip.status === args.status) return;
+    await ctx.db.patch(args.tripId, { status: args.status });
+
+    const labelMap: Record<typeof args.status, string> = {
+      planning: "Planning",
+      booked: "Booked",
+      active: "In progress",
+      settled: "Settled / Completed",
+      archived: "Archived",
+    };
+    await ctx.db.insert("messages", {
+      tripId: args.tripId,
+      scope: "room_chat",
+      senderId: "ai_agent",
+      senderName: "Facie AI",
+      senderRole: "Co-organizer",
+      content: `${membership.name} updated the trip status to ${labelMap[args.status]}.`,
+      createdAt: Date.now(),
+    });
+  },
+});
+
+/**
  * Archives a trip (organizer only) so previous trips move cleanly out of the active workspace.
  */
 export const archiveTrip = appMutation({

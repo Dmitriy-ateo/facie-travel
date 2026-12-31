@@ -16,11 +16,11 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import {
-  NotificationsButton,
-  WorkspaceSearchBox,
-} from "@/components/dashboard/workspace-header-tools";
+import { NotificationsButton, WorkspaceSearchBox } from "@/components/dashboard/workspace-header-tools";
+import { RoomStatusSwitcher } from "@/components/dashboard/room-status-switcher";
 import { copyToClipboard } from "@/lib/clipboard";
+import { useFacieStore } from "@/lib/store";
+import { getTripStatusMeta } from "@/lib/trip-status";
 import { buildShortInviteUrl, getTripInviteCode } from "@/lib/short-code";
 import { isActiveTransportBooking, isNonTransportBooking } from "@/lib/transport-helpers";
 import type { TripRoom } from "@/lib/types";
@@ -84,6 +84,7 @@ export function RoomHeader({
   onOpenMobileCoOrganizer: () => void;
 }) {
   const tNav = useTranslations("nav");
+  const { currentUser, updateTripStatus } = useFacieStore();
   const [copiedInvite, setCopiedInvite] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
@@ -94,7 +95,10 @@ export function RoomHeader({
     []
   );
 
-  const isBooked = trip.status === "booked" || trip.status === "settled";
+  const statusMeta = getTripStatusMeta(trip.status);
+  const isOrganizer =
+    trip.organizerId === currentUser.userId ||
+    trip.participants.some((p) => p.userId === currentUser.userId && p.role === "organizer");
   const inviteUrl = buildShortInviteUrl(getTripInviteCode(trip));
 
   const handleCopyInvite = async () => {
@@ -125,13 +129,18 @@ export function RoomHeader({
           <div className="flex items-center gap-2 min-w-0">
             <span
               aria-hidden="true"
-              className={`w-2 h-2 rounded-full shrink-0 ${
-                isBooked ? "bg-secondary" : "bg-warning-ochre"
-              }`}
+              className={`w-2 h-2 rounded-full shrink-0 sm:hidden ${statusMeta.dotClass}`}
             />
             <span className="font-display text-xs sm:text-sm font-semibold text-on-surface truncate">
               {trip.title}
             </span>
+            <div className="hidden sm:block">
+              <RoomStatusSwitcher
+                trip={trip}
+                isOrganizer={isOrganizer}
+                onChangeStatus={(status) => updateTripStatus(trip.slug, status)}
+              />
+            </div>
           </div>
         </div>
 

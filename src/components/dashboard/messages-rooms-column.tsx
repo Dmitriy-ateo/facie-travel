@@ -161,7 +161,8 @@ export function MessagesRoomsColumn({
             const lastMsg = trip.messages[trip.messages.length - 1];
             const openPolls = trip.polls.filter((p) => p.status === "open").length;
             const gradient = pickCoverGradient(trip.slug, trip.coverGradient);
-            const isBooked = trip.status === "booked" || trip.status === "settled";
+            const isBooked =
+              trip.status === "booked" || trip.status === "active" || trip.status === "settled";
             const preview = formatLastMessagePreview(
               trip,
               currentUser,

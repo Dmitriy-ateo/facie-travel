@@ -328,6 +328,18 @@
     "voiceRecordFailed": "Не вдалося зберегти запис. Спробуйте ще раз.",
     "voiceUploadFailed": "Не вдалося завантажити голосове повідомлення. Спробуйте ще раз."
   },
+  "tripStatus": {
+    "draftSetup": "Чернетка",
+    "onboarding": "Запрошення",
+    "consensusReached": "Узгоджено",
+    "planning": "Планування",
+    "booked": "Заброньовано",
+    "active": "Триває",
+    "settled": "Завершено",
+    "archived": "Архів",
+    "changeStatusTooltip": "Змінити статус подорожі",
+    "endedSettleHint": "Дати подорожі минули — перевірте Витрати, щоб закрити залишки."
+  },
   "bookings": {
     "title": "Житло та бронювання",
     "guestsCount": "{count, plural, one {# гість} few {# гості} many {# гостей} other {# гостей}}",

@@ -328,6 +328,18 @@
     "voiceRecordFailed": "Could not save this recording. Please try again.",
     "voiceUploadFailed": "Could not upload the voice message. Please try again."
   },
+  "tripStatus": {
+    "draftSetup": "Draft",
+    "onboarding": "Inviting",
+    "consensusReached": "Agreed",
+    "planning": "Planning",
+    "booked": "Booked",
+    "active": "In progress",
+    "settled": "Completed",
+    "archived": "Archived",
+    "changeStatusTooltip": "Change trip status",
+    "endedSettleHint": "Trip dates have passed — check Expenses to settle open balances."
+  },
   "bookings": {
     "title": "Stays & Bookings",
     "guestsCount": "{count, plural, one {# guest} other {# guests}}",

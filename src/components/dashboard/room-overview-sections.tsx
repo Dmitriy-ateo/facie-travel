@@ -57,7 +57,8 @@ export function RoomOverviewHero({
   const pendingSlots = Math.max(0, targetSize - participants.length);
   const progressPct = Math.round((checklist.completedCount / checklist.totalCount) * 100);
   const synopsis = cleanTripSynopsis(trip.synopsis);
-  const isBooked = trip.status === "booked" || trip.status === "settled";
+  const isBooked =
+    trip.status === "booked" || trip.status === "active" || trip.status === "settled";
 
   return (
     <section className="rounded-2xl bg-surface-container-lowest overflow-hidden border border-outline-variant">

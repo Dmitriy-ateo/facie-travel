@@ -51,6 +51,7 @@ import {
   syncDeleteTransportLegToConvex,
   syncRemoveStayOptionToConvex,
   syncRestoreTripToConvex,
+  syncTripStatusToConvex,
   syncRoomCreateToConvex,
   syncSaveStayOptionToConvex,
   syncSettlementStatusToConvex,
@@ -67,6 +68,7 @@ import {
   syncVoteStayOptionToConvex,
 } from "./convex-sync";
 import { useRouter } from "next/navigation";
+import { deriveAutoTripStatus } from "./trip-status";
 import {
   isSupportedLocale,
   readLocaleCookie,
@@ -162,6 +164,10 @@ interface FacieStoreValue {
   deleteTrip: (slug: string) => void;
   archiveTrip: (slug: string) => void;
   restoreTrip: (slug: string, targetStatus?: "planning" | "settled") => void;
+  updateTripStatus: (
+    slug: string,
+    status: "planning" | "booked" | "active" | "settled" | "archived"
+  ) => void;
   submitMemberOnboarding: (
     slug: string,
     participant: TripParticipant,
@@ -942,6 +948,15 @@ function useTripLifecycleActions(
     [findTrip, updateTrip, convexRef]
   );
 
+  const updateTripStatus = useCallback(
+    (slug: string, status: "planning" | "booked" | "active" | "settled" | "archived") => {
+      const target = findTrip(slug);
+      updateTrip(slug, (trip) => ({ ...trip, status }));
+      syncTripStatusToConvex(convexRef.current, target, status);
+    },
+    [findTrip, updateTrip, convexRef]
+  );
+
   const exportMyData = useCallback(async (): Promise<GdprExportData> => {
     const remote = await exportMyDataFromConvex(convexRef.current);
     if (remote) return remote;
@@ -964,7 +979,7 @@ function useTripLifecycleActions(
     [setTrips, convexRef]
   );
 
-  return { deleteTrip, archiveTrip, restoreTrip, exportMyData, deleteMyAccount };
+  return { deleteTrip, archiveTrip, restoreTrip, updateTripStatus, exportMyData, deleteMyAccount };
 }
 
 function useLocaleSync(
@@ -998,6 +1013,18 @@ function useLocaleSync(
     },
     [convexRef, setCurrentUser]
   );
+}
+
+function mergeRemoteTripsWithStatus(prev: TripRoom[], remoteTrips: TripRoom[]): TripRoom[] {
+  return remoteTrips.map((remote) => {
+    const existing = prev.find((t) => matchesTripKey(t, remote.slug));
+    const merged =
+      existing && existing.settlements.length > 0 && remote.settlements.length === 0
+        ? { ...remote, settlements: existing.settlements }
+        : remote;
+    const autoStatus = deriveAutoTripStatus(merged);
+    return autoStatus !== merged.status ? { ...merged, status: autoStatus } : merged;
+  });
 }
 
 export function FacieStoreProvider({ children }: { children: ReactNode }) {
@@ -1045,14 +1072,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     setHasLiveRemote(true);
     // Preserve hydrated settlement registry across live Convex pushes (chat messages,
     // schedule edits, votes, etc.) because `listMyTrips` does not embed settlements.
-    setTrips((prev) =>
-      remoteTrips.map((remote) => {
-        const existing = prev.find((t) => matchesTripKey(t, remote.slug));
-        return existing && existing.settlements.length > 0 && remote.settlements.length === 0
-          ? { ...remote, settlements: existing.settlements }
-          : remote;
-      })
-    );
+    setTrips((prev) => mergeRemoteTripsWithStatus(prev, remoteTrips));
     // Hydrate each live room's settlement registry (status + pay-link slug) once per
     // session per room; subsequent ledger changes refresh via the sync mutations.
     for (const remote of remoteTrips) {
@@ -1158,7 +1178,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const { deleteTrip, archiveTrip, restoreTrip, exportMyData, deleteMyAccount } =
+  const { deleteTrip, archiveTrip, restoreTrip, updateTripStatus, exportMyData, deleteMyAccount } =
     useTripLifecycleActions(setTrips, findTrip, updateTrip, convexRef, trips, currentUser);
 
   const actor = useMemo(
@@ -1197,6 +1217,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
       deleteTrip,
       archiveTrip,
       restoreTrip,
+      updateTripStatus,
       exportMyData,
       deleteMyAccount,
       ...roomActions,
@@ -1216,6 +1237,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
       deleteTrip,
       archiveTrip,
       restoreTrip,
+      updateTripStatus,
       exportMyData,
       deleteMyAccount,
       roomActions,

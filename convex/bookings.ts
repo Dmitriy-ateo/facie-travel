@@ -723,6 +723,20 @@ export const confirmStayBooking = appMutation({
       qrCodeData: `FACIE-VOUCHER:${cleanRef}:${booking.title.toUpperCase().slice(0, 16)}`,
     });
 
+    // Event-based lifecycle promotion: confirming a stay marks pre-trip rooms as "booked".
+    if (booking.category === "accommodation") {
+      const tripRow = await ctx.db.get(args.tripId);
+      if (
+        tripRow &&
+        (tripRow.status === "draft_setup" ||
+          tripRow.status === "onboarding" ||
+          tripRow.status === "consensus_reached" ||
+          tripRow.status === "planning")
+      ) {
+        await ctx.db.patch(args.tripId, { status: "booked" });
+      }
+    }
+
     await ctx.db.insert("messages", {
       tripId: args.tripId,
       scope: "room_chat",

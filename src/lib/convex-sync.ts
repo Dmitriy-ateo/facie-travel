@@ -121,6 +121,12 @@ export const restoreTripRef = makeFunctionReference<
   void
 >("trips:restoreTrip");
 
+export const updateTripStatusRef = makeFunctionReference<
+  "mutation",
+  { tripId: string; status: "planning" | "booked" | "active" | "settled" | "archived" },
+  void
+>("trips:updateTripStatus");
+
 export const ensureShortCodeRef = makeFunctionReference<
   "mutation",
   { tripId: string },
@@ -742,6 +748,18 @@ export function syncRestoreTripToConvex(
   if (client && isConvexDocumentId(trip?.convexId)) {
     void client
       .mutation(restoreTripRef, { tripId: trip.convexId, targetStatus })
+      .catch(() => undefined);
+  }
+}
+
+export function syncTripStatusToConvex(
+  client: ConvexReactClient | null,
+  trip: TripRoom | undefined,
+  status: "planning" | "booked" | "active" | "settled" | "archived"
+): void {
+  if (client && isConvexDocumentId(trip?.convexId)) {
+    void client
+      .mutation(updateTripStatusRef, { tripId: trip.convexId, status })
       .catch(() => undefined);
   }
 }

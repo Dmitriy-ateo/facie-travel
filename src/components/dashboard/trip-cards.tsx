@@ -30,6 +30,7 @@ import {
   resolveHostDisplay,
   type ViewerIdentity,
 } from "@/lib/trip-card-display";
+import { getTripStatusMeta } from "@/lib/trip-status";
 import type { TripRoom } from "@/lib/types";
 
 const DELETABLE_PLANNING_STATUSES = new Set([
@@ -52,6 +53,7 @@ export function ActiveTripCard({
   onArchive?: (slug: string) => void;
 }) {
   const t = useTranslations("dashboard");
+  const tStatus = useTranslations("tripStatus");
   const tCommon = useTranslations("common");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [copiedInvite, setCopiedInvite] = useState(false);
@@ -67,6 +69,8 @@ export function ActiveTripCard({
   const openVotes = trip.polls.filter((p) => p.status === "open").length;
   const joinedCount = trip.participants.filter((p) => p.quizCompleted && !p.leftAt).length;
   const isBooked = trip.status === "booked" && openVotes === 0;
+  const isActive = trip.status === "active";
+  const statusMeta = getTripStatusMeta(trip.status);
   const canDelete = Boolean(onDelete && DELETABLE_PLANNING_STATUSES.has(trip.status));
 
   const { isSelfHost, hostLabel, participants } = resolveHostDisplay(trip, currentUser);
@@ -104,19 +108,23 @@ export function ActiveTripCard({
         <div className="relative z-20 flex items-center justify-between gap-2">
           <span
             className={`px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md shadow-xs inline-flex items-center gap-1.5 ${
-              isBooked
-                ? "bg-secondary-container/95 text-on-secondary-container"
-                : "bg-surface-container-lowest/90 text-on-surface"
+              isActive
+                ? "bg-primary-fixed/95 text-on-primary-fixed"
+                : isBooked
+                  ? "bg-secondary-container/95 text-on-secondary-container"
+                  : "bg-surface-container-lowest/90 text-on-surface"
             }`}
           >
             {isBooked ? (
               <CheckCircle2 className="w-3.5 h-3.5 text-secondary" />
             ) : (
-              <span className="w-2 h-2 rounded-full bg-warning-ochre" />
+              <span className={`w-2 h-2 rounded-full ${statusMeta.dotClass}`} />
             )}
-            {isBooked
-              ? t("bookedAndConfirmed")
-              : t("planningJoined", { joined: joinedCount, total: trip.expectedGroupSize })}
+            {isActive
+              ? tStatus("active")
+              : isBooked
+                ? t("bookedAndConfirmed")
+                : t("planningJoined", { joined: joinedCount, total: trip.expectedGroupSize })}
           </span>
 
           <TripCardOverflowMenu
