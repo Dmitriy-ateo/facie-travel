@@ -915,7 +915,8 @@ function useTripLifecycleActions(
   updateTrip: (slug: string, updater: (trip: TripRoom) => TripRoom) => void,
   convexRef: MutableRefObject<ConvexReactClient | null>,
   trips: TripRoom[],
-  currentUser: UserProfile
+  currentUser: UserProfile,
+  manualStatusOverridesRef?: MutableRefObject<Map<string, TripRoom["status"]>>
 ) {
   const deleteTrip = useCallback(
     (slug: string) => {
@@ -951,10 +952,11 @@ function useTripLifecycleActions(
   const updateTripStatus = useCallback(
     (slug: string, status: "planning" | "booked" | "active" | "settled" | "archived") => {
       const target = findTrip(slug);
+      manualStatusOverridesRef?.current.set(slug, status);
       updateTrip(slug, (trip) => ({ ...trip, status }));
       syncTripStatusToConvex(convexRef.current, target, status);
     },
-    [findTrip, updateTrip, convexRef]
+    [findTrip, updateTrip, convexRef, manualStatusOverridesRef]
   );
 
   const exportMyData = useCallback(async (): Promise<GdprExportData> => {
@@ -1015,13 +1017,19 @@ function useLocaleSync(
   );
 }
 
-function mergeRemoteTripsWithStatus(prev: TripRoom[], remoteTrips: TripRoom[]): TripRoom[] {
+function mergeRemoteTripsWithStatus(
+  prev: TripRoom[],
+  remoteTrips: TripRoom[],
+  manualOverrides?: ReadonlyMap<string, TripRoom["status"]>
+): TripRoom[] {
   return remoteTrips.map((remote) => {
     const existing = prev.find((t) => matchesTripKey(t, remote.slug));
     const merged =
       existing && existing.settlements.length > 0 && remote.settlements.length === 0
         ? { ...remote, settlements: existing.settlements }
         : remote;
+    const override = manualOverrides?.get(merged.slug);
+    if (override) return merged.status === override ? merged : { ...merged, status: override };
     const autoStatus = deriveAutoTripStatus(merged);
     return autoStatus !== merged.status ? { ...merged, status: autoStatus } : merged;
   });
@@ -1044,6 +1052,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   const convexRef = useRef<ConvexReactClient | null>(null);
   const tripsRef = useRef<TripRoom[]>(trips);
   const settlementsFetchedRef = useRef<Set<string>>(new Set());
+  const manualStatusOverridesRef = useRef<Map<string, TripRoom["status"]>>(new Map());
   const updateUserLocale = useLocaleSync(isAuthenticated, remoteLocale, convexRef, setCurrentUser);
 
   useEffect(() => {
@@ -1072,7 +1081,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
     setHasLiveRemote(true);
     // Preserve hydrated settlement registry across live Convex pushes (chat messages,
     // schedule edits, votes, etc.) because `listMyTrips` does not embed settlements.
-    setTrips((prev) => mergeRemoteTripsWithStatus(prev, remoteTrips));
+    setTrips((prev) => mergeRemoteTripsWithStatus(prev, remoteTrips, manualStatusOverridesRef.current));
     // Hydrate each live room's settlement registry (status + pay-link slug) once per
     // session per room; subsequent ledger changes refresh via the sync mutations.
     for (const remote of remoteTrips) {
@@ -1179,7 +1188,7 @@ export function FacieStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const { deleteTrip, archiveTrip, restoreTrip, updateTripStatus, exportMyData, deleteMyAccount } =
-    useTripLifecycleActions(setTrips, findTrip, updateTrip, convexRef, trips, currentUser);
+    useTripLifecycleActions(setTrips, findTrip, updateTrip, convexRef, trips, currentUser, manualStatusOverridesRef);
 
   const actor = useMemo(
     () => ({ userId: currentUser.userId, name: currentUser.name }),

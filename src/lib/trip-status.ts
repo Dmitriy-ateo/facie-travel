@@ -147,9 +147,10 @@ export function parseTripDateBounds(
     /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s+(\d{1,2})\s*[–—-]\s*(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s+)?(\d{1,2})(?:,\s*(\d{4}))?/i
   );
   if (humanRange) {
+    if (!humanRange[5]) return null;
     const startMonth = MONTH_MAP[humanRange[1].toLowerCase()];
     const endMonth = humanRange[3] ? MONTH_MAP[humanRange[3].toLowerCase()] : startMonth;
-    const year = Number(humanRange[5]) || new Date().getUTCFullYear();
+    const year = Number(humanRange[5]);
     const startDay = Number(humanRange[2]);
     const endDay = Number(humanRange[4]);
     const endYear = endMonth < startMonth ? year + 1 : year;
